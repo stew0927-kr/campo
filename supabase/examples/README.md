@@ -55,3 +55,44 @@ hyu_festival 「한마당 주점」 배치표(DAY 1 13팀 · DAY 2 11팀)를 지
 
 - 0001~0009를 적용한 Postgres(WASM, Supabase `auth`·`storage` 최소 대체)에서 이 SQL을 세 번 실행해 줄 26개(1일차 13 · 2일차 13 중 쉬는 날 2)만 남는 것, 같은 자리에 두 줄이 겹치지 않는 것, `anon` 역할(RLS)로 26줄이 모두 읽히고 한 줄을 비공개로 바꾸면 25줄로 줄어드는 것, 머리말의 되돌리기 SQL로 0줄이 되는 것을 확인했습니다.
 - 그때 `anon`으로 읽은 줄이 `apps/app/test/fixtures/hanmadangBoothRows.json`이고, `apps/app/test/hanmadangPubs.test.ts`가 이 줄로 부스 시트의 1일차(`11. 20학번이즈백`)·2일차(`9. 20학번이즈백`) 제목과 d1·e3의 쉬는 날을 검사합니다. 같은 테스트가 블록 13칸의 크기(5 m × 3 m)·건물 겹침·간격도 확인합니다.
+
+## 시연용 콘텐츠 현황 보기와 모의 데이터 (`content_status.sql`, `mock_content.sql`, `mock_essays.sql`)
+
+시연·검수 때 논술·학교행사·축제 탭이 비지 않도록, **실제 지도에 있는 강의실·출입구**로 배정한 모의 데이터를 넣는 SQL입니다. 원칙은 **조원이 넣은 정보가 먼저이고, 빈 곳만 채운다**입니다.
+
+| 파일 | 하는 일 |
+|---|---|
+| `content_status.sql` | 읽기만 한다. 논술·학교행사·축제·부스·공연·부스 상세를 한 표로 보여 준다. `출처`(시연용 / 모의 / 조원), 앱에 실제로 보이는지(`공개`), 비어 있는 칸(`빠진_정보`), 축제 탭에 보일 축제(맨 아래 줄). `0009`가 필요하다. |
+| `mock_content.sql` | 모의 데이터 넣기. 결과 표에 종류별로 무엇을 했는지 나온다. |
+| `mock_essays.sql` | 모의 논술 5건만 넣기. 숨김 상태의 테스트 줄 때문에 `mock_content.sql`이 논술을 건너뛰었을 때 쓴다. |
+
+### `mock_content.sql`의 규칙
+
+- **조원 줄** = (가) 0003 시연용 줄 중 이름이 「시연용 …」 그대로인 줄과 (나) 모의 줄(id `ffffffff-ffff-4fff-9fff-…`)을 뺀 모든 줄. 예시 SQL로 만든 축제도 조원 줄로 본다. 조원 줄은 지우거나 숨기거나 덮어쓰지 않는다.
+- **논술·학교행사**: 조원 줄이 하나라도 있으면 모의 줄을 넣지 않고, 조원 줄의 빈(null) 지점 id만 채운다(건물 이름·호수가 지도 강의실과 정확히 맞을 때만, 입실 확인 지점은 그 건물 1층 출입구). 없으면 모의 줄을 넣는다.
+  - 논술 5건: 12/12 자연 제2공학관 301·302호, 상경 공업센터 303호 / 12/13 인문 오후1 제1공학관 401호, 오후2 402호
+  - 학교행사 4건: 제2공학관 301호, 공업센터 303호, 백남학술정보관(지점 없음, 건물 검색), 제1공학관 406호
+- **축제**: 조원 축제가 하나라도 있으면 아무것도 넣지 않는다(조원 축제에 부스·공연이 비어 있어도 채우지 않는다). 없을 때만 모의 축제(12/17~18, 부스 7·공연 3, 축제 지도 GATE A/B/C 지점)를 넣는다. 앱 축제 탭은 공개 축제 중 **id 순 첫 번째**를 보여 주므로, 모의 축제 id는 맨 뒤로 정렬되게 했다(나중에 조원 축제가 생기면 그것이 먼저 보인다). 지도 부스 상세는 넣지 않는다.
+- 손대지 않은 시연용 줄은 숨긴다(지우지 않음). 공개된 「시연용 축제」는 id가 앞이라 조원 축제 대신 축제 탭에 보이기 때문이다.
+- 처음 버전(모의 id `00000000-0000-4000-9000-…`)을 실행했던 DB라면 그 줄을 지우고, 그 버전이 숨긴 조원 줄(이름을 바꾼 시연용 줄, 예시 축제 `…0901`)을 다시 공개한다.
+- SQL Editor가 "destructive operations / tables without RLS" 경고를 띄우면 **Run without RLS**. 새로 만드는 표는 실행 중에만 있는 임시표(`campo_log`, `campo_rooms`, `campo_entrances`)뿐이다.
+
+### 순서
+
+1. `content_status.sql` 실행 → `출처`가 `조원`인 줄과 맨 아래 `▶ 축제 탭에 보일 축제`를 본다.
+2. `mock_content.sql` 실행 → 결과 표 확인.
+3. 논술 결과가 「조원 줄 ○건이 있어 모의 줄을 넣지 않음」인데 그 줄이 숨김 테스트 줄뿐이면 `mock_essays.sql` 실행.
+4. `content_status.sql`을 다시 실행해 확인 → 앱을 완전히 껐다 켠다(콘텐츠는 앱 시작 때 읽는다).
+5. 되돌리기(모의 줄만, 조원 줄과 채운 지점 id는 그대로):
+
+   ```sql
+   delete from public.essay_sessions where id::text like 'ffffffff-ffff-4fff-9fff-%';
+   delete from public.school_events  where id::text like 'ffffffff-ffff-4fff-9fff-%';
+   delete from public.festivals      where id::text like 'ffffffff-ffff-4fff-9fff-%';
+   ```
+
+### 확인한 것
+
+- 지점 id는 main의 `data/campuses/hanyang-seoul`(강의실 문 41곳·출입구 3곳)과 `hanyang-seoul-festival`(게이트 3곳)에 있는 것만 썼고, `@campo/core`의 `findRoute`로 실외 지점에서 44곳 모두와 게이트 3곳까지 `shortest` 경로가 나오는 것을 확인했다(모의 줄에 쓴 6곳·출입구 3곳은 `step_free`도 확인).
+- 0001~0009를 적용한 Postgres(PGlite, Supabase `auth`·`storage` 최소 대체)에서: 시연용만 있는 DB / 조원이 `festival_hanmadang_pubs.sql`과 논술·행사를 직접 넣은 DB / 처음 버전을 먼저 실행한 DB / 조원이 시연용 축제 이름을 바꿔 쓴 DB 네 경우에 각각 두 번씩 실행해 결과가 같고, 조원 줄이 바뀌지 않으며, 축제 탭 축제가 조원 축제가 되는 것을 확인했다. `0009`가 없는 DB에서도 `mock_content.sql`은 실행된다.
+- `anon`으로 읽은 줄을 앱의 `createReadOnlySource`(`checkedRows` 검사)에 넣어 예시 정보로 떨어지지 않는 것, 논술·행사 목적지가 위 지점 id로 연결되는 것을 확인했다.

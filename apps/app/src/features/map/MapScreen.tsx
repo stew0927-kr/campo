@@ -831,7 +831,6 @@ export function MapScreen({ active = true, photoCatalog = EMPTY_PHOTO_CATALOG, f
         <View style={st.navBody} accessible accessibilityLiveRegion="polite" accessibilityLabel={`${navIndex + 1}단계, 전체 ${cards.length}단계 중. ${card.text}`}>
           <Text style={st.navCounter}>{navIndex + 1} / {cards.length}{card.distanceM > 0 ? ` · ${Math.round(card.distanceM)}m` : ''}{card.level !== null ? ` · ${floorLabel(card.level)}` : ''}</Text>
           <Text style={st.navText}>{card.text}</Text>
-          {navPreview && routePhotosOn && <Text style={st.navPhotoHint}>지도의 사진이나 말풍선을 누르면 로드뷰로 볼 수 있어요.</Text>}
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel="다음 안내" accessibilityState={{ disabled: navIndex >= cards.length - 1 }} disabled={navIndex >= cards.length - 1} onPress={() => moveStep(1)} hitSlop={6} style={({ pressed }) => [st.navArrow, navIndex >= cards.length - 1 && st.navArrowOff, pressed && st.navArrowPressed]}>
           <Arrow />
@@ -1064,7 +1063,6 @@ const st = StyleSheet.create({
   navBody: { flex: 1, minWidth: 0, gap: 4 },
   navCounter: { fontSize: 12, fontWeight: '800', color: t.color.primary },
   navText: { fontSize: 17, lineHeight: 24, fontWeight: '800', color: t.color.text },
-  navPhotoHint: { fontSize: 12, color: t.color.muted },
   listRow: { paddingVertical: 12, paddingHorizontal: 4, gap: 2, borderBottomWidth: 1, borderColor: t.color.divider },
   listName: { fontSize: 15, fontWeight: '700', color: t.color.text }, listDetail: { fontSize: 13, color: t.color.muted },
   selectedCopy: { flex: 1, minWidth: 0, gap: t.space.xs },

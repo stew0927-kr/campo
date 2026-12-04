@@ -8,7 +8,7 @@ import { STAR_SIZE } from '../content/DestinationActions.tsx';
 import { campusScopeOf } from '../../campus/scope.ts';
 import { useAppActions, useAppSelector } from '../../state/AppState.tsx';
 import { useScreenBack } from '../../ui/useScreenBack.ts';
-import { Badge, Body, Bullets, Button, Caption, Divider, Empty, Glass, Hero, HeroStat, HeroStats, Page, SearchField, SectionHeader, s } from '../../ui/kit.tsx';
+import { Badge, Body, Bullets, Button, Caption, Divider, Empty, Hero, HeroStat, HeroStats, Page, RowCard, SearchField, SectionHeader, s } from '../../ui/kit.tsx';
 import { screenLayout } from '../../ui/layout.ts';
 import { theme as t } from '../../ui/theme.ts';
 import { shortDate } from '../festival/guide.ts';
@@ -49,8 +49,10 @@ export function EssayScreen({ data, active = true, sourceMode = 'demo', sourceNo
       return { ...old, [scope]: current.includes(id) ? current.filter((value) => value !== id) : [...current, id] };
     });
   }
-  return <Page quiet resetKey={selected?.id ?? null} eyebrow={selected?.seasonLabel ?? dayItems[0]?.seasonLabel ?? ''} title="논술 안내"
-    subtitle={selected ? '' : '시험 시간·입실 마감·고사장 길찾기'}>
+  // The detail's route + favourite pair sits in the thumb-zone bar under the page (see Page footer).
+  const exam = selected;
+  return <Page quiet resetKey={selected?.id ?? null} title="논술"
+    footer={exam ? <EssayActions exam={exam} demo={demo} /> : undefined}>
     {selected && <View style={st.back}><Pressable accessibilityRole="button" accessibilityLabel="시험 목록으로" onPress={back} style={st.backButton}>
       <Text style={s.link}>←  시험 목록으로</Text>
     </Pressable></View>}
@@ -67,11 +69,10 @@ export function EssayScreen({ data, active = true, sourceMode = 'demo', sourceNo
             <Text style={[s.chipText, on && s.chipTextSelected]}>{shortDate(value)}</Text>
           </Pressable>;
         })}</View>
-        <Caption>{currentDate}{currentDate && currentDate < today ? ' · 지난 시험일' : ''}</Caption>
-        <Hero eyebrow={currentDate ? `${shortDate(currentDate)} 시험` : null} title={`${dayItems.length}개 시험이 있습니다`}>
+        <Hero title={currentDate ? `${shortDate(currentDate)} 시험` : '시험'} subtitle={currentDate && currentDate < today ? '지난 시험일' : null}>
           <HeroStats>
             <HeroStat value={firstCheckIn ?? '공지 전'} label="가장 이른 입실 마감" />
-            <HeroStat value={`${dayItems.length}개`} label="이날 시험" />
+            <HeroStat value={`${dayItems.length}개`} label="시험" />
           </HeroStats>
         </Hero>
       </View>}
@@ -81,24 +82,23 @@ export function EssayScreen({ data, active = true, sourceMode = 'demo', sourceNo
           : query.trim() ? '검색어와 일치하는 시험이 없습니다.' : '선택한 날짜에 시험이 없습니다.'} />
         {query !== '' && <Button compact secondary title="검색어 초기화" onPress={() => setQuery('')} />}
       </View> : <View style={st.group}>
-        <SectionHeader title="시험 목록" trailing={<Badge label={`${items.length}개`} />} />
+        <SectionHeader title="시험 목록" />
         {items.map((item) => <ExamRow key={item.id} exam={item} onOpen={() => setSelectedId(item.id)} />)}
       </View>}
     </>}
   </Page>;
 }
 
+/** One exam as a whole-card button: track, room, then the two times (deadline in red). Opens the venue detail. */
 function ExamRow({ exam, onOpen }: { exam: EssaySession; onOpen: () => void }) {
-  return <View style={st.card}>
+  return <RowCard label="고사장 상세 보기" onPress={onOpen}>
     <Text accessibilityRole="header" style={st.rowTitle}>{exam.trackLabel}</Text>
-    <Text style={s.bodyStrong}>{[exam.buildingCode, exam.roomLabel].filter(Boolean).join(' · ') || '고사장 미정'}</Text>
-    <View style={st.wrap}>
-      <Text style={s.caption}>시험 시간 {exam.startsAt}–{exam.endsAt}</Text>
-      <Text style={[s.caption, exam.checkInBy && st.redText]}>입실 마감 {exam.checkInBy ?? '미정'}</Text>
+    <Text style={st.rowPlace}>{[exam.buildingCode, exam.roomLabel].filter(Boolean).join(' · ') || '고사장 미정'}</Text>
+    <View style={st.rowTimes}>
+      <Text style={st.rowTime}>{exam.startsAt}–{exam.endsAt}</Text>
+      <Text style={[st.rowTime, exam.checkInBy && st.redText]}>입실 {exam.checkInBy ?? '미정'}</Text>
     </View>
-    {exam.items.length > 0 && <Caption>준비물 {exam.items.slice(0, 2).join(' · ')}{exam.items.length > 2 ? ` 외 ${exam.items.length - 2}개` : ''}</Caption>}
-    <Button compact secondary title="고사장 상세 보기" onPress={onOpen} />
-  </View>;
+  </RowCard>;
 }
 
 function EssayDetail({ exam, demo, past, travel, checked, onToggle }: {
@@ -117,7 +117,6 @@ function EssayDetail({ exam, demo, past, travel, checked, onToggle }: {
   return <>
     <View style={st.venue}>
       <View style={st.wrap}>
-        {demo && <Badge label="예시" tone="amber" />}
         {past && <Badge label="지난 시험" />}
       </View>
       <Text accessibilityRole="header" style={st.venueTitle}>{[exam.buildingCode, exam.roomLabel].filter(Boolean).join(' · ') || '고사장 미정'}</Text>
@@ -141,9 +140,7 @@ function EssayDetail({ exam, demo, past, travel, checked, onToggle }: {
     </EssayChecklist>
     <EssayChecklist title="입실 동선 체크리스트" entries={entries} checked={checked} onToggle={onToggle}
       completion="입실 동선을 모두 확인하셨습니다."
-      before={<Caption>{hasSchedule ? (schedule.departure
-        ? `예상 이동 시간 약 ${Math.ceil((travel ?? 0) / 60)}분을 반영했습니다. 여유를 두고 출발해 주세요.`
-        : '출발지를 선택하고 길찾기를 완료하면 권장 출발 시각을 확인할 수 있습니다.') : schedule}</Caption>}>
+      before={hasSchedule ? (schedule.departure ? <Caption>{`예상 이동 약 ${Math.ceil((travel ?? 0) / 60)}분 반영`}</Caption> : null) : <Caption>{schedule}</Caption>}>
       {hasSchedule && <><Divider /><Text style={st.redText}>{schedule.deadline} · 입실 마감{demo ? ' 예시' : ''}</Text></>}
     </EssayChecklist>
   </>;
@@ -154,7 +151,7 @@ function EssayActions({ exam, demo }: { exam: EssaySession; demo: boolean }) {
   const destination = essayDestination(exam, demo);
   const favorite = useAppSelector((state) => state.favorites.some(({ key }) => key === destination.key));
   const [favoriteChanged, setFavoriteChanged] = useState(false);
-  return <Glass raised={false} strength="strong" radius={t.radii.card} style={st.card}>
+  return <View>
     {/* One row on every width: the route button takes the rest, the star keeps a fixed square (same as DestinationActions). */}
     <View style={st.actions}>
       <View style={st.routeAction}>
@@ -168,28 +165,31 @@ function EssayActions({ exam, demo }: { exam: EssaySession; demo: boolean }) {
         <Text style={st.star}>{favorite ? '★' : '☆'}</Text>
       </Pressable>
     </View>
-    <Caption>{exam.destinationNodeId ? '지도에서 고사장 문 앞까지 안내합니다.' : '지도에서 고사장 이름으로 목적지를 검색합니다.'}</Caption>
-    <View accessibilityLiveRegion="polite">
+    <View accessibilityLiveRegion="polite" style={favoriteChanged && st.feedback}>
       {favoriteChanged && <Caption>{favorite ? '내정보의 즐겨찾기에 저장했습니다.' : '즐겨찾기를 해제했습니다.'}</Caption>}
     </View>
-  </Glass>;
+  </View>;
 }
 
 const st = StyleSheet.create({
   group: { gap: t.space.sm },
   card: { padding: 14, gap: t.space.sm, borderRadius: t.radii.card, borderWidth: 1, borderColor: t.color.border, backgroundColor: t.color.surface },
-  rowTitle: { color: t.color.text, fontSize: t.type.heading, fontWeight: '800' },
+  rowTitle: { color: t.color.text, fontSize: t.type.heading, lineHeight: 25, fontWeight: '800', letterSpacing: -0.3 },
+  rowPlace: { color: t.color.text, fontSize: 15, lineHeight: 21, fontWeight: '600' },
+  rowTimes: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 2, marginTop: 2 },
+  rowTime: { color: t.color.muted, fontSize: 15, lineHeight: 21, fontWeight: '700' },
+  feedback: { marginTop: t.space.xs },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: t.space.sm },
   back: { alignSelf: 'flex-start' },
   backButton: { minHeight: 48, justifyContent: 'center', paddingHorizontal: t.space.sm },
-  venue: { backgroundColor: t.color.text, borderRadius: t.radii.hero, padding: t.space.md, gap: t.space.sm, borderTopWidth: 1, borderTopColor: t.glass.heroRim },
+  venue: { backgroundColor: t.color.text, borderRadius: t.radii.hero, padding: 22, gap: 12 },
   venueTitle: { fontSize: t.type.title, fontWeight: '800', color: '#FFFFFF' },
-  venueTimes: { flexDirection: 'row', gap: t.space.sm },
-  timeCell: { flexGrow: 1, flexShrink: 1, minWidth: 0, backgroundColor: 'rgba(255, 255, 255, 0.1)', borderRadius: t.radii.field, padding: t.space.sm, gap: 2 },
-  venueMeta: { color: t.glass.onHero, fontSize: t.type.small },
-  venueTime: { color: '#FFFFFF', fontSize: t.type.heading, fontWeight: '800' },
+  venueTimes: { flexDirection: 'row', gap: 20 },
+  timeCell: { flexGrow: 1, flexShrink: 1, minWidth: 0, gap: 2 },
+  venueMeta: { color: t.glass.onHero, fontSize: t.type.small, lineHeight: 18 },
+  venueTime: { color: '#FFFFFF', fontSize: 26, lineHeight: 32, fontWeight: '800', letterSpacing: -0.6 },
   venueDeadline: { color: '#FFD0CF' },
-  warning: { flexDirection: 'row', alignItems: 'flex-start', padding: 12, gap: t.space.sm, borderRadius: t.radii.field, backgroundColor: t.tone.red.bg },
+  warning: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: 14, paddingHorizontal: 16, gap: t.space.sm, borderRadius: 16, backgroundColor: t.tone.red.bg },
   warningCopy: { flex: 1, lineHeight: 20 },
   redText: { color: t.tone.red.fg, fontWeight: '800' },
   actions: { flexDirection: 'row', alignItems: 'stretch', gap: t.space.sm },

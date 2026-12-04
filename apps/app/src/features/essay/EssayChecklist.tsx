@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { Badge, Progress, SectionHeader, s } from '../../ui/kit.tsx';
+import { Badge, Card, Progress, SectionHeader, s } from '../../ui/kit.tsx';
 import { theme as t } from '../../ui/theme.ts';
-import { Glass } from '../../ui/glass.tsx';
 
 interface Entry { id: string; label: string; time?: string }
 
@@ -20,7 +19,7 @@ export function EssayChecklist({ title, entries, checked, onToggle, completion, 
   const complete = total > 0 && done === total;
   return <View style={{ gap: t.space.sm }}>
     <SectionHeader title={title} trailing={total > 0 ? <Badge label={`${done}/${total}`} tone={complete ? 'green' : 'neutral'} /> : null} />
-    <Glass raised={false} strength="strong" radius={t.radii.card} style={s.card}>
+    <Card>
       {total > 0 && <View accessible accessibilityRole="progressbar" accessibilityLabel={`${title} 진행률`} accessibilityValue={{ min: 0, max: total, now: done }}>
         <Progress value={done / total} tone="green" />
       </View>}
@@ -39,6 +38,6 @@ export function EssayChecklist({ title, entries, checked, onToggle, completion, 
         {complete && <Text style={[s.bodyStrong, { color: t.tone.green.fg }]}>{completion}</Text>}
       </View>
       {children}
-    </Glass>
+    </Card>
   </View>;
 }

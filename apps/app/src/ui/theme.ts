@@ -5,7 +5,7 @@
  */
 export const theme = {
   color: {
-    bg: '#F3F5F9', surface: '#FFFFFF', sunken: '#F6F8FB',
+    bg: '#EDF1F7', surface: '#FFFFFF', sunken: '#F4F6FA',
     text: '#142A44', muted: '#5E6E82', faint: '#8A97A8',
     primary: '#1F5EFF', primaryPressed: '#1749CC', soft: '#EBF1FF',
     border: '#E4E9F0', divider: '#EEF1F5',
@@ -41,15 +41,17 @@ export const theme = {
   space: { xs: 4, sm: 8, md: 16, lg: 24 },
   /** Radius follows hierarchy: floating pills > sheets > cards > buttons. */
   radius: 16,
-  radii: { pill: 999, sheet: 24, hero: 28, glass: 22, card: 16, button: 12, field: 12 },
-  type: { display: 30, title: 24, heading: 17, body: 15, small: 13, micro: 12 },
+  radii: { pill: 999, sheet: 24, hero: 24, glass: 22, card: 22, button: 16, field: 14 },
+  type: { display: 30, title: 24, heading: 19, body: 15, small: 13, micro: 12, figure: 28 },
 } as const;
 
 /** Floating elevation for map overlays only (search pill, FABs, sheets). */
 /** Soft depth for glass cards in the content tabs (smaller than map overlays). */
 export const depth = {
-  shadowColor: '#0B1F3A', shadowOpacity: 0.08, shadowRadius: 18, shadowOffset: { width: 0, height: 6 }, elevation: 2,
+  shadowColor: '#0B1F3A', shadowOpacity: 0.07, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, elevation: 3,
 } as const;
+/** One-hand layout: card radius/padding/gap and the bottom CTA height (thumb zone). */
+export const onehand = { cardPad: 20, cardGap: 14, ctaHeight: 54 } as const;
 export type Tone = keyof typeof theme.tone;
 
 export const floating = {

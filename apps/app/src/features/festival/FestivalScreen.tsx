@@ -9,7 +9,7 @@ import { useAppActions } from '../../state/AppState.tsx';
 import { useScreenBack } from '../../ui/useScreenBack.ts';
 import {
   Badge, Banner, Body, Bullets, Button, Caption, Card, Disclosure, Empty, Hero, HeroStat, HeroStats, IconBubble, Meta, Page,
-  SearchField, SectionHeader, TimelineSlot,
+  RowCard, SearchField, SectionHeader, TimelineSlot,
 } from '../../ui/kit.tsx';
 import { theme as t, type Tone } from '../../ui/theme.ts';
 import { useFestivalCampus } from '../../hooks/useFestivalCampus.ts';
@@ -72,6 +72,8 @@ export function FestivalScreen({ data, active = true, sourceMode = 'demo', sourc
   const currentZone = zones.includes(area) ? area : '전체';
   const filter = { category, zone: currentZone, query };
   const rows = filterBoothRows(dayRows, filter);
+  // 분류 칩 건수: 고른 날짜 + 지금 구역 + 검색어 기준, 운영(휴무 아님) 부스만. 칩마다 「그 분류를 고르면 보일 곳 수」(분류 자신은 기준에서 뺀다).
+  const categoryLabels = Object.fromEntries(CATEGORIES.map((item) => [item, `${item} (${openRows(filterBoothRows(dayRows, { ...filter, category: item })).length})`]));
   const shownOpen = openRows(rows);
   const filtered = isFiltered(filter);
   const dayStalls = data.stalls.filter((row) => row.dayId === currentDay?.id);
@@ -96,22 +98,20 @@ export function FestivalScreen({ data, active = true, sourceMode = 'demo', sourc
   const notice = <SourceNotice sourceMode={sourceMode} sourceNotice={sourceNotice} onReload={onReload}
     reloading={reloading} demoText={CONTENT_NOTICE} />;
 
-  return <Page quiet resetKey={selected?.id ?? selectedBooth} title="축제" subtitle={festival ? `${shortDate(festival.startsOn)} – ${shortDate(festival.endsOn)} · 한양대학교 서울캠퍼스` : ''}>
-    {!festival ? <Empty message="공개된 축제 정보가 없습니다." /> : selectedBooth !== null ?
-      <BoothDetail key={selectedBooth} input={boothInput} boothKey={selectedBooth} initialDayId={currentDay?.id ?? null} nodes={nodes} demo={demo}
-        notice={notice} onBack={closeDetail} /> : selected ?
-      <StallDetail stall={selected} demo={demo} hasPosition={hasPosition(selected)} fromServices={view === '이용 안내'}
-        notice={notice} onBack={closeDetail} onFlow={(flow) => dispatch({ type: 'navigate', destination: flowDestination(selected, flow, demo) })} /> : <>
-      <Hero eyebrow={currentDay ? dayLabel(currentDay, days.indexOf(currentDay)) : null} title={festival.name}>
-        <View style={st.wrap}>
-          {demo && <Badge label="예시 일정" />}
-          {festival.endsOn && festival.endsOn < new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10) && <Badge label="종료된 일정" />}
-        </View>
+  // 상세(부스·서버 부스)는 자기 Page를 그린다: 주 행동(길찾기·즐겨찾기)이 스크롤 밖 하단 바에 고정된다.
+  if (festival && selectedBooth !== null) return <BoothDetail key={selectedBooth} input={boothInput} boothKey={selectedBooth} initialDayId={currentDay?.id ?? null} nodes={nodes} demo={demo}
+    notice={notice} onBack={closeDetail} />;
+  if (festival && selected) return <StallDetail stall={selected} demo={demo} hasPosition={hasPosition(selected)} fromServices={view === '이용 안내'}
+    notice={notice} onBack={closeDetail} onFlow={(flow) => dispatch({ type: 'navigate', destination: flowDestination(selected, flow, demo) })} />;
+  const ended = !!festival?.endsOn && festival.endsOn < new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
+  return <Page quiet resetKey={null} title="축제">
+    {!festival ? <Empty message="공개된 축제 정보가 없습니다." /> : <>
+      <Hero eyebrow={[currentDay ? dayLabel(currentDay, days.indexOf(currentDay)) : `${shortDate(festival.startsOn)} – ${shortDate(festival.endsOn)}`, ended ? '종료된 일정' : null].filter(Boolean).join(' · ')} title={festival.name}>
         <HeroStats>
           <HeroStat wrap value={firstShow ? festivalClock(firstShow) : '공지 전'} label="메인 무대 시작" />
-          <HeroStat wrap value={`${dayOpen.length}곳`} label="부스·주점·편의" />
+          <HeroStat wrap value={`${dayOpen.length}곳`} label="운영 부스" />
+          <HeroStat wrap value={hours ?? '공지 전'} label={dayHours ? '운영 시간' : guide.wristband?.hours ? '팔찌 수령 운영 시간' : '운영 시간'} />
         </HeroStats>
-        <HeroStat wrap value={hours ?? '공지 전'} label={dayHours ? '운영 시간' : guide.wristband?.hours ? '팔찌 수령 운영 시간' : '운영 시간'} />
       </Hero>
       {noticesForDay(guide, currentDay?.id).map((notice) => {
         const { tone, icon } = NOTICE_TONE[notice.tone ?? 'info'] ?? NOTICE_TONE.info!;
@@ -119,7 +119,6 @@ export function FestivalScreen({ data, active = true, sourceMode = 'demo', sourc
           ? <Banner key={notice.id} tone={tone} icon={icon} title={notice.title} body={notice.body ?? null} />
           : <Disclosure key={notice.id} tone={tone} glyph={icon} title={notice.title} caption={notice.tone === 'traffic' ? '교통 안내' : null}><Body>{notice.body}</Body></Disclosure>;
       })}
-      {festival.summary && <Disclosure title="축제 소개" tone="navy"><Body>{festival.summary}</Body></Disclosure>}
       {notice}
       {days.length > 1 && <FestivalChoices label="축제 일차" values={days.map((d) => d.id)} value={currentDay?.id ?? ''} onChange={pickDay}
         labels={Object.fromEntries(days.map((d, i) => [d.id, dayLabel(d, i)]))} stretch />}
@@ -127,13 +126,13 @@ export function FestivalScreen({ data, active = true, sourceMode = 'demo', sourc
       {view === '타임테이블' && <Timetable performances={performances} guide={guide} demo={demo} />}
       {view === '입장·동선' && <EntryAndFlows guide={guide} dayId={currentDay?.id} demo={demo} onNavigate={(destination) => dispatch({ type: 'navigate', destination })} />}
       {view === '부스 찾기' && <>
-        <FestivalChoices label="부스 분류" values={CATEGORIES} value={category} onChange={setCategory} />
+        <FestivalChoices label="부스 분류" values={CATEGORIES} value={category} onChange={setCategory} labels={categoryLabels} />
         {zones.length > 0 && <FestivalChoices label="부스 구역" values={['전체', ...zones]} value={currentZone} onChange={setArea}
           labels={Object.fromEntries(['전체', ...zones].map((item) => [item, zoneChipLabel(dayRows, item)]))} />}
         <SearchField label="축제 부스 검색" placeholder="부스·주점 이름, 구역 검색" value={query} onChangeText={setQuery} />
         {query.length > 0 && <Button compact tone="ghost" title="검색어 지우기" onPress={() => setQuery('')} />}
         <SectionHeader title={currentZone === '전체' ? '배치도와 목록' : `${zoneChipName(currentZone)} 배치`}
-          caption={filtered ? '고른 부스만 지도에 진하게 표시합니다.' : '블록을 누르면 부스 상세를 엽니다.'} trailing={<Badge label={`${shownOpen.length}곳`} tone="navy" />} />
+          trailing={<Badge label={`${shownOpen.length}곳`} tone="navy" />} />
         {overlay && <BoothMap blocks focusBoothIds={filtered ? shownOpen.map((row) => row.boothKey) : null} onBooth={setBoothKey} />}
         {rows.length === 0 && <>
           <Empty message={dayRows.length === 0 ? '이 날짜에 지도에 표시된 부스가 아직 없습니다.' : '조건에 맞는 부스가 없습니다. 날짜·분류·구역·검색어를 바꿔 주세요.'} />
@@ -141,7 +140,7 @@ export function FestivalScreen({ data, active = true, sourceMode = 'demo', sourc
         </>}
         {rows.map((row) => <BoothRowCard key={row.id} row={row} onOpen={() => setBoothKey(row.boothKey)} />)}
         {(category === '전체' || category === '부스') && guide.sponsors.length > 0 && <>
-          <SectionHeader title="스폰서·샘플링" caption="참여 조건을 확인해 주세요." />
+          <SectionHeader title="스폰서·샘플링" />
           {guide.sponsors.map((sponsor) => <Card raised={false} key={sponsor.id}>
             <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}><Badge label="스폰서" tone="blue" solid /><Badge label={sponsor.locationLabel ?? '위치 공지 전'} tone="neutral" /></View>
             <Text style={st.cardTitle}>{sponsor.name} · {sponsor.title}</Text>
@@ -150,11 +149,12 @@ export function FestivalScreen({ data, active = true, sourceMode = 'demo', sourc
           </Card>)}
         </>}
         {category === '전체' && guide.unplacedBooths.length > 0 && <>
-          <SectionHeader title="배치 위치 공지 전 부스" caption="운영일·위치가 공지되면 지도에 표시됩니다." />
+          <SectionHeader title="배치 위치 공지 전 부스" />
           {guide.unplacedBooths.map((booth) => <Card raised={false} key={booth.name}><Text style={st.cardTitle}>{booth.name}</Text>{booth.description && <Body>{booth.description}</Body>}</Card>)}
         </>}
       </>}
       {view === '이용 안내' && <Services guide={guide} stalls={dayStalls} hasPosition={hasPosition} onOpen={(row) => setSelectedId(row.id)} />}
+      {view === '이용 안내' && festival.summary && <Disclosure title="축제 소개" tone="navy"><Body>{festival.summary}</Body></Disclosure>}
     </>}
     {!festival && notice}
   </Page>;
@@ -171,7 +171,7 @@ function FestivalChoices<T extends string>({ label, values, value, labels, onCha
       const title = labels?.[item] ?? item;
       return <Pressable key={item} accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ selected }}
         onPress={() => onChange(item)} style={[st.choice, stretch && { flexGrow: 1, minWidth: minimum }, selected && st.choiceSelected]}>
-        <Text style={[st.choiceText, selected && st.choiceTextSelected]}>{selected ? '✓ ' : ''}{title}</Text>
+        <Text style={[st.choiceText, selected && st.choiceTextSelected]}>{title}</Text>
       </Pressable>;
     })}
   </View>;
@@ -196,7 +196,7 @@ function Timetable({ performances, guide, demo }: { performances: FestivalPerfor
       </Card>
     </TimelineSlot>)}
     {guide.timetableNote && <Caption>※ {guide.timetableNote}</Caption>}
-    {performances[0] && <Card raised={false}><Body strong>{stage ?? '메인 무대'}까지 안내받기</Body><DestinationActions destination={stageDestination(performances[0], demo)} /></Card>}
+    {performances[0] && <Card><Text style={st.cardTitle}>{stage ?? '메인 무대'}</Text><DestinationActions destination={stageDestination(performances[0], demo)} star /></Card>}
   </>;
 }
 
@@ -208,7 +208,7 @@ function EntryAndFlows({ guide, dayId, demo, onNavigate }: { guide: NormalizedGu
     {nothing && <Empty message="입장 구역과 동선 안내가 아직 공개되지 않았습니다." />}
     {byKind(['evacuation']).length > 0 && <Banner tone="red" icon="⚠️" title="비상 대피 안내" body={byKind(['evacuation'])[0]?.description ?? null} />}
     {zones.length > 0 && <>
-      <SectionHeader title="관람 구역" caption="구역마다 들어가는 게이트가 다릅니다." />
+      <SectionHeader title="관람 구역" />
       <View style={st.zoneGrid}>{zones.map((zone, index) => <Card raised={false} key={zone.id} style={st.zoneCard} {...(index === 0 ? { tint: t.glass.tint } : {})}>
         <Text style={st.zoneName}>{zone.name}</Text>
         <View style={st.wrap}>{zone.gates?.map((gate) => <Badge key={gate} label={gate} tone={index === 0 ? 'blue' : 'navy'} />)}</View>
@@ -216,7 +216,7 @@ function EntryAndFlows({ guide, dayId, demo, onNavigate }: { guide: NormalizedGu
       </Card>)}</View>
     </>}
     {guide.gates.length > 0 && <>
-      <SectionHeader title="게이트 찾아가기" caption="관람 구역과 인근 건물을 확인해 주세요." />
+      <SectionHeader title="게이트 찾아가기" />
       <Card raised={false}>{guide.gates.map((gate, index) => <View key={gate.id} style={[st.gateRow, index > 0 && st.rowDivider]}>
         <View style={st.gateIdentity}>
           <IconBubble glyph={gate.label.replace(/^GATE\s*/i, '')} tone={gate.zone === guide.zones[0]?.name ? 'blue' : 'navy'} size={40} />
@@ -255,7 +255,7 @@ const ZONE_TONE: Tone = 'neutral';
 /** 오버레이 부스 블록의 그날 한 줄. 번호 타일은 그날 배치표 번호, 이름은 번호를 뗀 그날 이름. 휴무는 흐리게 「휴무」. */
 function BoothRowCard({ row, onOpen }: { row: BoothRow; onOpen: () => void }) {
   const tone = t.tone[row.closed ? 'neutral' : CATEGORY_TONE[row.category]];
-  return <Card style={[st.stallCard, row.closed && st.closedCard]}>
+  return <RowCard label="부스 상세 보기" onPress={onOpen} dim={row.closed} style={st.stallCard}>
     <View style={st.stallHead}>
       <View style={[st.number, { backgroundColor: tone.bg }]}><Text style={[st.numberText, { color: tone.fg }]}>{row.mapNumber ?? '·'}</Text></View>
       <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
@@ -267,8 +267,7 @@ function BoothRowCard({ row, onOpen }: { row: BoothRow; onOpen: () => void }) {
         {row.closed && <Caption>이날은 운영하지 않습니다.</Caption>}
       </View>
     </View>
-    <Button compact secondary title="부스 상세 보기" onPress={onOpen} />
-  </Card>;
+  </RowCard>;
 }
 
 /** 축제 탭 부스 상세: 지도 탭 부스 시트와 같은 날짜 칩 · 운영일 · 본문(글·사진), 그리고 길찾기·즐겨찾기와 그 블록만 강조한 미니 지도. */
@@ -282,8 +281,8 @@ function BoothDetail({ input, boothKey, initialDayId, nodes, demo, notice, onBac
   if (!model) return null;
   const booth = input.overlay?.booths.find((item) => item.id === boothKey);
   const name = model.closed ? model.sub ?? model.title : model.title;
-  return <>
-    <Button tone="ghost" title="← 부스 목록으로" onPress={onBack} />
+  return <Page quiet title="축제" footer={<DestinationActions destination={boothDestination({ boothKey, name, nodeId, zone: booth?.zone ?? null }, demo)} star />}>
+    <BackLink title="← 부스 목록으로" onPress={onBack} />
     {notice}
     <Hero eyebrow={model.mapNumber !== null ? `${model.mapNumber}번` : null} title={model.title} subtitle={model.sub} />
     <Card raised={false}>
@@ -291,11 +290,18 @@ function BoothDetail({ input, boothKey, initialDayId, nodes, demo, notice, onBac
       <View accessibilityLiveRegion="polite"><BoothMeta openDays={model.openDaysText} location={model.location} /></View>
       {model.body.length > 0 ? <BoothBody body={model.body} name={name} />
         : <Body>{model.closed ? '이날은 운영하지 않습니다. 다른 날짜를 골라 주세요.' : '부스 소개가 아직 공개되지 않았습니다.'}</Body>}
-      <DestinationActions destination={boothDestination({ boothKey, name, nodeId, zone: booth?.zone ?? null }, demo)} star />
     </Card>
     <SectionHeader title="부스 위치" />
     <BoothMap blocks detail focusBoothIds={[boothKey]} />
-  </>;
+  </Page>;
+}
+
+/** Small top-left back link (secondary action, not a full-width button). */
+function BackLink({ title, onPress }: { title: string; onPress: () => void }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress} hitSlop={6}
+    style={({ pressed }) => [st.backLink, pressed && st.backLinkPressed]}>
+    <Text style={st.backLinkText}>{title}</Text>
+  </Pressable>;
 }
 
 function StallDetail({ stall, demo, hasPosition, fromServices, notice, onBack, onFlow }: {
@@ -303,8 +309,8 @@ function StallDetail({ stall, demo, hasPosition, fromServices, notice, onBack, o
 }) {
   const number = stallNumber(stall);
   const perks = stallPerks(stall);
-  return <>
-    <Button tone="ghost" title={fromServices ? '← 이용 안내로' : '← 부스 목록으로'} onPress={onBack} />
+  return <Page quiet title="축제" footer={<DestinationActions destination={stallDestination(stall, demo)} star />}>
+    <BackLink title={fromServices ? '← 이용 안내로' : '← 부스 목록으로'} onPress={onBack} />
     {notice}
     <Hero eyebrow={number ? `${stall.category} ${number}번` : stall.category} title={boothDisplayName(stall.name)} subtitle={stall.kind !== stall.category ? stall.kind ?? null : null}>
       <HeroStat wrap value={festivalHours(stall.opensAt, stall.closesAt) ?? '공지 전'} label="운영 시간" />
@@ -315,15 +321,14 @@ function StallDetail({ stall, demo, hasPosition, fromServices, notice, onBack, o
       {stall.condition && <Banner tone="green" icon="🎁" title="참여 조건" body={stall.condition} />}
       {perks.length > 0 && <><Body strong>받을 수 있는 것</Body><Bullets items={perks} /></>}
       {stall.queueNote && <Banner tone="amber" icon="⏳" title="대기 안내" body={stall.queueNote} />}
-      {!hasPosition && <Caption>지도 위치가 아직 등록되지 않았습니다. 길찾기를 열어 목적지를 검색하거나 지도에서 직접 선택해 주세요.</Caption>}
-      <DestinationActions destination={stallDestination(stall, demo)} star />
+      {!hasPosition && <Caption>지도 위치가 아직 등록되지 않았습니다.</Caption>}
     </Card>
     <Card raised={false}><Text style={st.cardTitle}>동선 안내</Text><Caption>입장=파랑 · 대기=주황 · 퇴장=회색으로 지도에 표시합니다.</Caption>
       {(['enter', 'queue', 'exit'] as const).map((flow) => <Button key={flow} compact secondary title={FLOW_LABEL[flow]} onPress={() => onFlow(flow)} />)}
     </Card>
     <SectionHeader title="부스 위치" />
     <BoothMap detail stalls={[stall]} onSelect={() => undefined} />
-  </>;
+  </Page>;
 }
 
 function Services({ guide, stalls, hasPosition, onOpen }: { guide: NormalizedGuide; stalls: FestivalStall[]; hasPosition: (stall: FestivalStall) => boolean; onOpen: (stall: FestivalStall) => void }) {
@@ -333,7 +338,7 @@ function Services({ guide, stalls, hasPosition, onOpen }: { guide: NormalizedGui
   const evacuation = guide.flows.filter((flow) => flow.kind === 'evacuation').map((flow) => `${flow.title}: ${flow.description ?? ''}`.trim());
   const pending = '아직 공지되지 않았습니다. 학교·축제기획단 공식 안내를 확인해 주세요.';
   return <>
-    <SectionHeader title="팔찌 수령" caption="무대 입장 전에 받아 두세요." />
+    <SectionHeader title="팔찌 수령" />
     {band ? <Card>
       <View style={st.wrap}>{band.audience && <Badge label={band.audience} tone="blue" solid />}{band.magicPass && <Badge label={`매직패스 · ${band.magicPass}`} tone="green" />}</View>
       {band.locationLabel && <Meta label="수령 위치" value={band.locationLabel} />}
@@ -358,7 +363,7 @@ function Services({ guide, stalls, hasPosition, onOpen }: { guide: NormalizedGui
     </Card>)}
     {guide.goodsNotes.length > 0 && <Disclosure title="결제·환불 유의사항" glyph="💳" tone="amber"><Bullets items={guide.goodsNotes} /></Disclosure>}
 
-    <SectionHeader title="노천극장 이용 안내" caption="눌러서 펼쳐 보세요." />
+    <SectionHeader title="노천극장 이용 안내" />
     <Disclosure title="반입 금지 물품" caption={guide.prohibitedItems.length ? `${guide.prohibitedItems.length}종 · 입장 전 확인` : null} glyph="⛔" tone="red" defaultOpen={guide.prohibitedItems.length > 0}>
       {guide.prohibitedItems.length === 0 ? <Body>{pending}</Body> : <View style={st.itemGrid}>{guide.prohibitedItems.map((item) => <View key={item} style={st.itemCell}>
         <View style={st.itemIcon}><Text style={st.itemGlyph}>{ITEM_GLYPH[item] ?? '⛔'}</Text><View style={st.itemSlash} /></View>
@@ -376,12 +381,15 @@ function Services({ guide, stalls, hasPosition, onOpen }: { guide: NormalizedGui
 }
 
 const st = StyleSheet.create({
-  cardTitle: { fontSize: 16, lineHeight: 22, fontWeight: '800', color: t.color.text, letterSpacing: -0.2 },
-  choice: { minHeight: 44, maxWidth: '100%', paddingHorizontal: 12, paddingVertical: 8, justifyContent: 'center',
-    borderWidth: 1, borderColor: t.color.border, borderRadius: t.radii.button, backgroundColor: t.color.surface },
+  cardTitle: { fontSize: 18, lineHeight: 24, fontWeight: '800', color: t.color.text, letterSpacing: -0.3 },
+  choice: { minHeight: 44, maxWidth: '100%', paddingHorizontal: 14, paddingVertical: 8, justifyContent: 'center',
+    borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(20, 42, 68, 0.14)', borderRadius: t.radii.pill, backgroundColor: t.color.surface },
   choiceSelected: { backgroundColor: t.color.text, borderColor: t.color.text },
-  choiceText: { color: t.color.text, fontSize: t.type.small, fontWeight: '700', textAlign: 'center' },
-  choiceTextSelected: { color: t.color.surface, fontWeight: '900' },
+  choiceText: { color: t.color.text, fontSize: 15, fontWeight: '600', textAlign: 'center' },
+  choiceTextSelected: { color: t.color.surface, fontWeight: '800' },
+  backLink: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center', paddingHorizontal: 8, marginLeft: -8, borderRadius: 12 },
+  backLinkPressed: { backgroundColor: t.color.soft },
+  backLinkText: { color: t.color.primary, fontSize: 15, fontWeight: '700' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   perk: { flexDirection: 'row', gap: 10, alignItems: 'center' },
   slotCard: { padding: 14, gap: 8 },
@@ -398,10 +406,10 @@ const st = StyleSheet.create({
   flowHead: { flexDirection: 'row', gap: 12, alignItems: 'center' },
   swatch: { width: 6, alignSelf: 'stretch', borderRadius: 3, minHeight: 40 },
   stallDescription: { fontSize: t.type.small, lineHeight: 19, color: t.color.muted },
-  stallCard: { padding: 14, gap: 8 },
+  stallCard: { paddingVertical: 16, paddingHorizontal: 18 },
   stallHead: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
-  number: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  numberText: { fontSize: 16, fontWeight: '800' },
+  number: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  numberText: { fontSize: 20, fontWeight: '800' },
   goodsHead: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   price: { fontSize: 20, lineHeight: 26, fontWeight: '800', color: t.color.primary },
   size: { minWidth: 44, minHeight: 32, paddingHorizontal: 10, borderRadius: 10, borderWidth: 1, borderColor: t.color.border, backgroundColor: 'rgba(255, 255, 255, 0.8)', alignItems: 'center', justifyContent: 'center' },

@@ -126,7 +126,7 @@ export function FestivalScreen({ data, active = true, sourceMode = 'demo', sourc
       {view === '타임테이블' && <Timetable performances={performances} guide={guide} demo={demo} />}
       {view === '입장·동선' && <EntryAndFlows guide={guide} dayId={currentDay?.id} demo={demo} onNavigate={(destination) => dispatch({ type: 'navigate', destination })} />}
       {view === '부스 찾기' && <>
-        <FestivalChoices label="부스 분류" values={CATEGORIES} value={category} onChange={setCategory} labels={categoryLabels} />
+        <FestivalChoices label="부스 분류" values={CATEGORIES} value={category} onChange={setCategory} labels={categoryLabels} a11yPrefix="분류" />
         {zones.length > 0 && <FestivalChoices label="부스 구역" values={['전체', ...zones]} value={currentZone} onChange={setArea}
           labels={Object.fromEntries(['전체', ...zones].map((item) => [item, zoneChipLabel(dayRows, item)]))} />}
         <SearchField label="축제 부스 검색" placeholder="부스·주점 이름, 구역 검색" value={query} onChangeText={setQuery} />
@@ -160,8 +160,10 @@ export function FestivalScreen({ data, active = true, sourceMode = 'demo', sourc
   </Page>;
 }
 
-function FestivalChoices<T extends string>({ label, values, value, labels, onChange, stretch = false }: {
+function FestivalChoices<T extends string>({ label, values, value, labels, onChange, stretch = false, a11yPrefix }: {
   label: string; values: readonly T[]; value: T; labels?: Partial<Record<T, string>>; onChange: (value: T) => void; stretch?: boolean;
+  /** Screen reader prefix when two chip rows share a label (분류 「전체 (13)」 vs 구역 「전체 (13)」). */
+  a11yPrefix?: string;
 }) {
   const { width, fontScale } = useWindowDimensions();
   const minimum = values.length > 2 && (width <= 360 || fontScale > 1.3) ? '45%' : undefined;
@@ -169,7 +171,7 @@ function FestivalChoices<T extends string>({ label, values, value, labels, onCha
     {values.map((item) => {
       const selected = value === item;
       const title = labels?.[item] ?? item;
-      return <Pressable key={item} accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ selected }}
+      return <Pressable key={item} accessibilityRole="button" accessibilityLabel={a11yPrefix ? `${a11yPrefix} ${title}` : title} accessibilityState={{ selected }}
         onPress={() => onChange(item)} style={[st.choice, stretch && { flexGrow: 1, minWidth: minimum }, selected && st.choiceSelected]}>
         <Text style={[st.choiceText, selected && st.choiceTextSelected]}>{title}</Text>
       </Pressable>;

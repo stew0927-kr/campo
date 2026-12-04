@@ -51,7 +51,7 @@ export function EssayScreen({ data, active = true, sourceMode = 'demo', sourceNo
   }
   // The detail's route + favourite pair sits in the thumb-zone bar under the page (see Page footer).
   const exam = selected;
-  return <Page quiet resetKey={selected?.id ?? null} title="논술"
+  return <Page quiet resetKey={selected?.id ?? null} title="논술 안내"
     footer={exam ? <EssayActions exam={exam} demo={demo} /> : undefined}>
     {selected && <View style={st.back}><Pressable accessibilityRole="button" accessibilityLabel="시험 목록으로" onPress={back} style={st.backButton}>
       <Text style={s.link}>←  시험 목록으로</Text>

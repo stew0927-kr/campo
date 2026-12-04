@@ -80,7 +80,7 @@ function EventDetail({ event, demo, onBack }: { event: SchoolEvent; demo: boolea
   const link = publicLink(event.linkUrl);
   const canNavigate = Boolean(event.nodeId || event.placeLabel?.trim() || event.buildingCode?.trim());
   const status = demo ? null : eventStatus(event, Date.now());
-  const eyebrow = [event.category, event.pinned ? '고정 공지' : status, demo ? '예시 정보' : null].filter(Boolean).join(' · ');
+  const eyebrow = [event.category, event.pinned ? '고정 공지' : status].filter(Boolean).join(' · ');
   return <>
     <View style={st.back}><Button compact tone="ghost" title="← 행사 목록으로" onPress={onBack} /></View>
     <Hero eyebrow={eyebrow} title={event.title} subtitle={eventTiming(event)} />

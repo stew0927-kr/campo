@@ -61,7 +61,6 @@ export function EssayScreen({ data, active = true, sourceMode = 'demo', sourceNo
     {selected ? <EssayDetail key={scope} exam={selected} demo={demo} past={selected.examDate < today} travel={travel}
       checked={checks[scope] ?? EMPTY_CHECKS} onToggle={toggle} /> : <>
       {dates.length > 0 && <View style={st.group}>
-        <SectionHeader title="시험 날짜" />
         <View style={st.wrap}>{dates.map((value) => {
           const on = value === currentDate;
           return <Pressable key={value} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => setDate(value)}
@@ -132,7 +131,6 @@ function EssayDetail({ exam, demo, past, travel, checked, onToggle }: {
         ? `${demo ? '예시 · ' : ''}${exam.checkInBy} 이후에는 입실이 제한될 수 있습니다.`
         : '입실 마감 시각은 공식 공지를 확인해 주세요.'}</Text>
     </View>
-    <EssayActions exam={exam} demo={demo} />
     <EssayChecklist title="준비물·유의사항" entries={exam.items.map((label, index) => ({ id: `item:${index}:${label}`, label }))}
       checked={checked} onToggle={onToggle} completion="준비물을 모두 확인하셨습니다."
       before={!exam.items.length && <Body>준비물 안내가 아직 없습니다.</Body>}>

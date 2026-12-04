@@ -106,6 +106,7 @@ export function FestivalScreen({ data, active = true, sourceMode = 'demo', sourc
   const ended = !!festival?.endsOn && festival.endsOn < new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
   return <Page quiet resetKey={null} title="축제">
     {!festival ? <Empty message="공개된 축제 정보가 없습니다." /> : <>
+      {notice}
       <Hero eyebrow={[currentDay ? dayLabel(currentDay, days.indexOf(currentDay)) : `${shortDate(festival.startsOn)} – ${shortDate(festival.endsOn)}`, ended ? '종료된 일정' : null].filter(Boolean).join(' · ')} title={festival.name}>
         <HeroStats>
           <HeroStat wrap value={firstShow ? festivalClock(firstShow) : '공지 전'} label="메인 무대 시작" />
@@ -113,15 +114,14 @@ export function FestivalScreen({ data, active = true, sourceMode = 'demo', sourc
           <HeroStat wrap value={hours ?? '공지 전'} label={dayHours ? '운영 시간' : guide.wristband?.hours ? '팔찌 수령 운영 시간' : '운영 시간'} />
         </HeroStats>
       </Hero>
+      {days.length > 1 && <FestivalChoices label="축제 일차" values={days.map((d) => d.id)} value={currentDay?.id ?? ''} onChange={pickDay}
+        labels={Object.fromEntries(days.map((d, i) => [d.id, dayLabel(d, i)]))} stretch />}
       {noticesForDay(guide, currentDay?.id).map((notice) => {
         const { tone, icon } = NOTICE_TONE[notice.tone ?? 'info'] ?? NOTICE_TONE.info!;
         return notice.tone === 'alert' || !notice.body
           ? <Banner key={notice.id} tone={tone} icon={icon} title={notice.title} body={notice.body ?? null} />
           : <Disclosure key={notice.id} tone={tone} glyph={icon} title={notice.title} caption={notice.tone === 'traffic' ? '교통 안내' : null}><Body>{notice.body}</Body></Disclosure>;
       })}
-      {notice}
-      {days.length > 1 && <FestivalChoices label="축제 일차" values={days.map((d) => d.id)} value={currentDay?.id ?? ''} onChange={pickDay}
-        labels={Object.fromEntries(days.map((d, i) => [d.id, dayLabel(d, i)]))} stretch />}
       <FestivalViewSwitch label="축제 안내 보기" values={VIEWS} value={view} onChange={setView} labels={VIEW_LABELS} glyphs={VIEW_GLYPHS} />
       {view === '타임테이블' && <Timetable performances={performances} guide={guide} demo={demo} />}
       {view === '입장·동선' && <EntryAndFlows guide={guide} dayId={currentDay?.id} demo={demo} onNavigate={(destination) => dispatch({ type: 'navigate', destination })} />}

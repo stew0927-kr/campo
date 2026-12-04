@@ -75,8 +75,8 @@ export function MeScreen({ active = true, contentMode = 'demo' }: { active?: boo
       <Text style={st.summaryLabel}>기본 이동 방식</Text>
       <Text accessibilityRole="header" style={st.summaryTitle}>{currentProfile.title}</Text>
       <View style={st.summaryMeta}>
-        <View style={st.summaryCell}><Text style={st.summaryValue}>{allFavorites.length}<Text style={st.summaryUnit}> 개</Text></Text><Text style={st.summaryLabel}>즐겨찾기</Text></View>
-        <View style={st.summaryCell}><Text style={st.summaryValue}>{permission.label}</Text><Text style={st.summaryLabel}>위치 권한</Text></View>
+        <View style={st.summaryCell}><View style={st.summaryFigure}><Text style={st.summaryValue}>{allFavorites.length}</Text><Text style={st.summaryUnit}>개</Text></View><Text style={st.summaryLabel}>즐겨찾기</Text></View>
+        <View style={st.summaryCell}><Text numberOfLines={1} style={st.summaryValue}>{permission.label}</Text><Text style={st.summaryLabel}>위치 권한</Text></View>
       </View>
     </View>
 
@@ -161,8 +161,9 @@ const st = StyleSheet.create({
   summaryTitle: { fontSize: 28, lineHeight: 35, fontWeight: '800', color: '#FFFFFF', letterSpacing: -0.6 },
   summaryLabel: { color: t.glass.onHero, fontSize: t.type.small, lineHeight: 18 },
   summaryMeta: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 28, rowGap: t.space.sm, marginTop: 14 },
-  summaryCell: { gap: 2 },
+  summaryCell: { gap: 2, minWidth: 72, flexShrink: 0 },
   summaryValue: { color: t.color.surface, fontSize: 22, lineHeight: 28, fontWeight: '800' },
+  summaryFigure: { flexDirection: 'row', alignItems: 'baseline', gap: 2 },
   summaryUnit: { fontSize: 14, fontWeight: '700', color: t.glass.onHero },
   card: { padding: 20, gap: 12 },
   mode: { minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 16, paddingHorizontal: 18, borderRadius: t.radii.card, borderWidth: 2, borderColor: 'transparent', backgroundColor: t.color.surface,

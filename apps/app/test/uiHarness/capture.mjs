@@ -100,6 +100,11 @@ async function captureSet(browser, dir, fontScale) {
 
   await step('tab-map.png', async () => { await tab(page, '지도·길찾기').click(); await shoot(page, dir, 'tab-map.png'); });
   await step('tab-essay.png', async () => { await tab(page, '논술').click(); await shoot(page, dir, 'tab-essay.png'); await scrollDown(page); await shoot(page, dir, 'tab-essay-2.png'); });
+  await step('essay-detail.png', async () => {
+    await button(page, '고사장 상세 보기').first().click();
+    await shoot(page, dir, 'essay-detail.png');
+    await button(page, '시험 목록으로').first().click();
+  });
   await step('tab-festival.png', async () => {
     await tab(page, '축제').click(); await shoot(page, dir, 'tab-festival.png');
   });
@@ -122,6 +127,11 @@ async function captureSet(browser, dir, fontScale) {
     if (await back.count()) await back.first().click();
   });
   await step('tab-events.png', async () => { await tab(page, '학교행사').click(); await shoot(page, dir, 'tab-events.png'); await scrollDown(page); await shoot(page, dir, 'tab-events-2.png'); });
+  await step('event-detail.png', async () => {
+    await button(page, '행사 상세 보기').first().click();
+    await shoot(page, dir, 'event-detail.png');
+    await button(page, '← 행사 목록으로').first().click();
+  });
   await step('tab-me.png', async () => { await tab(page, '내정보').click(); await shoot(page, dir, 'tab-me.png'); await scrollDown(page); await shoot(page, dir, 'tab-me-2.png'); });
   await step('map-route.png', async () => {
     // The developer route example (indoor stairs/elevator test), reached like check.mjs: long-press the 3D button.

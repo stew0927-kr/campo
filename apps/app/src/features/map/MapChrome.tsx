@@ -16,6 +16,8 @@ import { BuildingIcon } from './MapGlyphs.tsx';
 import { levelChip, levelName } from './buildings.ts';
 
 export const SEARCH_PLACEHOLDER = '건물 이름, 동 번호, 강의실 검색';
+/** The home search pill's text on phones (the search field itself keeps the full placeholder). */
+const PILL_PLACEHOLDER_SHORT = '건물·강의실 검색';
 
 /* ---------- Icons drawn with views, so no icon font or package is needed. ---------- */
 export function SearchIcon({ color = t.color.text }: { color?: string }) {
@@ -82,10 +84,12 @@ function Diamond({ w, h, cy, color, opacity = 1 }: { w: number; h: number; cy: n
 export function SearchBar({ onSearch, onRoute }: { onSearch: () => void; onRoute: () => void }) {
   const { width, fontScale } = useWindowDimensions();
   const stacked = width < 380 && fontScale > 1.3;
+  // The full placeholder needs ~17 characters; beside the 길찾기 button on a 360dp phone it was cut to 「…동 번호, 강…」.
+  const pillText = stacked ? '장소 검색' : width < 380 ? PILL_PLACEHOLDER_SHORT : SEARCH_PLACEHOLDER;
   return <View style={[c.searchRow, stacked && c.searchRowStack]}>
     <Pressable accessibilityRole="button" accessibilityLabel="장소 검색 열기" onPress={onSearch} style={({ pressed }) => [c.searchPill, stacked && c.searchPillStack, pressed && { backgroundColor: t.color.sunken }]}>
       <SearchIcon color={t.color.primary} />
-      <Text numberOfLines={1} style={c.searchText}>{stacked ? '장소 검색' : SEARCH_PLACEHOLDER}</Text>
+      <Text numberOfLines={1} style={c.searchText}>{pillText}</Text>
     </Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel="길찾기" onPress={onRoute} style={({ pressed }) => [c.routeButton, pressed && { backgroundColor: t.color.primaryPressed }]}>
       <Text style={c.routeButtonText}>길찾기</Text>

@@ -24,7 +24,10 @@ const FILL = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as c
 type Strength = 'soft' | 'regular' | 'strong';
 const FILLS: Record<Strength, string> = { soft: t.glass.fillSoft, regular: t.glass.fill, strong: t.glass.fillStrong };
 
-/** One glass layer. `radius` follows hierarchy (hero 28 > glass card 22 > control 16). */
+/**
+ * One glass layer. `radius` follows hierarchy (hero 24 > glass card 20 > control 16). No painted rim line: drawn over the 1dp
+ * edge it read as a gap in the card's top border; the edge and the soft shadow carry the layer on their own.
+ */
 export function Glass({ children, style, radius = t.radii.glass, strength = 'regular', raised = true, tint }: {
   children?: ReactNode; style?: StyleProp<ViewStyle>; radius?: number; strength?: Strength; raised?: boolean; tint?: string;
 }) {
@@ -32,7 +35,6 @@ export function Glass({ children, style, radius = t.radii.glass, strength = 'reg
   return <View style={[{ borderRadius: radius, borderWidth: 1, borderColor: t.glass.edge, backgroundColor: Backdrop ? t.glass.blurFill : FILLS[strength] }, raised && depth, style]}>
     {Backdrop && <View pointerEvents="none" style={[FILL, { borderRadius: radius, overflow: 'hidden' }]}><Backdrop style={FILL} /></View>}
     {tint && <View pointerEvents="none" style={[FILL, { borderRadius: radius, backgroundColor: tint }]} />}
-    <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: radius * 0.6, right: radius * 0.6, height: 1, backgroundColor: t.glass.rim }} />
     {children}
   </View>;
 }

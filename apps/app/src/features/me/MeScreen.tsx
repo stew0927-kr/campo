@@ -72,7 +72,6 @@ export function MeScreen({ active = true, contentMode = 'demo' }: { active?: boo
   }, [removed, canUndo]);
   return <Page quiet title="내정보">
     <View style={[s.hero, st.summary]}>
-      <View pointerEvents="none" style={s.heroRim} />
       <Text style={st.summaryLabel}>현재 기본 이동 방식</Text>
       <Text accessibilityRole="header" style={s.heroTitle}>{currentProfile.title}</Text>
       <View style={st.summaryMeta}>

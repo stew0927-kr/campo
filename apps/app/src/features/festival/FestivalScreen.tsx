@@ -283,8 +283,7 @@ function BoothDetail({ input, boothKey, initialDayId, nodes, demo, notice, onBac
   const booth = input.overlay?.booths.find((item) => item.id === boothKey);
   const name = model.closed ? model.sub ?? model.title : model.title;
   return <>
-    <Button tone="ghost" title="← 부스 목록으로" onPress={onBack} />
-    {notice}
+    <View style={st.back}><Button compact tone="ghost" title="← 부스 목록으로" onPress={onBack} /></View>
     <Hero eyebrow={model.mapNumber !== null ? `${model.mapNumber}번` : null} title={model.title} subtitle={model.sub} />
     <Card raised={false}>
       <BoothDayChips chips={model.chips} dayId={model.dayId} onPick={setDayId} />
@@ -293,6 +292,8 @@ function BoothDetail({ input, boothKey, initialDayId, nodes, demo, notice, onBac
         : <Body>{model.closed ? '이날은 운영하지 않습니다. 다른 날짜를 골라 주세요.' : '부스 소개가 아직 공개되지 않았습니다.'}</Body>}
       <DestinationActions destination={boothDestination({ boothKey, name, nodeId, zone: booth?.zone ?? null }, demo)} star />
     </Card>
+    {/* The data-source note follows the booth it describes instead of separating the back link from the booth. */}
+    {notice}
     <SectionHeader title="부스 위치" />
     <BoothMap blocks detail focusBoothIds={[boothKey]} />
   </>;
@@ -304,8 +305,7 @@ function StallDetail({ stall, demo, hasPosition, fromServices, notice, onBack, o
   const number = stallNumber(stall);
   const perks = stallPerks(stall);
   return <>
-    <Button tone="ghost" title={fromServices ? '← 이용 안내로' : '← 부스 목록으로'} onPress={onBack} />
-    {notice}
+    <View style={st.back}><Button compact tone="ghost" title={fromServices ? '← 이용 안내로' : '← 부스 목록으로'} onPress={onBack} /></View>
     <Hero eyebrow={number ? `${stall.category} ${number}번` : stall.category} title={boothDisplayName(stall.name)} subtitle={stall.kind !== stall.category ? stall.kind ?? null : null}>
       <HeroStat wrap value={festivalHours(stall.opensAt, stall.closesAt) ?? '공지 전'} label="운영 시간" />
       <HeroStat wrap value={stall.areaLabel ?? stall.buildingCode ?? '위치 공지 전'} label="구역" />
@@ -318,6 +318,7 @@ function StallDetail({ stall, demo, hasPosition, fromServices, notice, onBack, o
       {!hasPosition && <Caption>지도 위치가 아직 등록되지 않았습니다. 길찾기를 열어 목적지를 검색하거나 지도에서 직접 선택해 주세요.</Caption>}
       <DestinationActions destination={stallDestination(stall, demo)} star />
     </Card>
+    {notice}
     <Card raised={false}><Text style={st.cardTitle}>동선 안내</Text><Caption>입장=파랑 · 대기=주황 · 퇴장=회색으로 지도에 표시합니다.</Caption>
       {(['enter', 'queue', 'exit'] as const).map((flow) => <Button key={flow} compact secondary title={FLOW_LABEL[flow]} onPress={() => onFlow(flow)} />)}
     </Card>
@@ -376,6 +377,7 @@ function Services({ guide, stalls, hasPosition, onOpen }: { guide: NormalizedGui
 }
 
 const st = StyleSheet.create({
+  back: { alignSelf: 'flex-start' },
   cardTitle: { fontSize: 16, lineHeight: 22, fontWeight: '800', color: t.color.text, letterSpacing: -0.2 },
   choice: { minHeight: 44, maxWidth: '100%', paddingHorizontal: 12, paddingVertical: 8, justifyContent: 'center',
     borderWidth: 1, borderColor: t.color.border, borderRadius: t.radii.button, backgroundColor: t.color.surface },

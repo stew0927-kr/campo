@@ -60,7 +60,8 @@ describe('[4] 사진 핀·말풍선을 누르면 그 사진이 첫 장면인 로
     expect(MAP).toContain('const PIN_TOUCH = 48;');
   });
   it('안내 문구도 로드뷰로', () => {
-    expect(SCREEN).toContain('지도의 사진이나 말풍선을 누르면 로드뷰로 볼 수 있어요.');
+    // The usage hint was removed (PR #82 round 4: no how-to captions); the photo markers keep their 「눌러서 로드뷰 보기」 label.
+    expect(SCREEN).not.toContain('지도의 사진이나 말풍선을 누르면 로드뷰로 볼 수 있어요.');
     expect(SCREEN).not.toContain('크게 볼 수 있어요');
     expect(MAP).toContain('눌러서 로드뷰 보기');
   });

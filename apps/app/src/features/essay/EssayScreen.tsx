@@ -8,7 +8,7 @@ import { STAR_SIZE } from '../content/DestinationActions.tsx';
 import { campusScopeOf } from '../../campus/scope.ts';
 import { useAppActions, useAppSelector } from '../../state/AppState.tsx';
 import { useScreenBack } from '../../ui/useScreenBack.ts';
-import { Badge, Body, Bullets, Button, Caption, Divider, Empty, Glass, Hero, HeroStat, HeroStats, Page, RowAction, SearchField, SectionHeader, s } from '../../ui/kit.tsx';
+import { Badge, Body, Bullets, Button, Caption, Chips, Divider, Empty, Glass, Hero, HeroStat, HeroStats, Page, RowAction, SearchField, SearchToggle, SectionHeader, s } from '../../ui/kit.tsx';
 import { screenLayout } from '../../ui/layout.ts';
 import { theme as t } from '../../ui/theme.ts';
 import { shortDate } from '../festival/guide.ts';
@@ -23,6 +23,8 @@ export function EssayScreen({ data, active = true, sourceMode = 'demo', sourceNo
   const lastEstimate = useAppSelector((s) => s.lastEstimate);
   const [date, setDate] = useState<string | null>(null);
   const [query, setQuery] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchShown = searchOpen || query !== '';
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [checks, setChecks] = useState<Record<string, readonly string[]>>({});
   const dates = [...new Set(data.essays.map((row) => row.examDate))].sort();
@@ -49,33 +51,28 @@ export function EssayScreen({ data, active = true, sourceMode = 'demo', sourceNo
       return { ...old, [scope]: current.includes(id) ? current.filter((value) => value !== id) : [...current, id] };
     });
   }
+  const sourceNote = <SourceNotice sourceMode={sourceMode} sourceNotice={sourceNotice} onReload={onReload} reloading={reloading}
+    demoText={`${sourceNotice ?? '예시 정보를 표시합니다.'} 실제 시험 일정·고사장·준비물은 학교 공식 공지를 확인해 주세요.`} />;
   return <Page quiet resetKey={selected?.id ?? null} eyebrow={selected?.seasonLabel ?? dayItems[0]?.seasonLabel ?? ''} title="논술 안내"
-    subtitle={selected ? '' : '시험 시간·입실 마감·고사장 길찾기'}>
+    trailing={selected ? undefined : <SearchToggle label={searchShown ? '시험 검색 닫기' : '시험 검색 열기'} open={searchShown}
+      onPress={() => { if (searchShown) setQuery(''); setSearchOpen(!searchShown); }} />}>
     {selected && <View style={st.back}><Pressable accessibilityRole="button" accessibilityLabel="시험 목록으로" onPress={back} style={st.backButton}>
       <Text style={s.link}>←  시험 목록으로</Text>
     </Pressable></View>}
-    <SourceNotice sourceMode={sourceMode} sourceNotice={sourceNotice} onReload={onReload} reloading={reloading}
-      demoText={`${sourceNotice ?? '예시 정보를 표시합니다.'} 실제 시험 일정·고사장·준비물은 학교 공식 공지를 확인해 주세요.`} />
     {selected ? <EssayDetail key={scope} exam={selected} demo={demo} past={selected.examDate < today} travel={travel}
       checked={checks[scope] ?? EMPTY_CHECKS} onToggle={toggle} /> : <>
+      {searchShown && <SearchField label="시험·고사장 검색" clearLabel="시험 검색어 지우기" placeholder="계열·건물·호실 검색" value={query} onChangeText={setQuery} />}
       {dates.length > 0 && <View style={st.group}>
-        <SectionHeader title="시험 날짜" />
-        <View style={st.wrap}>{dates.map((value) => {
-          const on = value === currentDate;
-          return <Pressable key={value} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => setDate(value)}
-            style={[s.chip, on && s.selected]}>
-            <Text style={[s.chipText, on && s.chipTextSelected]}>{shortDate(value)}</Text>
-          </Pressable>;
-        })}</View>
-        <Caption>{currentDate}{currentDate && currentDate < today ? ' · 지난 시험일' : ''}</Caption>
-        <Hero eyebrow={currentDate ? `${shortDate(currentDate)} 시험` : null} title={`${dayItems.length}개 시험이 있습니다`}>
+        <Chips label="시험 날짜" values={dates} value={currentDate ?? ''} onChange={setDate}
+          labels={Object.fromEntries(dates.map((value) => [value, shortDate(value)]))} />
+        {/* Date in the title, earliest check-in as the one number: the count lives once, on the list header. */}
+        <Hero title={currentDate ? `${shortDate(currentDate)} 시험` : '시험'}>
+          {currentDate && currentDate < today && <View style={st.wrap}><Badge label="지난 시험일" /></View>}
           <HeroStats>
             <HeroStat value={firstCheckIn ?? '공지 전'} label="가장 이른 입실 마감" />
-            <HeroStat value={`${dayItems.length}개`} label="이날 시험" />
           </HeroStats>
         </Hero>
       </View>}
-      <SearchField label="시험·고사장 검색" placeholder="계열·건물·호실을 입력해 주세요" value={query} onChangeText={setQuery} />
       {items.length === 0 ? <View style={st.group}>
         <Empty message={!data.essays.length ? (demo ? '표시할 예시 시험이 없습니다.' : '서버에 공개된 논술 일정이 없습니다.')
           : query.trim() ? '검색어와 일치하는 시험이 없습니다.' : '선택한 날짜에 시험이 없습니다.'} />
@@ -85,6 +82,7 @@ export function EssayScreen({ data, active = true, sourceMode = 'demo', sourceNo
         {items.map((item) => <ExamRow key={item.id} exam={item} onOpen={() => setSelectedId(item.id)} />)}
       </View>}
     </>}
+    {sourceNote}
   </Page>;
 }
 
@@ -168,7 +166,6 @@ function EssayActions({ exam, demo }: { exam: EssaySession; demo: boolean }) {
         <Text style={st.star}>{favorite ? '★' : '☆'}</Text>
       </Pressable>
     </View>
-    <Caption>{exam.destinationNodeId ? '지도에서 고사장 문 앞까지 안내합니다.' : '지도에서 고사장 이름으로 목적지를 검색합니다.'}</Caption>
     <View accessibilityLiveRegion="polite">
       {favoriteChanged && <Caption>{favorite ? '내정보의 즐겨찾기에 저장했습니다.' : '즐겨찾기를 해제했습니다.'}</Caption>}
     </View>

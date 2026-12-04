@@ -71,10 +71,21 @@ export function RowAction({ title, onPress }: { title: string; onPress: () => vo
   </Pressable>;
 }
 /** Scrollable filter pills on a glass track. */
-export function Chips<T extends string>({ values, value, onChange, wrap = false }: { values: readonly T[]; value: T; onChange: (value: T) => void; wrap?: boolean }) {
-  const chips = values.map((item) => <Pressable key={item} accessibilityRole="button" accessibilityState={{ selected: value === item }} hitSlop={HIT_44} onPress={() => onChange(item)} style={[s.chip, value === item && s.selected]}><Text style={[s.chipText, value === item && s.chipTextSelected]}>{item}</Text></Pressable>);
-  return wrap ? <View style={[s.chips, s.wrappedChips]}>{chips}</View>
-    : <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>{chips}</ScrollView>;
+export function Chips<T extends string>({ values, value, onChange, wrap = false, labels, label }: { values: readonly T[]; value: T; onChange: (value: T) => void; wrap?: boolean; labels?: Partial<Record<T, string>>; label?: string }) {
+  // Selection is shown by fill, text color and weight only (no ✓ glyph).
+  const chips = values.map((item) => <Pressable key={item} accessibilityRole="button" accessibilityLabel={labels?.[item] ?? item} accessibilityState={{ selected: value === item }} hitSlop={HIT_44} onPress={() => onChange(item)} style={[s.chip, value === item && s.selected]}><Text numberOfLines={1} style={[s.chipText, value === item && s.chipTextSelected]}>{labels?.[item] ?? item}</Text></Pressable>);
+  return wrap ? <View accessibilityLabel={label} style={[s.chips, s.wrappedChips]}>{chips}</View>
+    : <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={label} contentContainerStyle={s.chips}>{chips}</ScrollView>;
+}
+/**
+ * Round 48dp search toggle for a page's title row: the search field is shown only after it is pressed (or while a query is
+ * set), so filters and the first content card are not pushed down by a field most visits never use.
+ */
+export function SearchToggle({ open, onPress, label }: { open: boolean; onPress: () => void; label: string }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded: open }} onPress={onPress}
+    style={({ pressed }) => [s.iconButton, open && s.iconButtonOn, pressed && s.rowActionPressed]}>
+    <SearchGlyph color={open ? '#FFFFFF' : t.color.text} />
+  </Pressable>;
 }
 /** Equal-width segmented control (2–4 options) on a glass track; the selected segment is a raised white pill. */
 export function Segmented<T extends string>({ values, value, onChange, labels, label, strong = false }: { strong?: boolean; values: readonly T[]; value: T; onChange: (value: T) => void; labels?: Partial<Record<T, string>>; label?: string }) {
@@ -209,6 +220,8 @@ export const s = StyleSheet.create({
   cellRow: { flex: 1, minWidth: 0 }, cellStacked: { alignSelf: 'stretch' },
   rowAction: { alignSelf: 'flex-end', minHeight: t.touch, flexDirection: 'row', alignItems: 'center', gap: t.space.xs + t.space.xxs, paddingHorizontal: t.space.sm, marginRight: -t.space.sm, marginBottom: -t.space.sm, borderRadius: t.radii.button },
   rowActionPressed: { backgroundColor: t.color.soft },
+  iconButton: { width: t.touch, height: t.touch, borderRadius: t.radii.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: t.color.surface, borderWidth: 1, borderColor: t.color.border },
+  iconButtonOn: { backgroundColor: t.color.brand, borderColor: t.color.brand },
   chips: { gap: 8, paddingVertical: 2 },
   chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, borderRadius: t.radii.pill, borderWidth: 1, borderColor: t.glass.edge, backgroundColor: t.glass.fill },
   wrappedChips: { flexDirection: 'row', flexWrap: 'wrap' },
@@ -225,7 +238,7 @@ export const s = StyleSheet.create({
   sectionTitle: { fontSize: 19, lineHeight: 26, fontWeight: '800', color: t.color.text, letterSpacing: -0.3 },
   hero: { borderRadius: t.radii.hero, backgroundColor: t.color.text, padding: t.space.lg - t.space.xs, gap: t.space.sm, overflow: 'hidden', ...depth },
   heroEyebrow: { fontSize: t.type.micro, fontWeight: '800', color: t.glass.onHero, letterSpacing: 0.4 },
-  heroTitle: { fontSize: 24, lineHeight: 31, fontWeight: '800', color: '#FFFFFF', letterSpacing: -0.5 },
+  heroTitle: { fontSize: 22, lineHeight: 29, fontWeight: '800', color: '#FFFFFF', letterSpacing: -0.5 },
   heroSubtitle: { fontSize: 14, lineHeight: 21, color: t.glass.onHero },
   heroStats: { flexDirection: 'row', gap: t.space.sm, marginTop: t.space.xs },
   heroStat: { flex: 1, minWidth: 0, borderRadius: t.radii.button, paddingVertical: t.space.sm + t.space.xxs, paddingHorizontal: t.space.smd, backgroundColor: 'rgba(255, 255, 255, 0.1)', borderWidth: 1, borderColor: t.glass.heroRim, gap: 2 },

@@ -111,7 +111,9 @@ async function captureSet(browser, dir, fontScale) {
   });
   await step('festival-booths.png', async () => {
     await tab(page, '부스').click();
-    await button(page, /^한마당 \(\d+\)$/).first().click();
+    // The category chip (with its count) narrows the list; older builds used the zone chip.
+    const chip = button(page, /^(주점|한마당) \(\d+\)$/);
+    await chip.first().click();
     await shoot(page, dir, 'festival-booths.png'); await scrollDown(page, 900); await shoot(page, dir, 'festival-booths-2.png');
   });
   await step('festival-booth-detail.png', async () => {

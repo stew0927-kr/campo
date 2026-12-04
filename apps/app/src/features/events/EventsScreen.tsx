@@ -8,22 +8,26 @@ import type { ContentData, EventCategory, SchoolEvent } from '../content/types.t
 import { CONTENT_NOTICE } from '../content/mock.ts';
 import { eventDestination } from '../content/destinations.ts';
 import { DestinationActions } from '../content/DestinationActions.tsx';
-import { Badge, Body, Button, Card, Chips, Empty, Hero, Loading, Meta, Notice, Page, RowAction, SearchField, SectionHeader, Segmented, TimelineSlot } from '../../ui/kit.tsx';
+import { Badge, Body, Button, Card, Chips, Empty, Hero, Loading, Meta, Notice, Page, RowAction, SearchField, SearchToggle, SectionHeader, Segmented, TimelineSlot } from '../../ui/kit.tsx';
 import { theme as t, type Tone } from '../../ui/theme.ts';
 import { eventClock, eventDate, eventStatus, eventTiming } from './eventTime.ts';
 
 const CATEGORY_TONE: Record<EventCategory, Tone> = { 입학: 'blue', 설명회: 'green', 강연: 'navy', 행사: 'amber', 공지: 'navy' };
+const CATEGORIES = ['전체', '입학', '설명회', '강연', '행사', '공지'] as const;
 const DEMO_NOTICE = '서버에서 행사 정보를 불러오지 못해 예시 정보를 표시합니다. 실제 일정은 학교 공식 공지를 확인해 주세요.';
 
 export function EventsScreen({ data, active = true, sourceMode = 'demo', sourceNotice = null, onReload, reloading = false }: { data: ContentData; active?: boolean } & SourceProps) {
   const [category, setCategory] = useState<'전체' | EventCategory>('전체');
   const [period, setPeriod] = useState<'전체' | '다가오는 행사'>('전체');
   const [query, setQuery] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchShown = searchOpen || query !== '';
+  // Chip counts: events the chip would show for the current period and search (the category itself is what changes).
+  const chipLabels = Object.fromEntries(CATEGORIES.map((item) => [item, `${item} (${selectEvents(data, item, query, period).length})`]));
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = data.events.find((row) => row.id === selectedId);
   const items = selectEvents(data, category, query, period);
   const sections = eventSections(items);
-  const pinnedCount = items.filter((event) => event.pinned).length;
   const noEvents = sourceMode === 'live' && data.events.length === 0;
   const close = useCallback(() => setSelectedId(null), []);
   useScreenBack(active && !!selected, close);
@@ -32,23 +36,16 @@ export function EventsScreen({ data, active = true, sourceMode = 'demo', sourceN
   }, [selectedId, selected, close]);
   const open = (row: SchoolEvent) => setSelectedId(row.id);
   // Keep the list's ScrollView mounted while viewing a detail or navigating from it.
-  const page = { quiet: true, title: '학교행사', subtitle: '설명회·특강·행사 안내' };
+  const page = { quiet: true, title: '학교행사' };
   const notice = <SourceNotice sourceMode={sourceMode} sourceNotice={sourceNotice}
     onReload={onReload} demoText={sourceNotice ? DEMO_NOTICE : CONTENT_NOTICE} reloading={reloading} />;
   return <>
     <View style={selected ? st.hidden : st.pane}>
-      <Page {...page}>
-        {notice}
+      <Page {...page} trailing={<SearchToggle label={searchShown ? '행사 검색 닫기' : '행사 검색 열기'} open={searchShown}
+        onPress={() => { if (searchShown) setQuery(''); setSearchOpen(!searchShown); }} />}>
+        {searchShown && <SearchField clearLabel="행사 검색어 지우기" label="학교행사 검색" placeholder="행사·장소·주최 검색" value={query} onChangeText={setQuery} />}
         <Segmented strong label="기간" labels={{ 전체: '전체 일정' }} values={['다가오는 행사', '전체'] as const} value={period} onChange={setPeriod} />
-        <Chips wrap values={['전체', '입학', '설명회', '강연', '행사', '공지'] as const} value={category} onChange={setCategory} />
-        <SearchField clearLabel="행사 검색어 지우기" label="학교행사 검색" placeholder="행사·장소·주최를 입력해 주세요" value={query} onChangeText={setQuery} />
-        <View style={st.results}>
-          <Text style={st.filters}>{`기간 ${period === '전체' ? '전체 일정' : period} · 분류 ${category}`}</Text>
-          <View accessibilityLiveRegion="polite">
-            <Text style={st.count}>{`행사 ${items.length}건입니다.`}</Text>
-            <Text style={st.filters}>{`고정 공지 ${pinnedCount}건 · 일반 행사 ${items.length - pinnedCount}건`}</Text>
-          </View>
-        </View>
+        <Chips label="행사 분류" values={CATEGORIES} value={category} onChange={setCategory} labels={chipLabels} />
         {items.length === 0 && reloading && <Loading />}
         {items.length === 0 && !reloading && <View style={st.section}>
           <Empty message={noEvents ? '공개된 학교행사가 아직 없습니다.' : '조건에 맞는 행사가 없습니다. 기간, 분류 또는 검색어를 바꿔 주세요.'} />
@@ -71,6 +68,7 @@ export function EventsScreen({ data, active = true, sourceMode = 'demo', sourceN
               })}
             </View>
           </View>)}
+        {notice}
       </Page>
     </View>
     {selected && <Page {...page} key={selected.id}>
@@ -96,7 +94,7 @@ function EventDetail({ event, demo, onBack }: { event: SchoolEvent; demo: boolea
       <Meta label="주최" value={event.host ?? '미정'} />
       <DestinationActions destination={eventDestination(event, demo)} canNavigate={canNavigate} {...actionAppearance} />
       {!canNavigate && <Text style={st.summary}>장소가 공개되면 길찾기를 이용할 수 있습니다.</Text>}
-      {canNavigate && !event.nodeId && <Text style={st.summary}>{demo ? '예시 장소는 실제 위치가 아닐 수 있습니다.' : '등록된 지점이 없으면 장소 검색으로 이어집니다.'}</Text>}
+      {canNavigate && !event.nodeId && demo && <Text style={st.summary}>예시 장소는 실제 위치가 아닐 수 있습니다.</Text>}
     </Card>
     <Card style={st.card}>
       <SectionHeader title="상세 안내" />
@@ -141,18 +139,6 @@ const st = StyleSheet.create({
   section: { gap: t.space.sm },
   cardList: { gap: t.space.md },
   card: { padding: t.space.md, gap: t.space.sm },
-  results: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
-    gap: t.space.xs,
-    padding: t.space.md,
-    borderRadius: t.radii.card,
-    backgroundColor: t.color.soft,
-  },
-  filters: { fontSize: t.type.small, lineHeight: 19, color: t.color.muted },
-  count: { fontSize: t.type.heading, lineHeight: 24, fontWeight: '800', color: t.color.text },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: t.space.xs },
   title: { fontSize: t.type.heading, lineHeight: 24, fontWeight: '800', color: t.color.text },
   summary: { fontSize: t.type.small, lineHeight: 19, color: t.color.muted },

@@ -22,8 +22,8 @@ export function BoothDayChips({ chips, dayId, onPick }: { chips: readonly BoothD
 /** 「운영일 …」·「위치 …」 두 줄. */
 export function BoothMeta({ openDays, location }: { openDays: string; location: string }) {
   return <View style={s.meta}>
-    <Text style={s.metaLine}><Text style={s.metaKey}>운영일 </Text>{openDays}</Text>
-    <Text style={s.metaLine}><Text style={s.metaKey}>위치 </Text>{location}</Text>
+    <View style={s.metaRow}><Text style={s.metaKey}>운영일</Text><Text style={s.metaLine}>{openDays}</Text></View>
+    <View style={s.metaRow}><Text style={s.metaKey}>위치</Text><Text style={s.metaLine}>{location}</Text></View>
   </View>;
 }
 
@@ -43,12 +43,14 @@ export function BoothBody({ body, name }: { body: readonly BoothBlock[]; name: s
 const s = StyleSheet.create({
   chips: { gap: 8, paddingVertical: 2 },
   chip: { minHeight: 36, paddingHorizontal: 14, borderRadius: 18, justifyContent: 'center', backgroundColor: t.color.sunken },
-  chipOn: { backgroundColor: t.color.text },
+  chipOn: { backgroundColor: t.color.brand },
   chipText: { fontSize: 14, fontWeight: '700', color: t.color.text },
   chipTextOn: { color: 'white' },
-  meta: { gap: 2 },
-  metaLine: { fontSize: 14, lineHeight: 20, color: t.color.text },
-  metaKey: { fontWeight: '800', color: t.color.muted },
+  // Label column + value: the label is the quieter tier (faint, 13), the value the readable one (text, 14, semibold).
+  meta: { gap: t.space.xs },
+  metaRow: { flexDirection: 'row', gap: t.space.smd, alignItems: 'flex-start' },
+  metaLine: { flex: 1, minWidth: 0, fontSize: 14, lineHeight: 20, color: t.color.text, fontWeight: '600' },
+  metaKey: { width: 48, fontSize: 13, lineHeight: 20, fontWeight: '600', color: t.color.faint },
   para: { fontSize: 15, lineHeight: 23, color: t.color.text },
   figure: { gap: 4 },
   photo: { width: '100%', borderRadius: 12, backgroundColor: t.color.sunken },

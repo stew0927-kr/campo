@@ -8,7 +8,7 @@ import type { ContentData, EventCategory, SchoolEvent } from '../content/types.t
 import { CONTENT_NOTICE } from '../content/mock.ts';
 import { eventDestination } from '../content/destinations.ts';
 import { DestinationActions } from '../content/DestinationActions.tsx';
-import { Badge, Body, Button, Card, Chips, Empty, Hero, Loading, Meta, Notice, Page, SearchField, SectionHeader, Segmented, TimelineSlot } from '../../ui/kit.tsx';
+import { Badge, Body, Button, Card, Chips, Empty, Hero, Loading, Meta, Notice, Page, RowAction, SearchField, SectionHeader, Segmented, TimelineSlot } from '../../ui/kit.tsx';
 import { theme as t, type Tone } from '../../ui/theme.ts';
 import { eventClock, eventDate, eventStatus, eventTiming } from './eventTime.ts';
 
@@ -119,7 +119,7 @@ function EventCard({ event, onOpen }: { event: SchoolEvent; onOpen: () => void }
     <Text accessibilityRole="header" style={st.title}>{event.title}</Text>
     <View style={st.wrap}><Badge label={event.category} tone={CATEGORY_TONE[event.category]} />{event.host && <Text style={st.summary}>{event.host}</Text>}</View>
     <Text style={st.summary}>{event.placeLabel ?? '장소 미정'}</Text>
-    <Button compact secondary title="행사 상세 보기" onPress={onOpen} />
+    <RowAction title="행사 상세 보기" onPress={onOpen} />
   </Card>;
 }
 
@@ -130,7 +130,7 @@ function PinnedCard({ event, onOpen }: { event: SchoolEvent; onOpen: () => void 
     <Text style={st.summary}>{event.placeLabel ?? '장소 미정'}</Text>
     <Text style={st.summary}>{event.allDay ? `${eventDate(event.startsAt)} · 종일` : `${eventDate(event.startsAt)} ${eventClock(event.startsAt)} (한국시간)`}</Text>
     {event.summary && <Text numberOfLines={2} style={st.summary}>{event.summary}</Text>}
-    <Button compact secondary title="행사 상세 보기" onPress={onOpen} />
+    <RowAction title="행사 상세 보기" onPress={onOpen} />
   </Card>;
 }
 

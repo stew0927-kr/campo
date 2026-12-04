@@ -60,6 +60,16 @@ export function Button({ title, onPress, disabled = false, secondary = false, to
   const kind: ButtonTone = tone ?? (secondary ? 'secondary' : 'primary');
   return <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={({ pressed }) => [s.button, compact && s.buttonCompact, kind === 'secondary' && s.secondary, kind === 'ghost' && s.ghost, pressed && !disabled && (kind === 'primary' ? s.buttonPressed : s.secondaryPressed), disabled && s.disabled]}><Text style={kind === 'primary' ? s.buttonText : s.link}>{title}</Text></Pressable>;
 }
+/**
+ * A list card's secondary action: a quiet right-aligned text button with a chevron, 48dp tall. A full-width tinted button on
+ * every card doubled each card's height and made the action louder than the card's title.
+ */
+export function RowAction({ title, onPress }: { title: string; onPress: () => void }) {
+  return <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [s.rowAction, pressed && s.rowActionPressed]}>
+    <Text style={s.link}>{title}</Text>
+    <View style={{ transform: [{ rotate: '-90deg' }] }}><ChevronGlyph color={t.color.primary} size={10} /></View>
+  </Pressable>;
+}
 /** Scrollable filter pills on a glass track. */
 export function Chips<T extends string>({ values, value, onChange, wrap = false }: { values: readonly T[]; value: T; onChange: (value: T) => void; wrap?: boolean }) {
   const chips = values.map((item) => <Pressable key={item} accessibilityRole="button" accessibilityState={{ selected: value === item }} hitSlop={HIT_44} onPress={() => onChange(item)} style={[s.chip, value === item && s.selected]}><Text style={[s.chipText, value === item && s.chipTextSelected]}>{item}</Text></Pressable>);
@@ -197,10 +207,13 @@ export const s = StyleSheet.create({
   buttonText: { color: 'white', fontSize: t.type.body, fontWeight: '700', textAlign: 'center', flexShrink: 1, lineHeight: 21 },
   link: { color: t.color.primary, fontSize: 14, fontWeight: '700', textAlign: 'center', flexShrink: 1, lineHeight: 20 },
   cellRow: { flex: 1, minWidth: 0 }, cellStacked: { alignSelf: 'stretch' },
+  rowAction: { alignSelf: 'flex-end', minHeight: t.touch, flexDirection: 'row', alignItems: 'center', gap: t.space.xs + t.space.xxs, paddingHorizontal: t.space.sm, marginRight: -t.space.sm, marginBottom: -t.space.sm, borderRadius: t.radii.button },
+  rowActionPressed: { backgroundColor: t.color.soft },
   chips: { gap: 8, paddingVertical: 2 },
   chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, borderRadius: t.radii.pill, borderWidth: 1, borderColor: t.glass.edge, backgroundColor: t.glass.fill },
   wrappedChips: { flexDirection: 'row', flexWrap: 'wrap' },
-  selected: { backgroundColor: t.color.text, borderColor: t.color.text },
+  /** One selected-state color for every chip, segment and view switch: CAMPO brand navy with white text (8.9:1). */
+  selected: { backgroundColor: t.color.brand, borderColor: t.color.brand },
   chipText: { color: t.color.text, fontSize: 14, fontWeight: '600' }, chipTextSelected: { color: 'white', fontWeight: '700' },
   segTrack: { padding: 4 }, segRow: { flexDirection: 'row', gap: 4 },
   seg: { flex: 1, minHeight: 44, minWidth: 0, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },

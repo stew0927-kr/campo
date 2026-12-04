@@ -8,7 +8,7 @@ import { DestinationActions } from '../content/DestinationActions.tsx';
 import { useAppActions } from '../../state/AppState.tsx';
 import { useScreenBack } from '../../ui/useScreenBack.ts';
 import {
-  Badge, Banner, Body, Bullets, Button, Caption, Card, Disclosure, Empty, Hero, HeroStat, HeroStats, IconBubble, Meta, Page,
+  Badge, Banner, Body, Bullets, Button, Caption, Card, Disclosure, Empty, Hero, HeroStat, HeroStats, IconBubble, Meta, Page, RowAction,
   SearchField, SectionHeader, TimelineSlot,
 } from '../../ui/kit.tsx';
 import { theme as t, type Tone } from '../../ui/theme.ts';
@@ -267,7 +267,7 @@ function BoothRowCard({ row, onOpen }: { row: BoothRow; onOpen: () => void }) {
         {row.closed && <Caption>이날은 운영하지 않습니다.</Caption>}
       </View>
     </View>
-    <Button compact secondary title="부스 상세 보기" onPress={onOpen} />
+    <RowAction title="부스 상세 보기" onPress={onOpen} />
   </Card>;
 }
 
@@ -379,7 +379,7 @@ const st = StyleSheet.create({
   cardTitle: { fontSize: 16, lineHeight: 22, fontWeight: '800', color: t.color.text, letterSpacing: -0.2 },
   choice: { minHeight: 44, maxWidth: '100%', paddingHorizontal: 12, paddingVertical: 8, justifyContent: 'center',
     borderWidth: 1, borderColor: t.color.border, borderRadius: t.radii.button, backgroundColor: t.color.surface },
-  choiceSelected: { backgroundColor: t.color.text, borderColor: t.color.text },
+  choiceSelected: { backgroundColor: t.color.brand, borderColor: t.color.brand },
   choiceText: { color: t.color.text, fontSize: t.type.small, fontWeight: '700', textAlign: 'center' },
   choiceTextSelected: { color: t.color.surface, fontWeight: '900' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },

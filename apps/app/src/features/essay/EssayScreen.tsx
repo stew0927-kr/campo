@@ -8,7 +8,7 @@ import { STAR_SIZE } from '../content/DestinationActions.tsx';
 import { campusScopeOf } from '../../campus/scope.ts';
 import { useAppActions, useAppSelector } from '../../state/AppState.tsx';
 import { useScreenBack } from '../../ui/useScreenBack.ts';
-import { Badge, Body, Bullets, Button, Caption, Divider, Empty, Glass, Hero, HeroStat, HeroStats, Page, SearchField, SectionHeader, s } from '../../ui/kit.tsx';
+import { Badge, Body, Bullets, Button, Caption, Divider, Empty, Glass, Hero, HeroStat, HeroStats, Page, RowAction, SearchField, SectionHeader, s } from '../../ui/kit.tsx';
 import { screenLayout } from '../../ui/layout.ts';
 import { theme as t } from '../../ui/theme.ts';
 import { shortDate } from '../festival/guide.ts';
@@ -97,7 +97,7 @@ function ExamRow({ exam, onOpen }: { exam: EssaySession; onOpen: () => void }) {
       <Text style={[s.caption, exam.checkInBy && st.redText]}>입실 마감 {exam.checkInBy ?? '미정'}</Text>
     </View>
     {exam.items.length > 0 && <Caption>준비물 {exam.items.slice(0, 2).join(' · ')}{exam.items.length > 2 ? ` 외 ${exam.items.length - 2}개` : ''}</Caption>}
-    <Button compact secondary title="고사장 상세 보기" onPress={onOpen} />
+    <RowAction title="고사장 상세 보기" onPress={onOpen} />
   </View>;
 }
 

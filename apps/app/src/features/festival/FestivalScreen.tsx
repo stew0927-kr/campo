@@ -24,10 +24,11 @@ import {
 } from './boothRows.ts';
 import { flowDestination, gateDestination, guideFlowDestination, type StallFlow } from './flow.ts';
 import {
-  dayLabel, festivalClock, festivalGuide, festivalHours, flowKindLabel, groupRows, noticesForDay, shortDate,
+  dayLabel, festivalClock, festivalEnded, festivalGuide, festivalHours, flowKindLabel, groupRows, heroPending, noticesForDay, shortDate,
   stallHasPosition, stallNumber, stallPerks, timetableSlots, won, zonesForDay, type NormalizedGuide,
 } from './guide.ts';
 import { boothDisplayName } from './boothName.ts';
+import { defaultFestivalDay, festivalForDate, localDateKey } from './boothInfo.ts';
 
 const FLOW_LABEL: Record<StallFlow, string> = { enter: '입장 동선', queue: '대기 동선', exit: '퇴장 동선' };
 const VIEWS = ['타임테이블', '입장·동선', '부스 찾기', '이용 안내'] as const;
@@ -47,10 +48,14 @@ export function FestivalScreen({ data, active = true, sourceMode = 'demo', sourc
   const { dispatch } = useAppActions();
   const demo = sourceMode === 'demo';
   const campus = useFestivalCampus();
-  const festival = data.festivals[0];
+  // 보여 줄 축제·처음 고를 날은 지도 탭 부스 시트와 같은 규칙(오늘을 포함하는 축제 → 앞으로 가장 가까운 축제 → 첫 축제,
+  // 오늘이 축제 날짜면 그날). 서버 줄의 id 순서와 상관없다.
+  const today = localDateKey();
+  const festival = festivalForDate(data.festivals, today) ?? undefined;
   const guide = useMemo(() => festivalGuide(festival), [festival]);
   const days = data.days.filter((d) => d.festivalId === festival?.id).sort((a, b) => a.dayDate.localeCompare(b.dayDate) || a.sortOrder - b.sortOrder);
-  const [dayId, setDayId] = useState(initialDayId ?? days[0]?.id ?? '');
+  const firstDay = defaultFestivalDay(days, today);
+  const [dayId, setDayId] = useState(initialDayId ?? firstDay?.id ?? '');
   const [view, setView] = useState<FestivalView>(initialView);
   const [category, setCategory] = useState<(typeof CATEGORIES)[number]>('전체');
   const [area, setArea] = useState('전체');
@@ -58,7 +63,7 @@ export function FestivalScreen({ data, active = true, sourceMode = 'demo', sourc
   const [selectedId, setSelectedId] = useState<string | null>(null);
   /** 고른 부스 블록(오버레이 booth id). 부스 목록·미니 지도에서 연다. */
   const [boothKey, setBoothKey] = useState<string | null>(null);
-  const currentDay = days.find((d) => d.id === dayId) ?? days[0];
+  const currentDay = days.find((d) => d.id === dayId) ?? firstDay;
   const nodes = campus.graph?.nodes ?? null;
   // 이용 안내의 팔찌·굿즈 부스(서버 줄)는 지도 지점이 있을 때만 위치를 보인다.
   const hasPosition = useCallback((stall: FestivalStall) => stallHasPosition(stall, nodes), [nodes]);
@@ -86,6 +91,8 @@ export function FestivalScreen({ data, active = true, sourceMode = 'demo', sourc
   const firstShow = timetableSlots(performances)[0]?.startsAt;
   const dayHours = festivalHours(currentDay?.opensAt, currentDay?.closesAt);
   const hours = dayHours ?? guide.wristband?.hours ?? null;
+  const ended = festivalEnded(festival);
+  const heroEmpty = heroPending(ended);
   const pickDay = (id: string) => {
     setDayId(id);
     closeDetail();
@@ -105,13 +112,13 @@ export function FestivalScreen({ data, active = true, sourceMode = 'demo', sourc
       <Hero eyebrow={currentDay ? dayLabel(currentDay, days.indexOf(currentDay)) : null} title={festival.name}>
         <View style={st.wrap}>
           {demo && <Badge label="예시 일정" />}
-          {festival.endsOn && festival.endsOn < new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10) && <Badge label="종료된 일정" />}
+          {ended && <Badge label="종료된 일정" />}
         </View>
         <HeroStats>
-          <HeroStat wrap value={firstShow ? festivalClock(firstShow) : '공지 전'} label="메인 무대 시작" />
+          <HeroStat wrap value={firstShow ? festivalClock(firstShow) : heroEmpty} label="메인 무대 시작" />
           <HeroStat wrap value={`${dayOpen.length}곳`} label="부스·주점·편의" />
         </HeroStats>
-        <HeroStat wrap value={hours ?? '공지 전'} label={dayHours ? '운영 시간' : guide.wristband?.hours ? '팔찌 수령 운영 시간' : '운영 시간'} />
+        <HeroStat wrap value={hours ?? heroEmpty} label={dayHours ? '운영 시간' : guide.wristband?.hours ? '팔찌 수령 운영 시간' : '운영 시간'} />
       </Hero>
       {noticesForDay(guide, currentDay?.id).map((notice) => {
         const { tone, icon } = NOTICE_TONE[notice.tone ?? 'info'] ?? NOTICE_TONE.info!;

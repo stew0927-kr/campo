@@ -5,6 +5,7 @@ import type { ComponentType } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import { headingLabel } from '../../photos/demoPhotoArt.ts';
 import type { RoadviewMiniMapProps } from './roadviewTypes.ts';
+import { theme as t } from '../../ui/theme.ts';
 
 export function RoadviewMiniMap(props: RoadviewMiniMapProps) {
   if (Platform.OS === 'web' || Constants.executionEnvironment === 'storeClient') return <CompassMiniMap {...props} />;
@@ -22,7 +23,7 @@ export function CompassMiniMap({ headingDeg, hfovDeg = 65, label }: RoadviewMini
       <Text style={[s.dir, { top: 4 }]}>북</Text><Text style={[s.dir, { bottom: 4 }]}>남</Text>
       <Text style={[s.dir, { left: 8, top: '45%' }]}>서</Text><Text style={[s.dir, { right: 8, top: '45%' }]}>동</Text>
       {headingDeg !== null && <View style={[s.coneWrap, { transform: [{ rotate: `${headingDeg}deg` }] }]}>
-        <View style={{ width: 0, height: 0, borderLeftWidth: w, borderRightWidth: w, borderTopWidth: R, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderTopColor: 'rgba(31,94,255,0.35)', marginTop: -R }} />
+        <View style={{ width: 0, height: 0, borderLeftWidth: w, borderRightWidth: w, borderTopWidth: R, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderTopColor: t.color.primaryHalo, marginTop: -R }} />
       </View>}
       <View style={s.dot} />
     </View>
@@ -30,10 +31,10 @@ export function CompassMiniMap({ headingDeg, hfovDeg = 65, label }: RoadviewMini
   </View>;
 }
 const s = StyleSheet.create({
-  root: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E8EEE9', gap: 8 },
-  ring: { width: 170, height: 170, borderRadius: 85, borderWidth: 2, borderColor: '#9AA8B8', alignItems: 'center', justifyContent: 'center', backgroundColor: '#F4F7F5' },
-  dir: { position: 'absolute', fontSize: 12, fontWeight: '800', color: '#596579' },
+  root: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: t.color.mapFrame, gap: 8 },
+  ring: { width: 170, height: 170, borderRadius: 85, borderWidth: 2, borderColor: t.color.faint, alignItems: 'center', justifyContent: 'center', backgroundColor: t.color.bg },
+  dir: { position: 'absolute', fontSize: 12, fontWeight: '800', color: t.color.muted },
   coneWrap: { position: 'absolute', width: 140, height: 140, alignItems: 'center', justifyContent: 'center' },
-  dot: { width: 16, height: 16, borderRadius: 8, backgroundColor: '#1F5EFF', borderWidth: 3, borderColor: 'white' },
-  caption: { fontSize: 12, color: '#596579' },
+  dot: { width: 16, height: 16, borderRadius: 8, backgroundColor: t.color.primary, borderWidth: 3, borderColor: 'white' },
+  caption: { fontSize: 12, color: t.color.muted },
 });

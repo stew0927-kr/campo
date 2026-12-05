@@ -13,7 +13,8 @@ import { theme as t, type Tone } from '../../ui/theme.ts';
 import { eventClock, eventDate, eventStatus, eventTiming } from './eventTime.ts';
 import { EVENT_CATEGORIES, eventCategoryChipLabels } from './eventCategories.ts';
 
-const CATEGORY_TONE: Record<EventCategory, Tone> = { 입학: 'blue', 설명회: 'green', 강연: 'navy', 행사: 'amber', 공지: 'navy' };
+/** 행사 분류 배지. N2: 분류마다 색을 나누지 않는다(입학·설명회·강연·행사·공지 모두 같은 navy, 글자로 구분). */
+const EVENT_BADGE_TONE: Tone = 'navy';
 const DEMO_NOTICE = '서버에서 행사 정보를 불러오지 못해 예시 정보를 표시합니다. 실제 일정은 학교 공식 공지를 확인해 주세요.';
 
 export function EventsScreen({ data, active = true, sourceMode = 'demo', sourceNotice = null, onReload, reloading = false }: { data: ContentData; active?: boolean } & SourceProps) {
@@ -122,7 +123,7 @@ function EventCard({ event, onOpen }: { event: SchoolEvent; onOpen: () => void }
   return <Pressable accessibilityRole="button" accessibilityLabel="행사 상세 보기" accessibilityHint={`${event.title} 상세`}
     onPress={onOpen} style={({ pressed }) => [st.card, pressed && st.pressedCard]}>
     <Text accessibilityRole="header" style={st.title}>{event.title}</Text>
-    <View style={st.wrap}><Badge label={event.category} tone={CATEGORY_TONE[event.category]} />{event.host && <Text style={st.summary}>{event.host}</Text>}</View>
+    <View style={st.wrap}><Badge label={event.category} tone={EVENT_BADGE_TONE} />{event.host && <Text style={st.summary}>{event.host}</Text>}</View>
     <Text style={st.summary}>{event.placeLabel ?? '장소 미정'}</Text>
     <Text style={st.more}>상세 보기 ›</Text>
   </Pressable>;
@@ -131,7 +132,7 @@ function EventCard({ event, onOpen }: { event: SchoolEvent; onOpen: () => void }
 function PinnedCard({ event, onOpen }: { event: SchoolEvent; onOpen: () => void }) {
   return <Pressable accessibilityRole="button" accessibilityLabel="행사 상세 보기" accessibilityHint={`${event.title} 상세`}
     onPress={onOpen} style={({ pressed }) => [st.card, pressed && st.pressedCard]}>
-    <View style={st.wrap}><Badge label="📌 고정" tone="navy" /><Badge label={event.category} tone={CATEGORY_TONE[event.category]} /></View>
+    <View style={st.wrap}><Badge label="📌 고정" tone="navy" /><Badge label={event.category} tone={EVENT_BADGE_TONE} /></View>
     <Text accessibilityRole="header" style={st.title}>{event.title}</Text>
     <Text style={st.summary}>{event.placeLabel ?? '장소 미정'}</Text>
     <Text style={st.summary}>{event.allDay ? `${eventDate(event.startsAt)} · 종일` : `${eventDate(event.startsAt)} ${eventClock(event.startsAt)} (한국시간)`}</Text>

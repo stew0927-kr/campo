@@ -25,6 +25,10 @@ import type { RoutePhoto, RouteStepPhoto } from '../contracts.ts';
 import { NO_PHOTO_TEXT, PHOTO_LOAD_FAILED_TEXT, arrowSentence, otherPhotosButtonText } from './photoText.ts';
 import { withPhoto, type PhotoViewerPage } from './viewerModel.ts';
 import { ArrowOverlay } from './PhotoArrowOverlay.tsx';
+import { theme } from '../ui/theme.ts';
+
+/** Photo overlay colors (theme.photo). */
+const p = theme.photo;
 
 export interface PhotoViewerModalProps {
   visible: boolean;
@@ -232,28 +236,28 @@ function ViewerButton({ label, onPress, disabled = false, expanded }: { label: s
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#000000' },
+  root: { flex: 1, backgroundColor: p.black },
   fill: { width: '100%', height: '100%' },
   page: { flex: 1, justifyContent: 'center' },
   empty: { flex: 1, padding: 24, gap: 24, justifyContent: 'center' },
-  emptyText: { color: '#FFFFFF', fontSize: 18, lineHeight: 26 },
+  emptyText: { color: p.white, fontSize: 18, lineHeight: 26 },
   noPhoto: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 },
-  noPhotoText: { color: '#FFFFFF', fontSize: 18, lineHeight: 26, textAlign: 'center' },
-  top: { position: 'absolute', left: 0, right: 0, top: 0, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingBottom: 8, backgroundColor: 'rgba(0,0,0,0.55)' },
-  counter: { flex: 1, color: '#FFFFFF', fontSize: 17, fontWeight: '700' },
-  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 12, gap: 8, backgroundColor: 'rgba(0,0,0,0.7)' },
-  stepText: { color: '#FFFFFF', fontSize: 18, fontWeight: '700', lineHeight: 25 },
-  direction: { color: '#FFFFFF', fontSize: 16, lineHeight: 22 },
-  hint: { color: '#FFFFFF', fontSize: 15, lineHeight: 21, fontStyle: 'italic' },
-  badge: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 14, backgroundColor: '#FFD400', borderWidth: 2, borderColor: '#000000' },
-  badgeMark: { color: '#000000', fontWeight: '900', fontSize: 15 },
-  badgeText: { color: '#000000', fontWeight: '700', fontSize: 15 },
+  noPhotoText: { color: p.white, fontSize: 18, lineHeight: 26, textAlign: 'center' },
+  top: { position: 'absolute', left: 0, right: 0, top: 0, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingBottom: 8, backgroundColor: p.scrimTop },
+  counter: { flex: 1, color: p.white, fontSize: 17, fontWeight: '700' },
+  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 12, gap: 8, backgroundColor: p.scrimBottom },
+  stepText: { color: p.white, fontSize: 18, fontWeight: '700', lineHeight: 25 },
+  direction: { color: p.white, fontSize: 16, lineHeight: 22 },
+  hint: { color: p.white, fontSize: 15, lineHeight: 21, fontStyle: 'italic' },
+  badge: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 14, backgroundColor: p.marker, borderWidth: 2, borderColor: p.black },
+  badgeMark: { color: p.black, fontWeight: '900', fontSize: 15 },
+  badgeText: { color: p.black, fontWeight: '700', fontSize: 15 },
   others: { gap: 8, paddingVertical: 4 },
-  otherThumb: { width: 64, height: 64, borderRadius: 8, borderWidth: 2, borderColor: '#666666', overflow: 'hidden' },
-  otherThumbOn: { borderColor: '#FFFFFF', borderWidth: 3 },
+  otherThumb: { width: 64, height: 64, borderRadius: 8, borderWidth: 2, borderColor: p.thumbEdge, overflow: 'hidden' },
+  otherThumbOn: { borderColor: p.white, borderWidth: 3 },
   nav: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
-  button: { minHeight: 48, minWidth: 72, paddingHorizontal: 16, borderRadius: 24, borderWidth: 2, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.4)' },
-  buttonPressed: { backgroundColor: 'rgba(255,255,255,0.25)' },
+  button: { minHeight: 48, minWidth: 72, paddingHorizontal: 16, borderRadius: 24, borderWidth: 2, borderColor: p.white, alignItems: 'center', justifyContent: 'center', backgroundColor: p.button },
+  buttonPressed: { backgroundColor: p.pressed },
   buttonDisabled: { opacity: 0.35 },
-  buttonText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
+  buttonText: { color: p.white, fontSize: 16, fontWeight: '700' },
 });

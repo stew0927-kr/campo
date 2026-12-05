@@ -7,6 +7,7 @@ import { viewCone } from '../../photos/roadviewModel.ts';
 import { routeLine } from './model.ts';
 import { validLngLatTuple } from './markerCoords.ts';
 import type { RoadviewMiniMapProps } from './roadviewTypes.ts';
+import { theme as t } from '../../ui/theme.ts';
 
 export function RoadviewMiniMapNative({ lngLat, headingDeg, hfovDeg, route, stops = [], label }: RoadviewMiniMapProps) {
   const camera = useRef<CameraRef>(null);
@@ -19,13 +20,13 @@ export function RoadviewMiniMapNative({ lngLat, headingDeg, hfovDeg, route, stop
     <Map style={s.map} mapStyle={OSM_RASTER_STYLE} onDidFinishLoadingMap={() => setLoaded(true)}>
       <Camera ref={camera} initialViewState={{ center: lngLat ?? [127.045, 37.5572], zoom: 18.5 }} />
       {line && <GeoJSONSource id="rv-route" data={line}>
-        <Layer id="rv-route-outline" type="line" paint={{ 'line-color': '#FFFFFF', 'line-width': 7 }} layout={{ 'line-cap': 'round', 'line-join': 'round' }} />
-        <Layer id="rv-route-line" type="line" paint={{ 'line-color': '#1F5EFF', 'line-width': 4 }} layout={{ 'line-cap': 'round', 'line-join': 'round' }} />
+        <Layer id="rv-route-outline" type="line" paint={{ 'line-color': t.color.surface, 'line-width': 7 }} layout={{ 'line-cap': 'round', 'line-join': 'round' }} />
+        <Layer id="rv-route-line" type="line" paint={{ 'line-color': t.color.primary, 'line-width': 4 }} layout={{ 'line-cap': 'round', 'line-join': 'round' }} />
       </GeoJSONSource>}
-      <GeoJSONSource id="rv-stops" data={stopData}><Layer id="rv-stop-dots" type="circle" paint={{ 'circle-radius': 4, 'circle-color': '#596579', 'circle-stroke-color': 'white', 'circle-stroke-width': 1.5 }} /></GeoJSONSource>
+      <GeoJSONSource id="rv-stops" data={stopData}><Layer id="rv-stop-dots" type="circle" paint={{ 'circle-radius': 4, 'circle-color': t.color.muted, 'circle-stroke-color': 'white', 'circle-stroke-width': 1.5 }} /></GeoJSONSource>
       {cone && <GeoJSONSource id="rv-cone" data={cone}>
-        <Layer id="rv-cone-fill" type="fill" paint={{ 'fill-color': '#1FBF7A', 'fill-opacity': 0.4 }} />
-        <Layer id="rv-cone-edge" type="line" paint={{ 'line-color': '#119A5E', 'line-width': 1.5 }} />
+        <Layer id="rv-cone-fill" type="fill" paint={{ 'fill-color': t.color.sage, 'fill-opacity': 0.4 }} />
+        <Layer id="rv-cone-edge" type="line" paint={{ 'line-color': t.color.sage, 'line-width': 1.5 }} />
       </GeoJSONSource>}
       {lngLat && validLngLatTuple(lngLat) && <Marker id="rv-here" lngLat={lngLat} anchor="center"><View style={s.here} /></Marker>}
     </Map>
@@ -33,7 +34,7 @@ export function RoadviewMiniMapNative({ lngLat, headingDeg, hfovDeg, route, stop
   </View>;
 }
 const s = StyleSheet.create({
-  frame: { flex: 1, backgroundColor: '#E8EEE9' }, map: { flex: 1 },
-  here: { width: 18, height: 18, borderRadius: 9, backgroundColor: '#1F5EFF', borderWidth: 3, borderColor: 'white', elevation: 4 },
-  attribution: { position: 'absolute', top: 6, left: 6, fontSize: 10, color: '#142A44', backgroundColor: '#FFFFFFDD', paddingHorizontal: 4, paddingVertical: 2, borderRadius: 4 },
+  frame: { flex: 1, backgroundColor: t.color.mapFrame }, map: { flex: 1 },
+  here: { width: 18, height: 18, borderRadius: 9, backgroundColor: t.color.primary, borderWidth: 3, borderColor: 'white', elevation: 4 },
+  attribution: { position: 'absolute', top: 6, left: 6, fontSize: 10, color: t.color.text, backgroundColor: t.color.attributionBg, paddingHorizontal: 4, paddingVertical: 2, borderRadius: 4 },
 });

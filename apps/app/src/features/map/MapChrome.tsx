@@ -263,10 +263,10 @@ export function RestroomChip({ onPress }: { onPress: () => void }) {
     <Text style={c.quickChipText}>가장 가까운 화장실</Text>
   </Pressable>;
 }
-/** 꺼짐: 연한 살구 배지(#FFEDD5) 위 주황 700 — 대비 약 4.5:1. */
-const FESTIVAL_GLYPH_OFF = '#C2410C';
-/** 켜짐: 살구 배지(#FED7AA) 위 주황 900 — 대비 약 6.9:1, 주황 칩(#EA580C) 안에서도 또렷하다. */
-const FESTIVAL_GLYPH_ON = '#7C2D12';
+/** 꺼짐: 옅은 세이지 배지(sageSoft) 위 세이지 글리프(N2: 축제 강조는 sage). */
+const FESTIVAL_GLYPH_OFF = t.color.sage;
+/** 켜짐: 세이지 칩 안의 흰 배지 위 세이지 글리프 — 칩과 같은 계열로 또렷하다. */
+const FESTIVAL_GLYPH_ON = t.color.sage;
 /**
  * 메인 지도의 `축제` 토글 칩. 켜면 축제 전용 지도와 게이트·대기열·부스가 보인다. 앱을 켤 때는 꺼져 있다.
  * 축제 탭에서 무대·부스·게이트·대기열 길찾기를 누르면 자동으로 켜진다.
@@ -277,7 +277,7 @@ export function FestivalChip({ on, onPress }: { on: boolean; onPress: () => void
     <View style={[c.festivalBadge, on && c.festivalBadgeOn]}>
       <Image accessible={false} source={FESTIVAL_ICON_OFF} tintColor={on ? FESTIVAL_GLYPH_ON : FESTIVAL_GLYPH_OFF} style={c.festivalGlyph} contentFit="contain" />
     </View>
-    <Text style={[c.quickChipText, on && { color: 'white' }]}>축제{on ? ' 켜짐' : ''}</Text>
+    <Text style={[c.quickChipText, on && { color: t.color.onSolid }]}>축제{on ? ' 켜짐' : ''}</Text>
   </Pressable>;
 }
 /**
@@ -592,7 +592,7 @@ export function PlaceTree({ places, buildings, path, onPath, onChoose, detail, f
 }
 
 /** 켜진 RoundButton 바탕(3D 아이콘의 틈 판도 같은 색). */
-const ROUND_ON_BG = '#EEF3FF';
+const ROUND_ON_BG = t.color.soft;
 const QUICK_SLOP = { top: 4, bottom: 4, left: 2, right: 2 };
 const c = StyleSheet.create({
   dot: { width: 12, height: 12, borderRadius: 6, borderWidth: 3.5, backgroundColor: 'white' },
@@ -637,24 +637,24 @@ const c = StyleSheet.create({
   // The search sheet's handle sits tighter: the list below gets the room.
   searchHandleRow: { minHeight: 20, justifyContent: 'center' },
   searchHandleHit: { alignSelf: 'center', paddingVertical: 8, paddingHorizontal: 48 },
-  handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: '#D5DCE5' },
+  handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: t.color.borderStrong },
   sheetTools: { flexDirection: 'row', alignItems: 'center', gap: t.space.xs },
   sheetTool: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   peek: { paddingHorizontal: 20, paddingBottom: 10, minHeight: 32, justifyContent: 'center' },
   quickChip: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40, paddingLeft: 6, paddingRight: 14, borderRadius: 20, backgroundColor: t.color.surface, ...floating },
   quickChipText: { fontSize: 14, fontWeight: '800', color: t.color.text },
-  wcBadge: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#2F6FD6', alignItems: 'center', justifyContent: 'center' },
+  wcBadge: { width: 28, height: 28, borderRadius: 14, backgroundColor: t.color.primary, alignItems: 'center', justifyContent: 'center' },
   wcText: { color: 'white', fontSize: 10, fontWeight: '900', letterSpacing: -0.3 },
   mapChipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
-  festivalChipOn: { backgroundColor: '#EA580C' },
-  festivalBadge: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#FFEDD5', alignItems: 'center', justifyContent: 'center' },
-  festivalBadgeOn: { backgroundColor: '#FED7AA' },
+  festivalChipOn: { backgroundColor: t.color.sage },
+  festivalBadge: { width: 28, height: 28, borderRadius: 14, backgroundColor: t.color.sageSoft, alignItems: 'center', justifyContent: 'center' },
+  festivalBadgeOn: { backgroundColor: t.color.surface },
   // 탭바 `축제` 아이콘(폭죽)을 한 가지 색으로 칠해 쓴다. 글리프의 무게 중심이 왼쪽 아래로 쏠려 있어(96px 원본에서
   // 중심 대비 x −4.7, y +5.4) 오른쪽 위로 살짝 옮겨 원 안에서 광학적으로 가운데에 오게 한다.
   festivalGlyph: { width: 20, height: 20, transform: [{ translateX: 0.8 }, { translateY: -0.8 }] },
   toggleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 44 },
   toggleText: { fontSize: 15, fontWeight: '800', color: t.color.text },
-  track: { width: 48, height: 28, borderRadius: 14, backgroundColor: '#C9D1DC', padding: 3, justifyContent: 'center' },
+  track: { width: 48, height: 28, borderRadius: 14, backgroundColor: t.color.control, padding: 3, justifyContent: 'center' },
   trackOn: { backgroundColor: t.color.primary },
   knob: { width: 22, height: 22, borderRadius: 11, backgroundColor: 'white' },
   knobOn: { alignSelf: 'flex-end' },
@@ -685,12 +685,12 @@ const c = StyleSheet.create({
   modeOn: { backgroundColor: t.color.primary },
   modeText: { fontSize: t.type.small, lineHeight: Math.round(t.type.small * 1.35), textAlign: 'center', fontWeight: '600', color: t.color.text }, modeTextOn: { color: 'white' },
   genderCaption: { fontSize: 13, fontWeight: '800', color: t.color.muted },
-  segment: { flexDirection: 'row', backgroundColor: '#EDF0F5', borderRadius: 12, padding: 3 },
+  segment: { flexDirection: 'row', backgroundColor: t.color.field, borderRadius: 12, padding: 3 },
   segmentItem: { minHeight: 38, minWidth: 54, paddingHorizontal: 12, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
-  segmentOn: { backgroundColor: t.color.surface, shadowColor: '#0B1F3A', shadowOpacity: 0.1, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
+  segmentOn: { backgroundColor: t.color.surface, shadowColor: t.color.shadow, shadowOpacity: 0.1, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
   segmentText: { fontSize: 13, fontWeight: '600', color: t.color.muted }, segmentTextOn: { color: t.color.text, fontWeight: '800' },
   status: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
-  statusDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#E0A33A', marginTop: 7 },
+  statusDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: t.color.warningStrong, marginTop: 7 },
   statusText: { flex: 1, fontSize: t.type.small, lineHeight: 19, color: t.color.muted },
   textButton: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start', paddingHorizontal: 2 },
   textButtonText: { fontSize: 14, fontWeight: '700', color: t.color.primary },
@@ -698,9 +698,9 @@ const c = StyleSheet.create({
   searchHeader: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   searchBack: { width: 40, height: 44, marginLeft: -8, alignItems: 'center', justifyContent: 'center' },
   searchCaption: { fontSize: 13, fontWeight: '800', color: t.color.muted },
-  searchField: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, borderRadius: 12, backgroundColor: '#EDF0F5', paddingHorizontal: 12 },
+  searchField: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, borderRadius: 12, backgroundColor: t.color.field, paddingHorizontal: 12 },
   searchInput: { flex: 1, minWidth: 0, minHeight: 40, paddingVertical: 0, fontSize: 16, color: t.color.text },
-  clear: { width: 22, height: 22, borderRadius: 11, backgroundColor: '#B5C0CE', alignItems: 'center', justifyContent: 'center', transform: [{ scale: 0.8 }] },
+  clear: { width: 22, height: 22, borderRadius: 11, backgroundColor: t.color.control, alignItems: 'center', justifyContent: 'center', transform: [{ scale: 0.8 }] },
   quickRow: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
   // Compact chips (36pt high); QUICK_SLOP keeps the touch target at 44pt.
   quick: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: t.color.border },

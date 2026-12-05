@@ -14,6 +14,10 @@ import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { RouteStepPhoto } from '../contracts.ts';
 import { markerIndexOf, photoMarkerFeatures, thumbImages } from './viewerModel.ts';
+import { theme } from '../ui/theme.ts';
+
+/** Photo marker colors (theme.photo): yellow with a black edge reads on any map or photo. */
+const p = theme.photo;
 
 export interface RoutePhotoMarkersProps {
   /** useRoutePhotos의 결과. 사진이 없는 단계는 그리지 않는다. */
@@ -70,8 +74,8 @@ export function RoutePhotoMarkers({ stepPhotos, currentIndex = null, onOpen }: R
           filter={['all', ['==', ['get', 'warn'], true], others]}
           paint={{
             'circle-radius': 7,
-            'circle-color': '#FFD400',
-            'circle-stroke-color': '#000000',
+            'circle-color': p.marker,
+            'circle-stroke-color': p.black,
             'circle-stroke-width': 2,
             'circle-translate': [18, -18],
             'circle-pitch-alignment': 'viewport',
@@ -100,11 +104,11 @@ export function RoutePhotoMarkers({ stepPhotos, currentIndex = null, onOpen }: R
 }
 
 const styles = StyleSheet.create({
-  current: { width: 72, height: 72, borderRadius: 10, borderWidth: 3, borderColor: '#FFFFFF', backgroundColor: '#000000', overflow: 'visible' },
+  current: { width: 72, height: 72, borderRadius: 10, borderWidth: 3, borderColor: p.white, backgroundColor: p.black, overflow: 'visible' },
   thumb: { width: '100%', height: '100%', borderRadius: 8 },
   badge: {
     position: 'absolute', top: -8, right: -8, minWidth: 22, height: 22, borderRadius: 11,
-    backgroundColor: '#FFD400', borderWidth: 2, borderColor: '#000000', alignItems: 'center', justifyContent: 'center',
+    backgroundColor: p.marker, borderWidth: 2, borderColor: p.black, alignItems: 'center', justifyContent: 'center',
   },
-  badgeText: { color: '#000000', fontSize: 14, fontWeight: '800' },
+  badgeText: { color: p.black, fontSize: 14, fontWeight: '800' },
 });

@@ -21,7 +21,7 @@ export function FestivalViewSwitch<T extends string>({ label, values, value, lab
       contentContainerStyle={[s.row, layout.fits && s.rowFill]}>
       {values.map((item, index) => {
         const on = item === value;
-        const color = on ? '#FFFFFF' : t.color.text;
+        const color = on ? t.color.onSolid : t.color.text;
         return <Pressable key={item} accessibilityRole="tab" accessibilityLabel={labels[item]} accessibilityState={{ selected: on }}
           hitSlop={{ top: VIEW_SWITCH.hitSlop, bottom: VIEW_SWITCH.hitSlop }} onPress={() => onChange(item)}
           style={({ pressed }) => [s.cell, { minHeight: height, minWidth: layout.cellWidths[index] }, layout.fits && s.cellFill, on && s.cellOn, pressed && !on && s.cellPressed]}>
@@ -70,7 +70,7 @@ const s = StyleSheet.create({
   cellOn: { backgroundColor: t.color.brand },
   cellPressed: { backgroundColor: t.glass.fill },
   text: { fontSize: VIEW_SWITCH.fontSize, fontWeight: '700', color: t.color.text },
-  textOn: { color: '#FFFFFF', fontWeight: '800' },
+  textOn: { color: t.color.onSolid, fontWeight: '800' },
 });
 const g = StyleSheet.create({
   box: { width: VIEW_SWITCH.icon, height: VIEW_SWITCH.icon },

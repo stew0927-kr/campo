@@ -274,7 +274,8 @@ const CampusMapView = memo(function CampusMapView({ center, label, route, altRou
   const outline = useMemo(() => (building ? { type: 'Feature' as const, properties: {}, geometry: { type: 'Polygon' as const, coordinates: getBuildingOutlineForLevel(building, level) } } : null), [building, level]);
   // Indoors: veil everything outside this building, so it reads as the only place that can be picked now.
   const mask = useMemo(() => (outline ? outsideMask(MASK_BOUNDS, outline.geometry.coordinates) : null), [outline]);
-  const color = flow === 'queue' ? '#BA6700' : flow === 'exit' ? '#596579' : '#1F5EFF';
+  // 동선 경로색: 대기 = 경고(amber), 퇴장 = 보조 회색, 그 밖(입장·일반 경로) = primary.
+  const color = flow === 'queue' ? t.color.warningStrong : flow === 'exit' ? t.color.muted : t.color.primary;
   const routePaint = useMemo((): LinePaint => ({ 'line-color': color, 'line-width': 5 }), [color]);
   const floorRoutePaint = useMemo((): LinePaint => ({ 'line-color': color, 'line-width': 6 }), [color]);
   const visible = (place: MapProps['from']) => place && (buildingId === null || place.buildingId === buildingId && place.level === level);
@@ -461,13 +462,13 @@ const MarkerLayer = memo(function MarkerLayer({ markers, indoorView, favoriteIds
 /** Mid-gesture re-layout interval. Longer than the scheduler default: markers re-mount less often while a finger moves. */
 const MOVING_LAYOUT_MS = Math.max(DECLUTTER_THROTTLE_MS, 120);
 /** Steep-section highlight on the route (a slope card in the sheet). */
-export const HIGHLIGHT_COLOR = '#E68A00';
+export const HIGHLIGHT_COLOR = t.color.warningStrong;
 type ExtrusionPaint = NonNullable<FillExtrusionLayerSpecification['paint']>;
 type LinePaint = NonNullable<LineLayerSpecification['paint']>; type FillPaint = NonNullable<FillLayerSpecification['paint']>; type CirclePaint = NonNullable<CircleLayerSpecification['paint']>; type LineLayout = NonNullable<LineLayerSpecification['layout']>;
 /** Slab, rim and link heights from the feature (stack3d.ts); flat colour, no vertical gradient (glass, not a block). */
 const SLAB_HEIGHT = { 'fill-extrusion-base': ['get', 'baseM'], 'fill-extrusion-height': ['get', 'topM'], 'fill-extrusion-vertical-gradient': false } satisfies ExtrusionPaint;
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] };
-const ALT_ROUTE_COLOR = '#8A8F98';
+const ALT_ROUTE_COLOR = t.color.altRoute;
 const ROUND: LineLayout = { 'line-cap': 'round', 'line-join': 'round' };
 const ROUND_JOIN: LineLayout = { 'line-join': 'round' };
 /** Layer filters and paints are module constants: the same object every render, so nothing is re-sent to native. */
@@ -481,31 +482,31 @@ const PLACE_DOT_OUTDOOR_RADIUS = 3.75;
 /** Tap area around a place dot: the library default 44 x 44 px square, kept explicit so shrinking the drawn dot never shrinks it. */
 const PLACE_DOT_HITBOX = { top: 22, right: 22, bottom: 22, left: 22 };
 const P = {
-  plazaFill: { 'fill-color': '#E0E7EE', 'fill-opacity': 1 }, plazaLine: { 'line-color': '#CFD6DF', 'line-width': 0.8 },
-  walk: { 'line-color': '#CAD4DF', 'line-width': WAY_WIDTH }, ramp: { 'line-color': '#C7DDD1', 'line-width': WAY_WIDTH }, stairs: { 'line-color': '#E1D0BA', 'line-width': WAY_WIDTH },
-  stairTicks: { 'line-color': '#B89E7E', 'line-width': ['interpolate', ['linear'], ['zoom'], 15, 1, 19, 2.2], 'line-dasharray': [1.2, 1.8] },
+  plazaFill: { 'fill-color': t.mapArt.plazaFill, 'fill-opacity': 1 }, plazaLine: { 'line-color': t.mapArt.plazaLine, 'line-width': 0.8 },
+  walk: { 'line-color': t.mapArt.walk, 'line-width': WAY_WIDTH }, ramp: { 'line-color': t.mapArt.ramp, 'line-width': WAY_WIDTH }, stairs: { 'line-color': t.mapArt.stairs, 'line-width': WAY_WIDTH },
+  stairTicks: { 'line-color': t.mapArt.stairTicks, 'line-width': ['interpolate', ['linear'], ['zoom'], 15, 1, 19, 2.2], 'line-dasharray': [1.2, 1.8] },
   // Mapped buildings: nothing drawn by default (a 0.01 fill keeps them tappable); the one whose floor picker is open: strong.
   mappedFill: { 'fill-color': t.color.primary, 'fill-opacity': ['case', ['get', 'current'], 0, ['get', 'picked'], 0.28, 0.01] },
-  mappedLine: { 'line-color': '#0B3FC4', 'line-width': 4 },
+  mappedLine: { 'line-color': t.color.primary, 'line-width': 4 },
   markedLine: { 'line-color': t.color.primary, 'line-width': 2, 'line-dasharray': [2, 1.5] },
-  mask: { 'fill-color': '#000000', 'fill-opacity': 0.35 },
-  buildingFill: { 'fill-color': '#E4EAF1', 'fill-opacity': 0.85 }, buildingFill3d: { 'fill-color': '#FCE9A8', 'fill-opacity': 0.9 }, buildingBorder: { 'line-color': '#63788D', 'line-width': 2 },
-  connector: { 'line-color': '#1F5EFF', 'line-width': 3, 'line-opacity': 0.65, 'line-dasharray': [1.5, 1.5] },
-  routeOutline: { 'line-color': '#FFFFFF', 'line-width': 9 },
+  mask: { 'fill-color': t.mapArt.mask, 'fill-opacity': 0.35 },
+  buildingFill: { 'fill-color': t.mapArt.buildingFill, 'fill-opacity': 0.85 }, buildingFill3d: { 'fill-color': t.mapArt.buildingFill3d, 'fill-opacity': 0.9 }, buildingBorder: { 'line-color': t.mapArt.buildingBorder, 'line-width': 2 },
+  connector: { 'line-color': t.color.primary, 'line-width': 3, 'line-opacity': 0.65, 'line-dasharray': [1.5, 1.5] },
+  routeOutline: { 'line-color': t.color.surface, 'line-width': 9 },
   // 선택되지 않은 후보: 선택 경로(5 + 흰 테두리 9)보다 얇은 회색.
   altRoute: { 'line-color': ALT_ROUTE_COLOR, 'line-width': 3 },
-  highlightOutline: { 'line-color': '#FFFFFF', 'line-width': 11 }, highlightLine: { 'line-color': HIGHLIGHT_COLOR, 'line-width': 7 },
-  stepOutline: { 'line-color': '#FFFFFF', 'line-width': 12 }, stepLine: { 'line-color': '#0B3FC4', 'line-width': 8 },
-  floorNetwork: { 'line-color': '#708397', 'line-width': 3 },
-  placeDotIndoor: { 'circle-radius': 3.5, 'circle-color': '#8A97A8', 'circle-stroke-color': 'white', 'circle-stroke-width': 1.5 },
+  highlightOutline: { 'line-color': t.color.surface, 'line-width': 11 }, highlightLine: { 'line-color': HIGHLIGHT_COLOR, 'line-width': 7 },
+  stepOutline: { 'line-color': t.color.surface, 'line-width': 12 }, stepLine: { 'line-color': t.color.primaryPressed, 'line-width': 8 },
+  floorNetwork: { 'line-color': t.mapArt.floorNetwork, 'line-width': 3 },
+  placeDotIndoor: { 'circle-radius': 3.5, 'circle-color': t.color.faint, 'circle-stroke-color': 'white', 'circle-stroke-width': 1.5 },
   // Small enough not to sit like a blob on the festival gate circles and queue ends; PLACE_DOT_HITBOX keeps the tap target.
-  placeDotOutdoor: { 'circle-radius': PLACE_DOT_OUTDOOR_RADIUS, 'circle-color': '#18744D', 'circle-stroke-color': 'white', 'circle-stroke-width': 1.5 },
+  placeDotOutdoor: { 'circle-radius': PLACE_DOT_OUTDOOR_RADIUS, 'circle-color': t.color.sage, 'circle-stroke-color': 'white', 'circle-stroke-width': 1.5 },
   // 3D 보기 as glass (stack3d.ts). fill-extrusion-opacity is one value per layer and the colour's alpha is ignored, so each
   // density is its own layer: the floor just above the chosen one, the floors above that (fainter), and outdoors every floor.
   // The rims carry the plates' edges (the editor's wireframe); lift and stair lines are hairline-thin columns (LINK_W_M) drawn near-opaque so they read through the glass.
   slabsNear: { 'fill-extrusion-color': STACK_FLOOR_COLOR, 'fill-extrusion-opacity': 0.2, ...SLAB_HEIGHT },
   slabsFar: { 'fill-extrusion-color': STACK_FLOOR_COLOR, 'fill-extrusion-opacity': 0.1, ...SLAB_HEIGHT },
-  slabsOutdoor: { 'fill-extrusion-color': ['case', ['get', 'picked'], '#8FB0F5', STACK_FLOOR_COLOR], 'fill-extrusion-opacity': 0.3, ...SLAB_HEIGHT },
+  slabsOutdoor: { 'fill-extrusion-color': ['case', ['get', 'picked'], t.color.primaryLight, STACK_FLOOR_COLOR], 'fill-extrusion-opacity': 0.3, ...SLAB_HEIGHT },
   rimsNear: { 'fill-extrusion-color': STACK_EDGE_COLOR, 'fill-extrusion-opacity': 0.55, ...SLAB_HEIGHT },
   rimsFar: { 'fill-extrusion-color': STACK_EDGE_COLOR, 'fill-extrusion-opacity': 0.3, ...SLAB_HEIGHT },
   links: { 'fill-extrusion-color': ['get', 'color'], 'fill-extrusion-opacity': 0.95, ...SLAB_HEIGHT },
@@ -615,7 +616,7 @@ const STEM = 22;
  */
 const EndpointPin = memo(function EndpointPin({ id, kind, lng, lat }: { id: string; kind: 'from' | 'to'; lng: number; lat: number }) {
   const lngLat = useMemo(() => validLngLat(lng, lat), [lng, lat]);
-  const color = kind === 'from' ? '#10A85E' : '#F2473F';
+  const color = kind === 'from' ? t.color.start : t.color.end;
   const text = kind === 'from' ? '출발' : '도착';
   return <>
     <SafeMarker id={`${id}-label`} lngLat={lngLat} anchor="bottom" offset={[0, -DOT / 2]}>
@@ -636,7 +637,7 @@ const PreviewBubble = memo(function PreviewBubble({ preview, onOpen, onTouch }: 
   return <SafeMarker id={`roadview-preview-${preview.key}`} lngLat={validLngLatTuple(preview.lngLat)} anchor="bottom" offset={[0, -12]}>
     <View style={styles.bubbleWrap}>
       <Pressable accessibilityRole="button" accessibilityLabel={`${preview.title} 로드뷰 보기`} disabled={!single} onPressIn={onTouch} onPress={() => onOpen(preview.entries[0]?.index ?? null)} pressRetentionOffset={PIN_SLOP} style={styles.bubble}>
-        {preview.thumbUrl ? <Image source={{ uri: preview.thumbUrl }} contentFit="cover" style={styles.bubbleThumb} /> : <View style={[styles.bubbleThumb, { backgroundColor: '#596579' }]} />}
+        {preview.thumbUrl ? <Image source={{ uri: preview.thumbUrl }} contentFit="cover" style={styles.bubbleThumb} /> : <View style={[styles.bubbleThumb, { backgroundColor: t.color.muted }]} />}
         <View style={styles.bubbleBody}>
           <Text numberOfLines={1} style={styles.bubbleTitle}>{preview.title}</Text>
           <Text numberOfLines={1} style={styles.bubbleSub}>{single ? `${preview.subtitle} · 눌러서 로드뷰` : '두 번 지나는 지점입니다'}</Text>
@@ -650,57 +651,57 @@ const PreviewBubble = memo(function PreviewBubble({ preview, onOpen, onTouch }: 
   </SafeMarker>;
 });
 const styles = StyleSheet.create({
-  frame: { flex: 1, backgroundColor: '#E8EEE9' }, map: { flex: 1 },
+  frame: { flex: 1, backgroundColor: t.color.mapFrame }, map: { flex: 1 },
   // Bottom offsets leave room for the sheet that overlaps the map edge.
-  attribution: { position: 'absolute', bottom: ATTRIBUTION_BOTTOM, left: 8, fontSize: 10, color: '#142A44', backgroundColor: '#FFFFFFDD', paddingHorizontal: 4, paddingVertical: 2, borderRadius: 4 },
-  dot: { width: DOT, height: DOT, borderRadius: DOT / 2, borderWidth: 2.5, borderColor: 'white', elevation: 5, shadowColor: '#0B1F3A', shadowOpacity: 0.3, shadowRadius: 2, shadowOffset: { width: 0, height: 1 } },
+  attribution: { position: 'absolute', bottom: ATTRIBUTION_BOTTOM, left: 8, fontSize: 10, color: t.color.text, backgroundColor: t.color.attributionBg, paddingHorizontal: 4, paddingVertical: 2, borderRadius: 4 },
+  dot: { width: DOT, height: DOT, borderRadius: DOT / 2, borderWidth: 2.5, borderColor: 'white', elevation: 5, shadowColor: t.color.shadow, shadowOpacity: 0.3, shadowRadius: 2, shadowOffset: { width: 0, height: 1 } },
   pinLabel: { alignItems: 'center' },
   badge: { borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3, borderWidth: 1.5, borderColor: 'white', elevation: 4 },
   badgeText: { color: 'white', fontWeight: '800', fontSize: 12 },
   stem: { width: 2, height: STEM },
   bubbleWrap: { alignItems: 'center' },
-  bubble: { flexDirection: 'row', width: 236, backgroundColor: 'white', borderRadius: 14, overflow: 'hidden', borderWidth: 1, borderColor: '#D5DCE5', elevation: 6 },
+  bubble: { flexDirection: 'row', width: 236, backgroundColor: 'white', borderRadius: 14, overflow: 'hidden', borderWidth: 1, borderColor: t.color.borderStrong, elevation: 6 },
   bubbleThumb: { width: 88, height: 72 },
   bubbleBody: { flex: 1, paddingHorizontal: 10, paddingVertical: 8, gap: 3, justifyContent: 'center' },
-  bubbleTitle: { fontSize: 13, fontWeight: '800', color: '#142A44' },
-  bubbleSub: { fontSize: 11, color: '#596579' },
+  bubbleTitle: { fontSize: 13, fontWeight: '800', color: t.color.text },
+  bubbleSub: { fontSize: 11, color: t.color.muted },
   bubbleChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 2 },
-  bubbleChoice: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 10, backgroundColor: '#EEF3FF', borderWidth: 1, borderColor: '#1F5EFF' },
-  bubbleChoiceText: { fontSize: 11, fontWeight: '800', color: '#1F5EFF' },
-  bubbleTail: { width: 12, height: 12, marginTop: -7, backgroundColor: 'white', borderRightWidth: 1, borderBottomWidth: 1, borderColor: '#D5DCE5', transform: [{ rotate: '45deg' }] },
-  selectedPin: { width: 30, height: 30, borderRadius: 15, backgroundColor: '#142A44', borderWidth: 3, borderColor: 'white', alignItems: 'center', justifyContent: 'center', elevation: 4 },
+  bubbleChoice: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 10, backgroundColor: t.color.soft, borderWidth: 1, borderColor: t.color.primary },
+  bubbleChoiceText: { fontSize: 11, fontWeight: '800', color: t.color.primary },
+  bubbleTail: { width: 12, height: 12, marginTop: -7, backgroundColor: 'white', borderRightWidth: 1, borderBottomWidth: 1, borderColor: t.color.borderStrong, transform: [{ rotate: '45deg' }] },
+  selectedPin: { width: 30, height: 30, borderRadius: 15, backgroundColor: t.color.text, borderWidth: 3, borderColor: 'white', alignItems: 'center', justifyContent: 'center', elevation: 4 },
   selectedDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: 'white' },
-  gateLabel: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 8, backgroundColor: '#FFFFFFE6', borderWidth: 1, borderColor: '#D5DCE5', elevation: 3 },
+  gateLabel: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 8, backgroundColor: t.color.labelBg, borderWidth: 1, borderColor: t.color.borderStrong, elevation: 3 },
   // 고르지 않은 게이트 이름표: 회색 잔상(옅은 회색 바탕·테두리, 회색 글자). 그림자도 빼서 고른 이름표만 떠 보인다.
-  gateLabelDim: { backgroundColor: '#F1F3F5B3', borderColor: '#E4E7EB', elevation: 0 },
+  gateLabelDim: { backgroundColor: t.color.labelDimBg, borderColor: t.color.border, elevation: 0 },
   gateChip: { width: 8, height: 8, borderRadius: 4 },
-  altPill: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 10, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: ALT_ROUTE_COLOR, elevation: 3 },
-  altPillText: { fontSize: 12, lineHeight: 16, fontWeight: '800', color: '#4A4F57' },
-  gateText: { fontSize: 11, lineHeight: 15, fontWeight: '800', color: '#142A44' },
-  gateTextDim: { color: '#A3A9B1', fontWeight: '600' },
+  altPill: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 10, backgroundColor: t.color.surface, borderWidth: 1, borderColor: ALT_ROUTE_COLOR, elevation: 3 },
+  altPillText: { fontSize: 12, lineHeight: 16, fontWeight: '800', color: t.color.altRouteText },
+  gateText: { fontSize: 11, lineHeight: 15, fontWeight: '800', color: t.color.text },
+  gateTextDim: { color: t.color.disabled, fontWeight: '600' },
   pinTouch: { width: PIN_TOUCH, height: PIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
-  photoPin: { width: PHOTO_PIN, height: PHOTO_PIN, borderRadius: PHOTO_PIN / 2, backgroundColor: t.color.surface, borderWidth: 1, borderColor: t.color.border, alignItems: 'center', justifyContent: 'center', elevation: 4, shadowColor: '#0B1F3A', shadowOpacity: 0.22, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } },
+  photoPin: { width: PHOTO_PIN, height: PHOTO_PIN, borderRadius: PHOTO_PIN / 2, backgroundColor: t.color.surface, borderWidth: 1, borderColor: t.color.border, alignItems: 'center', justifyContent: 'center', elevation: 4, shadowColor: t.color.shadow, shadowOpacity: 0.22, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } },
   pinTouchPressed: { opacity: 0.6 },
   photoGlyph: { width: 14, height: 11, borderRadius: 3, borderWidth: 1.8, borderColor: t.color.text, alignItems: 'center', justifyContent: 'center' },
   photoLens: { width: 4.5, height: 4.5, borderRadius: 2.25, backgroundColor: t.color.text },
   photoCount: { position: 'absolute', top: -6, right: -9, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: t.color.text, borderWidth: 1.5, borderColor: t.color.surface, alignItems: 'center', justifyContent: 'center' },
   photoCountText: { color: 'white', fontSize: 10, lineHeight: 13, fontWeight: '800', fontVariant: ['tabular-nums'] },
   pressPin: { alignItems: 'center' },
-  pressPinHead: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#142A44', borderWidth: 3, borderColor: 'white', alignItems: 'center', justifyContent: 'center', elevation: 5 },
+  pressPinHead: { width: 28, height: 28, borderRadius: 14, backgroundColor: t.color.text, borderWidth: 3, borderColor: 'white', alignItems: 'center', justifyContent: 'center', elevation: 5 },
   pressPinHole: { width: 8, height: 8, borderRadius: 4, backgroundColor: 'white' },
-  pressPinTip: { width: 0, height: 0, marginTop: -2, borderLeftWidth: 6, borderRightWidth: 6, borderTopWidth: 10, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderTopColor: '#142A44' },
-  current: { width: 20, height: 20, borderRadius: 10, backgroundColor: '#1F5EFF', borderWidth: 4, borderColor: 'white', elevation: 4 },
+  pressPinTip: { width: 0, height: 0, marginTop: -2, borderLeftWidth: 6, borderRightWidth: 6, borderTopWidth: 10, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderTopColor: t.color.text },
+  current: { width: 20, height: 20, borderRadius: 10, backgroundColor: t.color.primary, borderWidth: 4, borderColor: 'white', elevation: 4 },
   // Clear of the compass at the bottom left.
   favoritePin: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: t.tone.amber.bg, borderWidth: 1, borderColor: t.tone.amber.fg },
   favoriteStar: { color: t.tone.amber.fg, fontSize: 16, lineHeight: 21 },
-  compass: { position: 'absolute', left: 8, bottom: ATTRIBUTION_BOTTOM + 24, width: COMPASS, height: COMPASS, borderRadius: COMPASS / 2, backgroundColor: 'white', borderWidth: 1, borderColor: '#D5DCE5', alignItems: 'center', justifyContent: 'center', ...floating },
-  compassRotated: { borderColor: '#1F5EFF', borderWidth: 2 },
-  compassPressed: { backgroundColor: '#EEF3FF' },
+  compass: { position: 'absolute', left: 8, bottom: ATTRIBUTION_BOTTOM + 24, width: COMPASS, height: COMPASS, borderRadius: COMPASS / 2, backgroundColor: 'white', borderWidth: 1, borderColor: t.color.borderStrong, alignItems: 'center', justifyContent: 'center', ...floating },
+  compassRotated: { borderColor: t.color.primary, borderWidth: 2 },
+  compassPressed: { backgroundColor: t.color.soft },
   needle: { width: COMPASS - 8, height: COMPASS - 8, alignItems: 'center', justifyContent: 'center' },
-  compassN: { position: 'absolute', top: -1, fontSize: 9, fontWeight: '900', color: '#596579' },
-  needleNorth: { width: 0, height: 0, borderLeftWidth: 5, borderRightWidth: 5, borderBottomWidth: 12, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderBottomColor: '#F2473F' },
-  needleSouth: { width: 0, height: 0, borderLeftWidth: 5, borderRightWidth: 5, borderTopWidth: 12, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderTopColor: '#9AA6B5' },
-  error: { position: 'absolute', bottom: 48, left: 60, right: 72, padding: 10, backgroundColor: '#FFF5DF', color: '#8A5200', borderRadius: 10, fontSize: 13 },
+  compassN: { position: 'absolute', top: -1, fontSize: 9, fontWeight: '900', color: t.color.muted },
+  needleNorth: { width: 0, height: 0, borderLeftWidth: 5, borderRightWidth: 5, borderBottomWidth: 12, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderBottomColor: t.color.end },
+  needleSouth: { width: 0, height: 0, borderLeftWidth: 5, borderRightWidth: 5, borderTopWidth: 12, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderTopColor: t.color.faint },
+  error: { position: 'absolute', bottom: 48, left: 60, right: 72, padding: 10, backgroundColor: t.color.warningBg, color: t.color.warning, borderRadius: 10, fontSize: 13 },
 });
-const compassNRotated = [styles.compassN, { color: '#F2473F' }];
+const compassNRotated = [styles.compassN, { color: t.color.end }];
 const pinTouchStyle = ({ pressed }: { pressed: boolean }) => [styles.pinTouch, pressed && styles.pinTouchPressed];

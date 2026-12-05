@@ -33,7 +33,7 @@ export function BoothSheet({ boothId, name, location, color, content, maxWidth, 
 
   return <View style={[s.card, { maxWidth }, expanded && { maxHeight }]} accessibilityLabel="축제 부스">
     <View style={s.header}>
-      <View style={[s.bar, { backgroundColor: color ?? '#0EA5E9' }]} />
+      <View style={[s.bar, { backgroundColor: color ?? t.color.sage }]} />
       <View style={s.text} accessibilityLiveRegion="polite">
         <Text accessibilityRole="header" numberOfLines={2} style={s.title}>{title}</Text>
         {/* 날짜 제목이 부스 이름과 다를 때(또는 쉬는 날)만 부스 이름을 아래에 한 번 더 적는다. 「번호. 」는 떼고 보인다. */}

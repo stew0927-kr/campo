@@ -876,7 +876,7 @@ export function MapScreen({ active = true, photoCatalog = EMPTY_PHOTO_CATALOG, f
     {messageBlock}
   </Sheet>;
   // Naver-style pick: a pin fixed at the middle of the map with a small + exactly on the spot; the map moves under it.
-  const pickColor = mapPick === 'to' ? '#F2473F' : '#10A85E';
+  const pickColor = mapPick === 'to' ? t.color.end : t.color.start;
   const centerPin = <View pointerEvents="none" style={st.pinLayer}>
     <View style={st.pinAnchor}>
       <View style={st.pinBody}>
@@ -1099,9 +1099,9 @@ function Arrow({ left = false }: { left?: boolean }) {
 function SlopeCard({ message, steep, on, onPress }: { message: string; steep: boolean; on: boolean; onPress: () => void }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={`${message}. ${on ? '지도 강조를 끄려면 누르세요' : '눌러서 지도에서 구간 보기'}`} accessibilityState={{ selected: on }}
     onPress={onPress} style={({ pressed }) => [st.slopeCard, on && st.slopeCardOn, pressed && { opacity: 0.85 }]}>
-    <View style={[st.slopeBar, { backgroundColor: steep ? '#E68A00' : '#C9A227' }]} />
+    <View style={[st.slopeBar, { backgroundColor: steep ? t.color.warningStrong : t.color.warningMild }]} />
     <Text style={st.slopeText}>{message}</Text>
-    <Text style={[st.slopeAction, on && { color: '#B36A00' }]}>{on ? '강조 끄기' : '지도에서 보기'}</Text>
+    <Text style={[st.slopeAction, on && { color: t.color.warning }]}>{on ? '강조 끄기' : '지도에서 보기'}</Text>
   </Pressable>;
 }
 
@@ -1137,16 +1137,16 @@ const st = StyleSheet.create({
   bottomCard: { flexShrink: 0, marginTop: -18, paddingTop: t.space.md + 4, paddingBottom: t.space.md, borderTopLeftRadius: t.radii.sheet, borderTopRightRadius: t.radii.sheet, backgroundColor: t.color.surface, ...floating },
   pickTitle: { fontSize: 20, lineHeight: 27, fontWeight: '800', color: t.color.primary, letterSpacing: -0.3 },
   pickHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  pickBanner: { flex: 1, minWidth: 0, minHeight: 44, borderRadius: 22, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: '#142A44E6' },
+  pickBanner: { flex: 1, minWidth: 0, minHeight: 44, borderRadius: 22, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: t.color.inkOverlay },
   pickBannerText: { color: 'white', fontSize: 14, fontWeight: '700' },
   pinLayer: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   pinAnchor: { width: 0, height: 0, alignItems: 'center', justifyContent: 'center', overflow: 'visible' },
   pinBody: { position: 'absolute', bottom: 6, left: -PIN / 2, width: PIN, alignItems: 'center' },
-  pinHead: { width: PIN, height: PIN, borderRadius: PIN / 2, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: 'white', elevation: 6, shadowColor: '#0B1F3A', shadowOpacity: 0.3, shadowRadius: 3, shadowOffset: { width: 0, height: 2 } },
+  pinHead: { width: PIN, height: PIN, borderRadius: PIN / 2, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: 'white', elevation: 6, shadowColor: t.color.shadow, shadowOpacity: 0.3, shadowRadius: 3, shadowOffset: { width: 0, height: 2 } },
   pinHole: { width: 12, height: 12, borderRadius: 6, backgroundColor: 'white' },
   pinTip: { width: 0, height: 0, marginTop: -3, borderLeftWidth: 8, borderRightWidth: 8, borderTopWidth: 12, borderLeftColor: 'transparent', borderRightColor: 'transparent' },
-  pinCrossH: { position: 'absolute', left: -6, top: -1, width: 12, height: 2, backgroundColor: '#142A44' },
-  pinCrossV: { position: 'absolute', left: -1, top: -6, width: 2, height: 12, backgroundColor: '#142A44' },
+  pinCrossH: { position: 'absolute', left: -6, top: -1, width: 12, height: 2, backgroundColor: t.color.text },
+  pinCrossV: { position: 'absolute', left: -1, top: -6, width: 2, height: 12, backgroundColor: t.color.text },
   navPanel: { flexShrink: 0, marginTop: -18, paddingTop: 14, paddingBottom: 12, borderTopLeftRadius: t.radii.sheet, borderTopRightRadius: t.radii.sheet, backgroundColor: t.color.surface, ...floating },
   navInner: { width: '100%', alignSelf: 'center', gap: 10 },
   navHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.space.sm },
@@ -1186,12 +1186,12 @@ const st = StyleSheet.create({
   stepIndex: { width: 24, height: 24, borderRadius: 12, backgroundColor: t.color.sunken, borderWidth: 1, borderColor: t.color.border, alignItems: 'center', justifyContent: 'center' },
   stepIndexText: { fontSize: 12, fontWeight: '800', color: t.color.muted },
   stepText: { flex: 1, fontSize: 14, lineHeight: 21, color: t.color.text },
-  stepPhoto: { fontSize: 11, fontWeight: '800', color: '#119A5E', borderWidth: 1, borderColor: '#119A5E', borderRadius: 6, paddingHorizontal: 5, paddingVertical: 1, overflow: 'hidden' },
-  legTitle: { marginTop: 10, fontSize: 13, fontWeight: '800', color: '#7A4FD6' },
+  stepPhoto: { fontSize: 11, fontWeight: '800', color: t.color.sage, borderWidth: 1, borderColor: t.color.sage, borderRadius: 6, paddingHorizontal: 5, paddingVertical: 1, overflow: 'hidden' },
+  legTitle: { marginTop: 10, fontSize: 13, fontWeight: '800', color: t.color.text },
   peekText: { fontSize: 15, fontWeight: '800', color: t.color.text },
-  slopeCard: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12, backgroundColor: '#FFF5DF', borderWidth: 1, borderColor: '#FFF5DF' },
-  slopeCardOn: { borderColor: '#E68A00', backgroundColor: '#FFEBC7' },
+  slopeCard: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12, backgroundColor: t.color.warningBg, borderWidth: 1, borderColor: t.color.warningBg },
+  slopeCardOn: { borderColor: t.color.warningStrong, backgroundColor: t.color.warningBgOn },
   slopeBar: { width: 4, alignSelf: 'stretch', borderRadius: 2 },
-  slopeText: { flex: 1, fontSize: 13, lineHeight: 19, color: '#8A5200', fontWeight: '600' },
-  slopeAction: { fontSize: 12, fontWeight: '800', color: '#8A5200' },
+  slopeText: { flex: 1, fontSize: 13, lineHeight: 19, color: t.color.warning, fontWeight: '600' },
+  slopeAction: { fontSize: 12, fontWeight: '800', color: t.color.warning },
 });

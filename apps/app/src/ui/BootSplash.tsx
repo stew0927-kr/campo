@@ -6,6 +6,7 @@ import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { BOOT_COPY, BOOT_SPLASH, bootSplashWaitMs } from './bootSplash.ts';
+import { theme as t } from './theme.ts';
 
 // 모듈을 읽는 순간(첫 화면을 그리기 전) 네이티브 스플래시가 저절로 사라지지 않게 잡아 둔다.
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -74,9 +75,9 @@ const s = StyleSheet.create({
   icon: { width: BOOT_SPLASH.iconSize, height: BOOT_SPLASH.iconSize },
   // 아이콘(200) 아래 절반 + 여백: 아이콘 그림의 아래 끝(핀 끝)에서 조금 떨어져 시작한다.
   copy: { position: 'absolute', top: '50%', marginTop: BOOT_SPLASH.iconSize / 2 + 4, left: 24, right: 24, alignItems: 'center', gap: 8 },
-  wordmark: { color: '#FFFFFF', fontSize: 30, lineHeight: 36, fontWeight: '900', textAlign: 'center' },
-  slogan: { color: 'rgba(255, 255, 255, 0.86)', fontSize: 15, lineHeight: 21, fontWeight: '600', textAlign: 'center' },
-  track: { width: BAR.width, height: BAR.height, marginTop: 14, borderRadius: BAR.height, backgroundColor: 'rgba(255, 255, 255, 0.22)', overflow: 'hidden' },
-  segment: { position: 'absolute', top: 0, width: BAR.segment, height: BAR.height, borderRadius: BAR.height, backgroundColor: '#FFC21A' },
-  campus: { position: 'absolute', bottom: 40, left: 24, right: 24, color: 'rgba(255, 255, 255, 0.78)', fontSize: 13, lineHeight: 18, fontWeight: '600', textAlign: 'center' },
+  wordmark: { color: t.color.onSolid, fontSize: 30, lineHeight: 36, fontWeight: '900', textAlign: 'center' },
+  slogan: { color: t.color.onBrandSlogan, fontSize: 15, lineHeight: 21, fontWeight: '600', textAlign: 'center' },
+  track: { width: BAR.width, height: BAR.height, marginTop: 14, borderRadius: BAR.height, backgroundColor: t.color.onBrandTrack, overflow: 'hidden' },
+  segment: { position: 'absolute', top: 0, width: BAR.segment, height: BAR.height, borderRadius: BAR.height, backgroundColor: t.color.brandAccent },
+  campus: { position: 'absolute', bottom: 40, left: 24, right: 24, color: t.color.onBrandCaption, fontSize: 13, lineHeight: 18, fontWeight: '600', textAlign: 'center' },
 });

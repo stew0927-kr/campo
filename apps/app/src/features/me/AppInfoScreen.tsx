@@ -62,9 +62,9 @@ export function AppInfoScreen({ contentMode = 'demo' }: { contentMode?: 'demo' |
         <Body>{contentMode === 'live' ? '콘텐츠는 서버 공개 데이터입니다. ' : ''}논술·축제·학교행사 일정과 장소는 변경될 수 있으니 학교 공식 공지에서 확인해 주세요.</Body>
       </Card>
       <Card style={st.group}>
-        <SettingRow first title="개인정보 처리방침" glyph="🔒" tone="blue" external error={linkError(PRIVACY_URL)} onPress={() => void open(PRIVACY_URL)} />
+        <SettingRow first title="개인정보 처리방침" glyph="🔒" external error={linkError(PRIVACY_URL)} onPress={() => void open(PRIVACY_URL)} />
         <SettingRow title="이용약관" glyph="📄" external error={linkError(TERMS_URL)} onPress={() => void open(TERMS_URL)} />
-        <SettingRow title="문의처" value={CONTACT_EMAIL} glyph="✉️" tone="green" error={linkError(CONTACT_URL)} onPress={() => void open(CONTACT_URL)} />
+        <SettingRow title="문의처" value={CONTACT_EMAIL} glyph="✉️" error={linkError(CONTACT_URL)} onPress={() => void open(CONTACT_URL)} />
       </Card>
     </View>
 

@@ -54,9 +54,9 @@ describe('[1][3] 건물 이름: 네이티브 SymbolLayer', () => {
 });
 
 describe('[2] 외곽선은 층 선택이 열린 건물만', () => {
-  it('기본은 그리지 않고(거의 투명한 면으로 탭만 받음) 선택 건물만 #0B3FC4 4px + 면 0.28', () => {
+  it('기본은 그리지 않고(거의 투명한 면으로 탭만 받음) 선택 건물만 primary 4px + 면 0.28', () => {
     expect(MAP).toContain("mappedFill: { 'fill-color': t.color.primary, 'fill-opacity': ['case', ['get', 'current'], 0, ['get', 'picked'], 0.28, 0.01] }");
-    expect(MAP).toContain("mappedLine: { 'line-color': '#0B3FC4', 'line-width': 4 }");
+    expect(MAP).toContain("mappedLine: { 'line-color': t.color.primary, 'line-width': 4 }");
     expect(MAP).toContain('id="app-mapped-building-line" type="line" filter={F.picked}');
     // 검색에서 고른 건물의 점선은 그대로.
     expect(MAP).toContain('id="app-marked-building-line"');

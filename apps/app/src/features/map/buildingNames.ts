@@ -7,6 +7,7 @@ import type { SymbolLayerSpecification } from '@maplibre/maplibre-react-native';
 import type { FeatureCollection, Point } from 'geojson';
 import type { BuildingLabel } from './mapLabels.ts';
 import { BUILDING_LABEL_MIN_SPAN_PX, BUILDING_LABEL_MIN_ZOOM } from './mapLabels.ts';
+import { theme } from '../../ui/theme.ts';
 
 /** 배율 구간 폭. 0.5 단위면 건물이 나타나는 배율이 실제 48px 기준과 많아야 0.5단계 어긋난다. */
 export const NAME_ZOOM_STEP = 0.5;
@@ -14,8 +15,8 @@ export const NAME_ZOOM_STEP = 0.5;
 export const NAME_MAX_ZOOM = 21;
 
 /** 이름 글자: 은은한 회색 + 흰 테두리. 층 선택이 열린 건물만 진하게. */
-export const NAME_COLOR = '#5C6672';
-export const NAME_PICKED_COLOR = '#0B3FC4';
+export const NAME_COLOR = theme.mapArt.label;
+export const NAME_PICKED_COLOR = theme.color.primaryPressed;
 export const NAME_FONT: string[] = ['Noto Sans Regular'];
 
 /** 건물 긴 변 `spanM`이 위도 `lat`에서 화면 `minPx` 이상이 되는 가장 작은 배율(MapLibre 512px 타일). */
@@ -76,7 +77,7 @@ export const NAME_LAYOUT: NonNullable<SymbolLayerSpecification['layout']> = {
 /** SymbolLayer paint: 옅은 글자 + 흰 halo 1.2. 선택 건물만 진한 파랑. (굵기는 폰트 묶음이 Regular 하나라 색 대비로 낮춘다.) */
 export const NAME_PAINT: NonNullable<SymbolLayerSpecification['paint']> = {
   'text-color': ['case', ['get', 'picked'], NAME_PICKED_COLOR, NAME_COLOR],
-  'text-halo-color': '#FFFFFF',
+  'text-halo-color': theme.color.surface,
   'text-halo-width': 1.2,
   'text-halo-blur': 0.2,
 };

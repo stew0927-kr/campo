@@ -1,7 +1,8 @@
 // 지도 배경: MapLibre용 벡터 스타일(2D 평면 캠퍼스 약도). 앱은 구글·네이버·카카오 지도를 쓰지 않는다(AGENTS.md).
 // 데이터는 OpenFreeMap(OpenStreetMap 기반, API 키 없음)의 벡터 타일 하나뿐이고, 출처 표시는 지도 화면에 반드시 남긴다.
 // B안: 건물은 모든 줌에서 평면(fill + 외곽선)으로만 그린다. 3D 건물·보행로 레이어는 두지 않는다.
-// 상점·카페·정류장 같은 POI 아이콘과 글씨도 넣지 않는다. 경로선(#1F5EFF)이 돋보이도록 바탕은 옅게 둔다.
+// 상점·카페·정류장 같은 POI 아이콘과 글씨도 넣지 않는다. 경로선(theme.color.primary)이 돋보이도록 바탕은 옅게 둔다.
+// 이 파일의 hex 색은 OSM 약도 아트(바탕·녹지·물·도로·건물·지명)라 N2 UI 토큰으로 바꾸지 않는다(themeN2.test 허용 목록).
 // 사용법: <Map mapStyle={CAMPUS_SKETCH_STYLE}>  (docs/FRONTEND_HANDOFF.md 4장)
 // 이름 `OSM_RASTER_STYLE`은 하위 호환용으로 남긴 별칭이다(같은 객체이며 이제 벡터 스타일이다).
 import type { StyleSpecification } from '@maplibre/maplibre-react-native';

@@ -16,7 +16,8 @@ type Permission = { label: string; tone: Tone; detail: string };
 const CHECKING: Permission = { label: '확인 중', tone: 'neutral', detail: '위치 권한 상태를 확인하고 있습니다.' };
 const UNAVAILABLE: Permission = { label: '확인 불가', tone: 'neutral', detail: '위치 권한을 확인하지 못했습니다. 다시 확인해 주세요.' };
 const KIND: Record<string, { label: string; glyph: string; tone: Tone }> = {
-  place: { label: '장소', glyph: '📍', tone: 'blue' }, stall: { label: '부스', glyph: '🎪', tone: 'amber' }, event: { label: '행사', glyph: '📅', tone: 'green' },
+  // N2: 즐겨찾기 종류는 색이 아니라 글리프·라벨로 구분한다(모두 navy).
+  place: { label: '장소', glyph: '📍', tone: 'navy' }, stall: { label: '부스', glyph: '🎪', tone: 'navy' }, event: { label: '행사', glyph: '📅', tone: 'navy' },
 };
 const kindOf = (kind: string) => KIND[kind] ?? { label: '기타', glyph: '⭐', tone: 'navy' as Tone };
 const CATEGORIES = ['전체', '장소', '부스', '행사', '기타'] as const;

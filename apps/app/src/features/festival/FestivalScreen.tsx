@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SourceNotice, type SourceProps } from '../content/SourceNotice.tsx';
-import type { ContentData, FestivalFlowGuide, FestivalPerformance, FestivalStall, StallCategory } from '../content/types.ts';
+import type { ContentData, FestivalFlowGuide, FestivalPerformance, FestivalStall } from '../content/types.ts';
 import { CONTENT_NOTICE } from '../content/mock.ts';
 import { stageDestination, stallDestination } from '../content/destinations.ts';
 import { DestinationActions } from '../content/DestinationActions.tsx';
@@ -29,16 +29,25 @@ import {
   stallHasPosition, stallNumber, stallPerks, timetableSlots, won, zonesForDay, type NormalizedGuide,
 } from './guide.ts';
 import { boothDisplayName } from './boothName.ts';
+import { FLOW_SWATCH } from './flowSwatch.ts';
 
 const FLOW_LABEL: Record<StallFlow, string> = { enter: '입장 동선', queue: '대기 동선', exit: '퇴장 동선' };
 const VIEWS = ['타임테이블', '입장·동선', '부스 찾기', '이용 안내'] as const;
 const VIEW_LABELS: Record<(typeof VIEWS)[number], string> = { 타임테이블: '타임테이블', '입장·동선': '입장·동선', '부스 찾기': '부스', '이용 안내': '이용안내' };
 const VIEW_GLYPHS: Record<(typeof VIEWS)[number], ViewGlyph> = { 타임테이블: 'clock', '입장·동선': 'route', '부스 찾기': 'booth', '이용 안내': 'info' };
 const NOTICE_TONE: Record<string, { tone: Tone; icon: string }> = { traffic: { tone: 'amber', icon: '🚌' }, alert: { tone: 'red', icon: '⚠️' }, info: { tone: 'blue', icon: 'ℹ️' } };
-const GROUP_TONE: Record<string, Tone> = { 아티스트: 'blue', 동아리: 'green', 기획단: 'navy', 응원제: 'red' };
-const CATEGORY_TONE: Record<StallCategory, Tone> = { 주점: 'amber', 부스: 'blue', 공연: 'red', 편의: 'green' };
-const FLOW_TONE: Record<FestivalFlowGuide['kind'], Tone> = { queue: 'amber', enter: 'blue', exit: 'neutral', evacuation: 'red' };
-const SWATCH: Record<string, string> = { 주황: '#F28C28', 노랑: '#E8B90C', 보라: '#9B5DE5', 파랑: t.color.primary, 초록: t.color.start, 빨강: t.color.end };
+/*
+ * N2: 메뉴·분류(공연 그룹, 부스 종류, 동선 종류)마다 색을 나누지 않는다. 모두 한 계열(ink/navy)로 쓰고,
+ * 구분은 글자(라벨)와 위계(solid·굵기)로 한다. 색이 남는 것은 상태뿐이다: 대기 동선 = 경고(amber), 비상 대피 = 위험(red).
+ */
+/** 타임테이블 그룹 배지. 아티스트만 solid로 한 단계 강조한다. */
+const LINEUP_TONE: Tone = 'navy';
+/** 부스 카드의 번호 타일과 분류 배지(주점·부스·공연·편의 모두 같다). 휴무만 neutral. */
+const BOOTH_TONE: Tone = 'navy';
+/** 동선 배지·색 막대의 상태색: 대기(경고)·대피(위험)만 색을 갖고, 입장·퇴장은 같은 ink. */
+function flowStatusTone(kind: FestivalFlowGuide['kind']): Tone {
+  return kind === 'evacuation' ? 'red' : kind === 'queue' ? 'amber' : 'navy';
+}
 const ITEM_GLYPH: Record<string, string> = { 카메라: '📷', 유리병: '🍾', 셀카봉: '🤳', '밀폐되지 않은 음료': '🥤', 우산: '☂️', '날카로운 물품': '🔪', '가연성·폭발성 물질': '💥', 주류: '🍶' };
 
 export type FestivalView = (typeof VIEWS)[number];
@@ -199,7 +208,7 @@ function Timetable({ performances, guide, demo }: { performances: FestivalPerfor
     {slots.map((slot, index) => <TimelineSlot key={slot.startsAt} time={festivalClock(slot.startsAt)} caption="부터" last={index === slots.length - 1}>
       <Card raised={false} style={st.slotCard}>
         {groupRows(slot.rows).map((block, index) => <View key={block.rows[0]!.id} style={[st.lineup, index > 0 && st.rowDivider]}>
-          {block.group && <Badge label={block.group} tone={GROUP_TONE[block.group] ?? 'neutral'} solid={block.group === '아티스트'} />}
+          {block.group && <Badge label={block.group} tone={LINEUP_TONE} solid={block.group === '아티스트'} />}
           {block.rows.map((row, rowIndex) => <View key={row.id}>
             <Text style={block.group === '아티스트' ? st.artist : st.act}>{row.artist}{row.endsAt ? ` · ~${festivalClock(row.endsAt)}` : ''}</Text>
             {row.description && !block.rows.slice(0, rowIndex).some((previous) => previous.description === row.description) &&
@@ -250,12 +259,13 @@ function EntryAndFlows({ guide, dayId, demo, onNavigate }: { guide: NormalizedGu
 }
 
 function FlowCard({ flow, onPress }: { flow: FestivalFlowGuide; onPress: () => void }) {
-  const swatch = flow.colorName ? SWATCH[flow.colorName] : undefined;
+  const swatch = flow.colorName ? FLOW_SWATCH[flow.colorName] : undefined;
+  const tone = flowStatusTone(flow.kind);
   return <Card raised={false}>
     <View style={st.flowHead}>
-      <View style={[st.swatch, { backgroundColor: swatch ?? t.tone[FLOW_TONE[flow.kind]].fg }]} />
+      <View style={[st.swatch, { backgroundColor: swatch ?? t.tone[tone].fg }]} />
       <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-        <View style={st.wrap}><Badge label={flowKindLabel(flow.kind)} tone={FLOW_TONE[flow.kind]} />{flow.colorName && <Badge label={`${flow.colorName} 선`} tone="neutral" />}</View>
+        <View style={st.wrap}><Badge label={flowKindLabel(flow.kind)} tone={tone} />{flow.colorName && <Badge label={`${flow.colorName} 선`} tone="neutral" />}</View>
         <Body strong>{flow.title}</Body>
       </View>
     </View>
@@ -270,7 +280,7 @@ const ZONE_TONE: Tone = 'neutral';
  * 카드 전체가 상세를 여는 버튼이다(목록에서 '상세 보기' 버튼을 따로 찾지 않아도 되고, 카드가 낮아 한 화면에 더 들어온다).
  */
 function BoothRowCard({ row, onOpen }: { row: BoothRow; onOpen: () => void }) {
-  const tone = t.tone[row.closed ? 'neutral' : CATEGORY_TONE[row.category]];
+  const tone = t.tone[row.closed ? 'neutral' : BOOTH_TONE];
   // 화면 읽기가 카드마다 같은 이름을 읽지 않도록 이름·분류(휴무)를 넣는다: 「HVC 주점, 주점, 상세 보기」.
   return <Pressable accessibilityRole="button" accessibilityLabel={`${row.name}, ${row.closed ? '휴무' : boothCategoryLabel(row.category)}, 상세 보기`}
     onPress={onOpen} style={({ pressed }) => [st.stallCard, row.closed && st.closedCard, pressed && st.pressedCard]}>
@@ -279,7 +289,7 @@ function BoothRowCard({ row, onOpen }: { row: BoothRow; onOpen: () => void }) {
       <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
         <Text style={st.cardTitle}>{row.name}</Text>
         <View style={st.wrap}>
-          {row.closed ? <Badge label="휴무" tone="neutral" solid /> : <Badge label={boothCategoryLabel(row.category)} tone={CATEGORY_TONE[row.category]} />}
+          {row.closed ? <Badge label="휴무" tone="neutral" solid /> : <Badge label={boothCategoryLabel(row.category)} tone={BOOTH_TONE} />}
           {row.zone && row.zone !== row.name && <Badge label={boothZoneLabel(row.zone)} tone={ZONE_TONE} />}
           {row.closed && <Caption>이날은 운영하지 않습니다.</Caption>}
         </View>
@@ -473,7 +483,7 @@ const st = StyleSheet.create({
   numberText: { fontSize: 16, fontWeight: '800' },
   goodsHead: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   price: { fontSize: 20, lineHeight: 26, fontWeight: '800', color: t.color.primary },
-  size: { minWidth: 44, minHeight: 32, paddingHorizontal: 10, borderRadius: 10, borderWidth: 1, borderColor: t.color.border, backgroundColor: 'rgba(255, 255, 255, 0.8)', alignItems: 'center', justifyContent: 'center' },
+  size: { minWidth: 44, minHeight: 32, paddingHorizontal: 10, borderRadius: 10, borderWidth: 1, borderColor: t.color.border, backgroundColor: t.glass.control, alignItems: 'center', justifyContent: 'center' },
   sizeText: { fontSize: 13, fontWeight: '700', color: t.color.text },
   itemGrid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 14 },
   itemCell: { width: '33.33%', alignItems: 'center', gap: 6, paddingHorizontal: 2 },

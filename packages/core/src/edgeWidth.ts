@@ -1,5 +1,6 @@
 // Edge width (width_m, SPEC §4.2): how wide a way is on the ground. The height solver flattens a corridor this wide
-// across (docs/ELEVATION_INTEGRATION.md), and the 3D view draws the way as a ribbon this wide. Routing does not read it.
+// across (docs/ELEVATION_INTEGRATION.md), and the 3D view draws the way as a ribbon this wide.
+// 길찾기 중 wide-road 가중치(route/weights.ts)만 폭을 읽는다.
 
 /** Width (m) of an edge without width_m. */
 export const DEFAULT_EDGE_WIDTH_M = 2.0;

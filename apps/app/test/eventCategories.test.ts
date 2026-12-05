@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { EVENT_CATEGORIES, eventCategoryChipLabel, eventCategoryChipLabels } from '../src/features/events/eventCategories.ts';
 import { selectEvents } from '../src/features/content/selectors.ts';
 import { DEMO_CONTENT } from '../src/features/content/mock.ts';
-import { modeGridRows, TRAVEL_MODES } from '../src/features/map/model.ts';
+import { TRAVEL_MODES } from '../src/features/map/model.ts';
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
@@ -39,15 +39,14 @@ describe('행사 분류 칩 이름(eventCategoryChipLabel): 「이름 (수)」',
   });
 });
 
-describe('경로 옵션 2열 그리드(modeGridRows)', () => {
-  it('5개는 2·2·1줄, 마지막 「엘리베이터 우선」은 혼자 한 줄', () => {
-    const rows = modeGridRows(TRAVEL_MODES);
-    expect(rows.map((row) => row.length)).toEqual([2, 2, 1]);
-    expect(rows.at(-1)![0]!.label).toBe('엘리베이터 우선');
-    expect(rows.flat()).toEqual(TRAVEL_MODES);
-  });
-  it('짝수·빈 목록도 나눈다', () => {
-    expect(modeGridRows([1, 2, 3, 4])).toEqual([[1, 2], [3, 4]]);
-    expect(modeGridRows([])).toEqual([]);
+describe('이동 방식 다섯 개(TRAVEL_MODES)는 고정 그리드가 아니라 「세부 선택」 뒤로 접힌다(R3)', () => {
+  it('modeGridRows·ModeChips 그리드가 코드에서 사라지고, 다섯 방식은 세부 선택이 그대로 쓴다', () => {
+    const model = read('../src/features/map/model.ts');
+    const chrome = read('../src/features/map/MapChrome.tsx');
+    expect(model).not.toContain('modeGridRows');
+    expect(chrome).not.toContain('modeGridRows');
+    expect(chrome).not.toContain('function ModeChips');
+    expect(TRAVEL_MODES.map((m) => m.label)).toEqual(['가장 빠른 길', '계단 없는 길', '계단 최소', '휠체어', '엘리베이터 우선']);
+    expect(chrome).toContain('TRAVEL_MODES.map');
   });
 });

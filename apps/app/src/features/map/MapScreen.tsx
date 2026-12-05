@@ -17,9 +17,11 @@ import { useFestivalOverlay } from '../../hooks/useFestivalOverlay.ts';
 import { drawnOverlay, festivalNodeFor, festivalOverlayFrame, festivalSearchExclusions, gateIdForRoute, hidesSelectedPin, overlayNotice, type FestivalGateView } from '../festival/overlay.ts';
 import { campusScopeOf } from '../../campus/scope.ts';
 import { useCampusRoute } from '../../hooks/useCampusRoute.ts';
+import { useCampusRouteOptions } from '../../hooks/useCampusRouteOptions.ts';
+import type { WeightSetId } from '@campo/core';
 import { useGpsMatcher } from '../../hooks/useGpsMatcher.ts';
 import { useAppActions, useAppSelector } from '../../state/AppState.tsx';
-import { placeDestination, planIntent } from '../../state/model.ts';
+import { placeDestination, planIntent, type DefaultMode } from '../../state/model.ts';
 import { useScreenBack } from '../../ui/useScreenBack.ts';
 import { screenLayout } from '../../ui/layout.ts';
 import { floating, theme as t } from '../../ui/theme.ts';
@@ -30,11 +32,11 @@ import indoorFixture from './indoorFixture.json';
 import { isValidLngLat } from './markerCoords.ts';
 /** A position whose coordinates are not finite never reaches the map (a native Marker throws on NaN). */
 const safePosition = <P extends { lng: number; lat: number }>(p: P | null): P | null => (p !== null && isValidLngLat(p.lng, p.lat) ? p : null);
-import { endpointFor, insideOutline, placeDescriptions, placesInScope, pointPlace, requestFor, routeProblem, searchPlaces } from './model.ts';
+import { endpointFor, insideOutline, pickedRouteOption, placeDescriptions, placesInScope, pointPlace, requestFor, routeProblem, searchPlaces, visibleRouteOptions } from './model.ts';
 import { slopeSections } from '../../route/slopeSections.ts';
 import { getBuildingOutlineForLevel } from '@campo/core';
 import { useSensorFixes } from './useSensorFixes.ts';
-import { BackIcon, EndpointCard, Stack3DIcon, EndpointDot, FacilitiesChip, FestivalChip, FloorChips, FloorPicker, GenderChips, LocateIcon, ModeChips, PlaceSearch, QuickChips, RestroomChip, RoundButton, RoutePill, SearchBar, SelectionBar, Sheet, Stat, StatusLine, SwitchRow, TextButton, WheelchairToggle, type SearchTarget } from './MapChrome.tsx';
+import { BackIcon, EndpointCard, Stack3DIcon, EndpointDot, FacilitiesChip, FestivalChip, FloorChips, FloorPicker, GenderChips, LocateIcon, PlaceSearch, QuickChips, RestroomChip, RoundButton, RouteChoices, RoutePill, SearchBar, SelectionBar, Sheet, Stat, StatusLine, SwitchRow, TextButton, WheelchairToggle, type SearchTarget } from './MapChrome.tsx';
 import { buildingCenter, floorChoice, mappedBuildings } from './buildings.ts';
 import { RoadviewScreen } from './RoadviewScreen.tsx';
 import { ROADVIEW_DEMO_CAMPUS, ROADVIEW_DEMO_CATALOG, RV } from './roadviewDemo.ts';
@@ -58,8 +60,6 @@ const OFFLINE_MAP_NOTICES = new Set<string>(Object.values(MAP_NOTICE));
 export const DEV_MENU_HINT = '개발 데이터';
 const DEMO_LABEL: Record<DemoData, string> = { none: '실제 데이터', outdoor: '야외 가상', indoor: '실내 시험', roadview: '로드뷰 가상' };
 const DEMO_BUNDLE = { outdoor: DEMO_CAMPUS, indoor: indoorFixture as BundledCampus, roadview: ROADVIEW_DEMO_CAMPUS } as const;
-/** Travel mode to return to when the wheelchair switch is turned off. */
-const walkingMode = (mode: TravelMode): TravelMode => (mode === 'wheelchair' ? 'shortest' : mode);
 const floorLabel = (level: number | null) => level === null ? '층 미확인' : level < 0 ? `지하 ${-level}층` : `${level}층`;
 const minutes = (sec: number) => sec === 0 ? 0 : Math.max(1, Math.ceil(sec / 60));
 /** Camera zoom used when the map moves to a whole building (search list, building list). */
@@ -106,6 +106,8 @@ export function MapScreen({ active = true, photoCatalog = EMPTY_PHOTO_CATALOG, f
   const [from, setFrom] = useState<CampusPlace | null>(null);
   const [to, setTo] = useState<CampusPlace | null>(null);
   const [mode, setMode] = useState<TravelMode>(defaultMode);
+  /** 휠체어를 켜기 전의 기본 이동 방식(끄면 이 방식으로 돌아간다). */
+  const modeBeforeWheelchair = useRef<DefaultMode>(defaultMode === 'wheelchair' ? 'shortest' : defaultMode);
   const [request, setRequest] = useState<CampusRouteRequest | null>(null);
   const [search, setSearch] = useState<SearchTarget | null>(null);
   const [query, setQuery] = useState('');
@@ -161,7 +163,15 @@ export function MapScreen({ active = true, photoCatalog = EMPTY_PHOTO_CATALOG, f
   const focusKey = useRef(0);
   const lastReroute = useRef(-1);
   const result = useCampusRoute(data.runtime, request);
-  const route = result.route;
+  // 경로 후보(R3): 출발·도착마다 후보 길들. 카드로 고른 후보의 route가 보이는 길이 된다(왕복·단계 안내·로드뷰도 그 길 기준).
+  // 세부 선택에서 이동 방식을 고르면(customMode) 그 방식의 길(result)을, 화장실 찾기는 지금처럼 result를 쓴다.
+  // 휠체어 스위치는 필터: 켜져 있으면(mode 'wheelchair') 계단 없는 길 후보만 남는다.
+  const options = useCampusRouteOptions(data.runtime, restroom ? null : request);
+  const [optionId, setOptionId] = useState<WeightSetId | null>(null);
+  const [customMode, setCustomMode] = useState(false);
+  const usesOptions = !restroom && !customMode && options.status === 'ok';
+  const picked = useMemo(() => (usesOptions ? pickedRouteOption(visibleRouteOptions(options.options, mode === 'wheelchair'), optionId) : null), [usesOptions, options, mode, optionId]);
+  const route = usesOptions ? picked?.route ?? null : result.route;
   // Round trip: the way back is a second request through the same engine; both legs are joined only for display.
   const canRoundTrip = request?.from?.kind === 'node' && request.to?.kind === 'node';
   const backRequest = useMemo(() => (roundTrip && canRoundTrip && request ? { from: request.to, to: request.from, mode: request.mode ?? mode } : null), [roundTrip, canRoundTrip, request, mode]);
@@ -415,7 +425,7 @@ export function MapScreen({ active = true, photoCatalog = EMPTY_PHOTO_CATALOG, f
     setBuildingId(null); setLevel(null);
     setMessage((old) => (old === INDOOR_OUTSIDE_HINT ? null : old));
   }
-  function closePlan() { clearGps(); setNav(null); setFrom(null); setTo(null); setRequest(null); setMapPick(null); setFlow(null); setRestroom(null); setRestroomGender('any'); setRoundTrip(false); setView('home'); setGateFocus(null); setMode(defaultMode); }
+  function closePlan() { clearGps(); setNav(null); setFrom(null); setTo(null); setRequest(null); setMapPick(null); setFlow(null); setRestroom(null); setRestroomGender('any'); setRoundTrip(false); setView('home'); setGateFocus(null); setMode(defaultMode); setCustomMode(false); setOptionId(null); }
   function swap() {
     clearGps(); setNav(null); setFrom(to); setTo(from); setRequest(null); setMapPick(null); setFlow(null); setRestroom(null);
     findRoute(to, from);
@@ -424,6 +434,10 @@ export function MapScreen({ active = true, photoCatalog = EMPTY_PHOTO_CATALOG, f
     setMode(next);
     if (request) setRequest(requestFor(from, to, next));
   }
+  /** 「세부 선택」에서 이동 방식을 고르면 그 방식의 길이 선택된다(카드 선택은 풀린다). */
+  function pickMode(next: TravelMode) { setCustomMode(true); changeMode(next); }
+  /** 후보 카드를 고르면 그 후보의 길이 보인다(세부 선택은 풀린다). */
+  function pickOption(id: WeightSetId) { setCustomMode(false); setOptionId(id); }
   function openSearch(target: SearchTarget) {
     setPressPin(null); setQuery(''); setSearch(target); setPreview(null); setFloorPicker(null);
     // The restroom sheet opens on the gender of the restroom shown now, else 전체.
@@ -446,8 +460,13 @@ export function MapScreen({ active = true, photoCatalog = EMPTY_PHOTO_CATALOG, f
     setRequest(found.request); setRouteEpoch((n) => n + 1);
   }
   function setWheelchair(on: boolean) {
-    if (restroom) findRestroom(restroom.start, on, restroom.gender);
-    else changeMode(on ? 'wheelchair' : walkingMode(defaultMode));
+    if (restroom) { findRestroom(restroom.start, on, restroom.gender); return; }
+    // 휠체어는 후보 필터이고, 설정(defaultMode)과 함께 켜고 끈다.
+    if (on && defaultMode !== 'wheelchair') modeBeforeWheelchair.current = defaultMode;
+    const next: DefaultMode = on ? 'wheelchair' : modeBeforeWheelchair.current;
+    dispatch({ type: 'mode', mode: next });
+    setCustomMode(false);
+    changeMode(next);
   }
   /** 전체/남자/여자 in the result sheet: the nearest restroom is found again at once. */
   function changeRestroomGender(gender: RestroomWanted) {
@@ -728,7 +747,7 @@ export function MapScreen({ active = true, photoCatalog = EMPTY_PHOTO_CATALOG, f
     {messageBlock}
     {restroom && <WheelchairToggle value={restroom.wheelchair} onChange={setWheelchair} />}
     {restroom && <GenderChips value={restroom.gender} onChange={changeRestroomGender} />}
-    {!restroom && <ModeChips value={mode} onChange={changeMode} />}
+    {!restroom && <RouteChoices state={options} wheelchair={mode === 'wheelchair'} selectedId={optionId} custom={customMode} mode={mode} onSelect={pickOption} onMode={pickMode} sheetWidth={window.width} />}
     {demo !== 'none' && <StatusLine>개발용 가상 경로입니다. 실제 한양대 길이나 건물이 아닙니다.</StatusLine>}
     {data.status === 'ready' && data.counts.edges === 0 && <StatusLine>길찾기 데이터를 준비하고 있습니다.</StatusLine>}
     {buildingId !== null && <TextButton title="실외 지도로 나가기" onPress={exitBuilding} />}
@@ -752,7 +771,7 @@ export function MapScreen({ active = true, photoCatalog = EMPTY_PHOTO_CATALOG, f
     </View>}
     <WheelchairToggle value={restroom ? restroom.wheelchair : mode === 'wheelchair'} onChange={setWheelchair} />
     {restroom && <GenderChips value={restroom.gender} onChange={changeRestroomGender} />}
-    {!restroom && <ModeChips value={mode} onChange={changeMode} />}
+    {!restroom && <RouteChoices state={options} wheelchair={mode === 'wheelchair'} selectedId={picked?.id ?? optionId} custom={customMode} mode={mode} onSelect={pickOption} onMode={pickMode} sheetWidth={window.width} />}
     {messageBlock}
     {routeError && <Notice>{routeError}</Notice>}
     {route && shownRoute ? <>

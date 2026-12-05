@@ -15,6 +15,7 @@ import {
   type RouteEnd,
   type RouteStep,
   type SlopeSegment,
+  type WeightSet,
 } from '@campo/core';
 import type { CampusRouteRequest, CampusRouteState, CampusRouteView, FloorChange, RouteEndpoint, RoutePoint, SlopeWarning } from '../contracts.ts';
 import type { CampusRuntime } from '../campus/types.ts';
@@ -244,7 +245,14 @@ function viewOf(runtime: CampusRuntime, route: PointRoute): CampusRouteView {
 type Best = { result: PointRoute; from: EndChoice; to: EndChoice; score: number };
 
 /** 출발·도착 후보마다 코어로 경로를 찾고, 비용 + 길까지 내려가는 걸음(초)이 가장 작은 것을 고른다. */
-function bestRoute(runtime: CampusRuntime, fromEndpoint: RouteEndpoint, toEndpoint: RouteEndpoint, profile: Profile, usePlaza: boolean): Best | { message: string; plaza: boolean } {
+function bestRoute(
+  runtime: CampusRuntime,
+  fromEndpoint: RouteEndpoint,
+  toEndpoint: RouteEndpoint,
+  profile: Profile,
+  usePlaza: boolean,
+  weights: WeightSet | null,
+): Best | { message: string; plaza: boolean } {
   const froms = endsOf(runtime, fromEndpoint, profile, usePlaza);
   const tos = endsOf(runtime, toEndpoint, profile, usePlaza);
   const plaza = (!('message' in froms) && froms.some((c) => c.plazaId !== null)) || (!('message' in tos) && tos.some((c) => c.plazaId !== null));
@@ -254,7 +262,7 @@ function bestRoute(runtime: CampusRuntime, fromEndpoint: RouteEndpoint, toEndpoi
   let firstMiss: Exclude<PointRouteResult, PointRoute> | null = null;
   for (const from of froms) {
     for (const to of tos) {
-      const result = findRouteBetween(runtime.graph, from.end, to.end, profile);
+      const result = findRouteBetween(runtime.graph, from.end, to.end, profile, weights);
       if (!result.found) {
         firstMiss ??= result;
         continue;
@@ -270,18 +278,20 @@ function bestRoute(runtime: CampusRuntime, fromEndpoint: RouteEndpoint, toEndpoi
  * 출발·도착·모드로 경로를 찾는다.
  * - 둘 중 하나라도 없으면 idle(화면은 이전 결과를 그대로 두면 된다).
  * - 지점을 찾지 못하거나 길이 없으면 not-found와 함께 한국어 설명을 준다.
+ * - weights(경로 후보 가중치 세트)가 있으면 요청의 모드 대신 그 세트의 프로파일로 찾고, 세트의 추가 벌점을 더한다.
+ *   이때 코어는 계단 최소로 대신 찾지(폴백) 않는다 — 그 세트로 길이 없으면 not-found다.
  */
-export function computeRoute(runtime: CampusRuntime | null, request: CampusRouteRequest | null): CampusRouteState {
+export function computeRoute(runtime: CampusRuntime | null, request: CampusRouteRequest | null, weights: WeightSet | null = null): CampusRouteState {
   if (request === null || request.from === null || request.to === null) {
     return { status: 'idle', route: null, message: null };
   }
   if (runtime === null) {
     return { status: 'error', route: null, message: '캠퍼스 데이터를 아직 읽지 못했습니다.' };
   }
-  const profile = request.mode ?? DEFAULT_MODE;
-  let found = bestRoute(runtime, request.from, request.to, profile, true);
+  const profile = weights?.profile ?? request.mode ?? DEFAULT_MODE;
+  let found = bestRoute(runtime, request.from, request.to, profile, true, weights);
   // 평지가 이 방식으로 길에 닿지 않으면(접점이 없는 평지) 예전처럼 가장 가까운 길에 붙여 다시 찾는다.
-  if ('message' in found && found.plaza) found = bestRoute(runtime, request.from, request.to, profile, false);
+  if ('message' in found && found.plaza) found = bestRoute(runtime, request.from, request.to, profile, false, weights);
   if ('message' in found) return { status: 'not-found', route: null, message: found.message };
   const best = found;
 

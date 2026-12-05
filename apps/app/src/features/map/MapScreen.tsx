@@ -170,7 +170,8 @@ export function MapScreen({ active = true, photoCatalog = EMPTY_PHOTO_CATALOG, f
   const [optionId, setOptionId] = useState<WeightSetId | null>(null);
   const [customMode, setCustomMode] = useState(false);
   const usesOptions = !restroom && !customMode && options.status === 'ok';
-  const picked = useMemo(() => (usesOptions ? pickedRouteOption(visibleRouteOptions(options.options, mode === 'wheelchair'), optionId) : null), [usesOptions, options, mode, optionId]);
+  const visibleOptions = useMemo(() => (usesOptions ? visibleRouteOptions(options.options, mode === 'wheelchair') : []), [usesOptions, options, mode]);
+  const picked = useMemo(() => pickedRouteOption(visibleOptions, optionId), [visibleOptions, optionId]);
   const route = usesOptions ? picked?.route ?? null : result.route;
   // Round trip: the way back is a second request through the same engine; both legs are joined only for display.
   const canRoundTrip = request?.from?.kind === 'node' && request.to?.kind === 'node';
@@ -178,6 +179,9 @@ export function MapScreen({ active = true, photoCatalog = EMPTY_PHOTO_CATALOG, f
   const backResult = useCampusRoute(data.runtime, backRequest);
   const trip = useMemo(() => (backRequest ? combineRoundTrip(route, backResult.route) : null), [backRequest, route, backResult.route]);
   const shownRoute = trip?.route ?? route;
+  // 지도 위 회색 후보: 보이는 후보(휠체어 필터 반영) 중 고르지 않은 것. 세부 선택(customMode)·왕복·화장실 찾기에서는 없다.
+  const altCandidates = useMemo(() => (trip ? [] : visibleOptions.filter((o) => o.id !== picked?.id)
+    .map((o) => ({ id: o.id, label: o.label, polyline: o.route.polyline, timeMin: minutes(o.route.timeSec) }))), [trip, visibleOptions, picked]);
   // One card per run of connected slope edges with the same class and direction; tapping it highlights the run on the map.
   const sections = useMemo(() => slopeSections(route?.slopeWarnings ?? []), [route]);
   const [slopeKey, setSlopeKey] = useState<string | null>(null);
@@ -945,7 +949,7 @@ export function MapScreen({ active = true, photoCatalog = EMPTY_PHOTO_CATALOG, f
   </View> : null;
   return <View style={st.root} onLayout={(event) => setAreaHeight(event.nativeEvent.layout.height)}>
     <View style={st.mapArea}>
-      <MapCanvas center={data.campus?.center ?? { lat: 37.5572, lng: 127.045 }} label={demo !== 'none' ? '가상 시험 캠퍼스' : building?.name ?? '한양대학교 서울캠퍼스'} route={shownRoute} from={from} to={to} places={scopePlaces} favoriteIds={screen === 'home' || screen === 'plan' ? favoriteIds : undefined} graph={data.graph} buildingId={buildingId} level={level}
+      <MapCanvas center={data.campus?.center ?? { lat: 37.5572, lng: 127.045 }} label={demo !== 'none' ? '가상 시험 캠퍼스' : building?.name ?? '한양대학교 서울캠퍼스'} route={shownRoute} altRoutes={screen === 'route' ? altCandidates : undefined} from={from} to={to} places={scopePlaces} favoriteIds={screen === 'home' || screen === 'plan' ? favoriteIds : undefined} graph={data.graph} buildingId={buildingId} level={level}
         position={safePosition(navOn && sensors.running ? gps.position : myLocation)} flow={flow}
         focus={focus} selected={screen === 'home' ? selected : null} hideSelectedPin={hideSelectedPin} fitPadding={{ top: fitTop, bottom: 48, left: 36, right: 36 }}
         photoSpots={shownPhotos.photoSpots} onPhotoSpot={showSpot} stepGroups={shownPhotos.stepGroups} onStepGroup={tapStepGroup}

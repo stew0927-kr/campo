@@ -13,6 +13,7 @@ import { festivalLayerPaints, festivalPressTarget, FESTIVAL_FILTERS, NO_FESTIVAL
 import { festivalInlinePoints, festivalOverlayFrame } from '../festival/overlay.ts';
 import { Image } from 'expo-image';
 import type { MapProps, RoadviewPreview } from './mapTypes.ts';
+import { altRoutePills, type AltRoute } from './altRoutePills.ts';
 import { buildMarkers, DECLUTTER_THROTTLE_MS, DeclutterScheduler, floorFacilityNodes, labelLift, MARKER_KIND_LABEL, type MapMarker, type MapView, type PlacedMarker } from './mapLabels.ts';
 import type { CampusPlace, RoutePoint } from '../../contracts.ts';
 import type { MarkerGroup, PhotoSpot } from '../../photos/roadviewModel.ts';
@@ -54,18 +55,19 @@ export function CampusMap(props: MapProps) {
   const pad = props.fitPadding ?? DEFAULT_PADDING;
   const fitPadding = useMemo(() => ({ top: pad.top, bottom: pad.bottom, left: pad.left, right: pad.right }), [pad.top, pad.bottom, pad.left, pad.right]);
   return <CampusMapView {...props} {...stable} hasBuildingPress={props.onBuildingPress !== undefined} center={center} fitPadding={fitPadding} pressPin={pressPin}
-    photoSpots={props.photoSpots?.length ? props.photoSpots : NO_SPOTS} stepGroups={props.stepGroups?.length ? props.stepGroups : NO_GROUPS} />;
+    photoSpots={props.photoSpots?.length ? props.photoSpots : NO_SPOTS} altRoutes={props.altRoutes?.length ? props.altRoutes : NO_ALTS} stepGroups={props.stepGroups?.length ? props.stepGroups : NO_GROUPS} />;
 }
 const NO_SPOTS: readonly PhotoSpot[] = [];
 const NO_GROUPS: readonly MarkerGroup[] = [];
-type ViewProps = Omit<MapProps, 'fitPadding' | 'photoSpots' | 'stepGroups' | 'onPhotoSpot' | 'onStepGroup' | 'onOpenPreview' | 'onBuildingPress' | 'onCenter' | 'onLongPress'> & {
-  fitPadding: NonNullable<MapProps['fitPadding']>; photoSpots: readonly PhotoSpot[]; stepGroups: readonly MarkerGroup[];
+const NO_ALTS: readonly AltRoute[] = [];
+type ViewProps = Omit<MapProps, 'fitPadding' | 'altRoutes' | 'photoSpots' | 'stepGroups' | 'onPhotoSpot' | 'onStepGroup' | 'onOpenPreview' | 'onBuildingPress' | 'onCenter' | 'onLongPress'> & {
+  fitPadding: NonNullable<MapProps['fitPadding']>; altRoutes: readonly AltRoute[]; photoSpots: readonly PhotoSpot[]; stepGroups: readonly MarkerGroup[];
   onPhotoSpot: (spot: PhotoSpot) => void; onStepGroup: (group: MarkerGroup) => void; onOpenPreview: (entry: number | null) => void;
   onBuildingPress: (id: string) => void; hasBuildingPress: boolean; onCenter: (point: RoutePoint) => void; onLongPress: (point: RoutePoint) => void;
 };
 /** Region events from the native map, fanned out to the parts that follow the camera without re-rendering the map. */
 interface ViewSink { moving: (view: MapView) => void; settled: (view: MapView) => void }
-const CampusMapView = memo(function CampusMapView({ center, label, route, from, to, places, favoriteIds, graph, buildingId, level, position, flow, onPoint, onPlace, focus = null, selected = null, fitPadding,
+const CampusMapView = memo(function CampusMapView({ center, label, route, altRoutes, from, to, places, favoriteIds, graph, buildingId, level, position, flow, onPoint, onPlace, focus = null, selected = null, fitPadding,
   photoSpots, onPhotoSpot, stepGroups, onStepGroup, preview = null, onOpenPreview,
   highlightBuildings = false, mappedBuildingIds = NO_IDS, onBuildingPress, hasBuildingPress, pickedBuildingId = null, markedBuildingId = null, highlight = null, stepFocus = null, onCenter,
   threeD = false, onLongPress, pressPin = null, festival = null, onFestivalGate, onFestivalBooth, hideSelectedPin = false, inline = false, interactive = false }: ViewProps) {
@@ -79,6 +81,17 @@ const CampusMapView = memo(function CampusMapView({ center, label, route, from, 
   const compass = useRef<((bearing: number, pitch: number, settled: boolean) => void) | null>(null);
   const [failed, setFailed] = useState(false);
   const line = useMemo(() => routeLine(route?.polyline ?? []), [route]);
+  // 선택되지 않은 후보(회색 선 + 시간 pill). 한 번 나온 후보 id의 소스는 후보가 남아 있는 동안 계속 마운트해 두고(지금 선택된
+  // 후보는 EMPTY), 선택이 바뀌면 소스의 data만 바뀐다. 후보가 모두 사라지면(경로 해제) 소스도 내린다.
+  const altLines = useMemo(() => new globalThis.Map(altRoutes.flatMap((alt) => { const f = routeLine(alt.polyline); return f ? [[alt.id, f] as const] : []; })), [altRoutes]);
+  const altIdsRef = useRef<readonly string[]>([]);
+  const altIds = useMemo(() => {
+    if (altLines.size === 0) return (altIdsRef.current = []);
+    const added = [...altLines.keys()].filter((id) => !altIdsRef.current.includes(id));
+    if (added.length) altIdsRef.current = [...altIdsRef.current, ...added];
+    return altIdsRef.current;
+  }, [altLines]);
+  const altPills = useMemo(() => altRoutePills(altRoutes), [altRoutes]);
   // Only a point picked on the map is snapped onto a way; a campus node is the line's own end.
   const loose = (place: CampusPlace | null) => (place && (place.nodeType === 'point' || place.nodeType === 'gps') ? place : null);
   const fromPoint = loose(from), toPoint = loose(to);
@@ -324,6 +337,10 @@ const CampusMapView = memo(function CampusMapView({ center, label, route, from, 
       <GeoJSONSource id="app-marked-building" data={marked}>
         <Layer id="app-marked-building-line" type="line" paint={P.markedLine} />
       </GeoJSONSource>
+      {/* 회색 후보 경로: 후보가 생길 때 마운트되므로 beforeId로 선택 경로(연결선·app-route) 아래에 고정한다. */}
+      {altIds.map((id) => <GeoJSONSource key={`alt:${id}`} id={`app-alt-route-${id}`} data={buildingId === null ? altLines.get(id) ?? EMPTY : EMPTY}>
+        <Layer id={`app-alt-route-line-${id}`} type="line" paint={P.altRoute} layout={ROUND} beforeId={ALT_ROUTES_BELOW} />
+      </GeoJSONSource>)}
       <GeoJSONSource id="app-route-connectors" data={buildingId === null ? connectors : EMPTY}>
         <Layer id="app-route-connector-line" type="line" paint={P.connector} layout={ROUND} />
       </GeoJSONSource>
@@ -373,6 +390,9 @@ const CampusMapView = memo(function CampusMapView({ center, label, route, from, 
           <Text style={[styles.gateText, gate.dim && styles.gateTextDim]}>{gate.label}</Text>
         </View>
       </SafeMarker> : null)}
+      {buildingId === null && altPills.map((pill) => <SafeMarker key={`alt-pill:${pill.id}`} id={`alt-route-pill:${pill.id}`} lngLat={pill.lngLat}>
+        <View pointerEvents="none" accessible accessibilityLabel={pill.label} style={styles.altPill}><Text style={styles.altPillText}>{pill.text}</Text></View>
+      </SafeMarker>)}
       {visible(from) && from && <EndpointPin id="route-start" kind="from" lng={from.lng} lat={from.lat} />}
       {visible(to) && to && <EndpointPin id="route-end" kind="to" lng={to.lng} lat={to.lat} />}
       {preview && <PreviewBubble key={preview.key} preview={preview} onOpen={onOpenPreview} onTouch={markPinTouch} />}
@@ -451,6 +471,9 @@ type LinePaint = NonNullable<LineLayerSpecification['paint']>; type FillPaint = 
 /** Slab, rim and link heights from the feature (stack3d.ts); flat colour, no vertical gradient (glass, not a block). */
 const SLAB_HEIGHT = { 'fill-extrusion-base': ['get', 'baseM'], 'fill-extrusion-height': ['get', 'topM'], 'fill-extrusion-vertical-gradient': false } satisfies ExtrusionPaint;
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] };
+const ALT_ROUTE_COLOR = '#8A8F98';
+/** Grey candidate lines sit just below the selected route's first layer (its connectors, then app-route). */
+const ALT_ROUTES_BELOW = 'app-route-connector-line';
 const ROUND: LineLayout = { 'line-cap': 'round', 'line-join': 'round' };
 const ROUND_JOIN: LineLayout = { 'line-join': 'round' };
 /** Layer filters and paints are module constants: the same object every render, so nothing is re-sent to native. */
@@ -475,6 +498,8 @@ const P = {
   buildingFill: { 'fill-color': '#E4EAF1', 'fill-opacity': 0.85 }, buildingFill3d: { 'fill-color': '#FCE9A8', 'fill-opacity': 0.9 }, buildingBorder: { 'line-color': '#63788D', 'line-width': 2 },
   connector: { 'line-color': '#1F5EFF', 'line-width': 3, 'line-opacity': 0.65, 'line-dasharray': [1.5, 1.5] },
   routeOutline: { 'line-color': '#FFFFFF', 'line-width': 9 },
+  // 선택되지 않은 후보: 선택 경로(5 + 흰 테두리 9)보다 얇은 회색.
+  altRoute: { 'line-color': ALT_ROUTE_COLOR, 'line-width': 3 },
   highlightOutline: { 'line-color': '#FFFFFF', 'line-width': 11 }, highlightLine: { 'line-color': HIGHLIGHT_COLOR, 'line-width': 7 },
   stepOutline: { 'line-color': '#FFFFFF', 'line-width': 12 }, stepLine: { 'line-color': '#0B3FC4', 'line-width': 8 },
   floorNetwork: { 'line-color': '#708397', 'line-width': 3 },
@@ -655,6 +680,8 @@ const styles = StyleSheet.create({
   // 고르지 않은 게이트 이름표: 회색 잔상(옅은 회색 바탕·테두리, 회색 글자). 그림자도 빼서 고른 이름표만 떠 보인다.
   gateLabelDim: { backgroundColor: '#F1F3F5B3', borderColor: '#E4E7EB', elevation: 0 },
   gateChip: { width: 8, height: 8, borderRadius: 4 },
+  altPill: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 10, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: ALT_ROUTE_COLOR, elevation: 3 },
+  altPillText: { fontSize: 12, lineHeight: 16, fontWeight: '800', color: '#4A4F57' },
   gateText: { fontSize: 11, lineHeight: 15, fontWeight: '800', color: '#142A44' },
   gateTextDim: { color: '#A3A9B1', fontWeight: '600' },
   pinTouch: { width: PIN_TOUCH, height: PIN_TOUCH, alignItems: 'center', justifyContent: 'center' },

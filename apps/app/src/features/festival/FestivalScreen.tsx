@@ -116,16 +116,9 @@ export function FestivalScreen({ data, active = true, sourceMode = 'demo', sourc
         <HeroStats>
           <HeroStat wrap value={firstShow ? festivalClock(firstShow) : '공지 전'} label="메인 무대 시작" />
           <HeroStat wrap value={`${dayOpen.length}곳`} label="부스·주점·편의" />
+          <HeroStat wrap value={hours ?? '공지 전'} label={dayHours ? '운영 시간' : guide.wristband?.hours ? '팔찌 수령 운영 시간' : '운영 시간'} />
         </HeroStats>
-        <HeroStat wrap value={hours ?? '공지 전'} label={dayHours ? '운영 시간' : guide.wristband?.hours ? '팔찌 수령 운영 시간' : '운영 시간'} />
       </Hero>
-      {noticesForDay(guide, currentDay?.id).map((notice) => {
-        const { tone, icon } = NOTICE_TONE[notice.tone ?? 'info'] ?? NOTICE_TONE.info!;
-        return notice.tone === 'alert' || !notice.body
-          ? <Banner key={notice.id} tone={tone} icon={icon} title={notice.title} body={notice.body ?? null} />
-          : <Disclosure key={notice.id} tone={tone} glyph={icon} title={notice.title} caption={notice.tone === 'traffic' ? '교통 안내' : null}><Body>{notice.body}</Body></Disclosure>;
-      })}
-      {festival.summary && <Disclosure title="축제 소개" tone="navy"><Body>{festival.summary}</Body></Disclosure>}
       {notice}
       {days.length > 1 && <FestivalChoices label="축제 일차" values={days.map((d) => d.id)} value={currentDay?.id ?? ''} onChange={pickDay}
         labels={Object.fromEntries(days.map((d, i) => [d.id, dayLabel(d, i)]))} stretch />}
@@ -161,6 +154,14 @@ export function FestivalScreen({ data, active = true, sourceMode = 'demo', sourc
         </>}
       </>}
       {view === '이용 안내' && <Services guide={guide} stalls={dayStalls} hasPosition={hasPosition} onOpen={(row) => setSelectedId(row.id)} />}
+      {/* 운영 공지·축제 소개는 목적지(타임테이블·부스) 뒤로 내린다 — 첫 화면에 들어오는 경로를 줄이기 위해서다. */}
+      {noticesForDay(guide, currentDay?.id).map((dayNotice) => {
+        const { tone, icon } = NOTICE_TONE[dayNotice.tone ?? 'info'] ?? NOTICE_TONE.info!;
+        return dayNotice.tone === 'alert' || !dayNotice.body
+          ? <Banner key={dayNotice.id} tone={tone} icon={icon} title={dayNotice.title} body={dayNotice.body ?? null} />
+          : <Disclosure key={dayNotice.id} tone={tone} glyph={icon} title={dayNotice.title} caption={dayNotice.tone === 'traffic' ? '교통 안내' : null}><Body>{dayNotice.body}</Body></Disclosure>;
+      })}
+      {festival.summary && <Disclosure title="축제 소개" tone="navy"><Body>{festival.summary}</Body></Disclosure>}
     </>}
     {!festival && notice}
   </Page>;

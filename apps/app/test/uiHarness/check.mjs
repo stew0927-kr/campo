@@ -39,8 +39,15 @@ const roadview = (page) => page.getByRole('dialog');
 /** Exact visible text (route leg titles: '오는 길' is also part of '돌아오는 길'). */
 const exactText = (page, value) => page.getByText(value, { exact: true }).filter({ visible: true });
 const searchBox = (page) => searchSheet(page).getByRole('textbox', { name: '장소 검색어' });
+/** 홈 화면 「주변 시설」: 축제 지도·3D 보기는 이 메뉴 안에 있다(첫 화면 경로 3개 이하). */
+async function openFacilities(page) {
+  const chip = button(page, '주변 시설');
+  if (!(await chip.count())) return;
+  if ((await chip.first().getAttribute('aria-expanded')) !== 'true') await chip.first().click();
+}
 /** Developer menu: no badge on the map any more; dev builds open it by long-pressing the 3D button. */
 async function openDev(page) {
+  await openFacilities(page);
   const box = await page.getByRole('button', { name: /^3D 보기/ }).first().boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down(); await page.waitForTimeout(800); await page.mouse.up();
@@ -616,6 +623,7 @@ try {
     await absent(text(p, '링크를 열지 못했습니다.'));
   }, undefined, 'event-links');
   await scenario('event registered destination uses base map and rejects a festival-only ID', async (p) => {
+    await openFacilities(p);
     const festival = p.getByRole('switch', { name: '축제 지도' });
     await festival.click();
     await text(p, '검사 축제 오버레이 활성').waitFor();
@@ -1605,6 +1613,7 @@ try {
         for (const rect of metrics.tabs) { assert.ok(rect.width >= 44 && rect.height >= 44, JSON.stringify(rect)); assert.ok(rect.x >= -1 && rect.x + rect.width <= size.width + 1 && rect.y + rect.height <= size.height + 1, JSON.stringify(rect)); }
         if (name === '지도·길찾기' && size.fontScale) {
           assert.equal(await tab(p, '학교행사').textContent(), '행사');
+          await openFacilities(p);
           const controls = await Promise.all([
             button(p, '장소 검색 열기'), button(p, '길찾기'), button(p, '가장 가까운 화장실 찾기'),
             p.getByRole('switch', { name: '축제 지도' }),

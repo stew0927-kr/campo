@@ -34,7 +34,7 @@ import { endpointFor, insideOutline, placeDescriptions, placesInScope, pointPlac
 import { slopeSections } from '../../route/slopeSections.ts';
 import { getBuildingOutlineForLevel } from '@campo/core';
 import { useSensorFixes } from './useSensorFixes.ts';
-import { BackIcon, EndpointCard, Stack3DIcon, EndpointDot, FestivalChip, FloorChips, FloorPicker, GenderChips, LocateIcon, ModeChips, PlaceSearch, QuickChips, RestroomChip, RoundButton, RoutePill, SearchBar, SelectionBar, Sheet, Stat, StatusLine, SwitchRow, TextButton, WheelchairToggle, type SearchTarget } from './MapChrome.tsx';
+import { BackIcon, EndpointCard, Stack3DIcon, EndpointDot, FacilitiesChip, FestivalChip, FloorChips, FloorPicker, GenderChips, LocateIcon, ModeChips, PlaceSearch, QuickChips, RestroomChip, RoundButton, RoutePill, SearchBar, SelectionBar, Sheet, Stat, StatusLine, SwitchRow, TextButton, WheelchairToggle, type SearchTarget } from './MapChrome.tsx';
 import { buildingCenter, floorChoice, mappedBuildings } from './buildings.ts';
 import { RoadviewScreen } from './RoadviewScreen.tsx';
 import { ROADVIEW_DEMO_CAMPUS, ROADVIEW_DEMO_CATALOG, RV } from './roadviewDemo.ts';
@@ -94,6 +94,8 @@ export function MapScreen({ active = true, photoCatalog = EMPTY_PHOTO_CATALOG, f
    * 누르면 켜진다. 켜져 있는 동안 지도·경로·장소는 축제 전용 지도(hanyang-seoul-festival) 기준이고 축제 오버레이를 그린다.
    */
   const [festivalOn, setFestivalOn] = useState(false);
+  /** 홈 화면 「주변 시설」 메뉴(축제 지도·3D 보기). 기본은 접힘 — 첫 화면 경로를 3개 이하로 두기 위해서다. */
+  const [facilitiesOpen, setFacilitiesOpen] = useState(false);
   const data = demo === 'none' && festivalOn ? festivalCampus : base;
   // 서버 지도는 앱을 켤 때 한 번만 받는다(시트의 새로고침 버튼·포그라운드 복귀 자동 재요청 없음). 못 받으면 기기 지도 + 짧은 안내.
   const [view, setView] = useState<'home' | 'plan'>('home');
@@ -955,7 +957,18 @@ export function MapScreen({ active = true, photoCatalog = EMPTY_PHOTO_CATALOG, f
           {screen === 'home' && <>
             {selected
               ? <SelectionBar name={selected.name} detail={describePlace(selected)} onBack={clearSelection} onSearch={searchAgain} />
-              : <><SearchBar onSearch={() => openSearch('place')} onRoute={openPlan} /><QuickChips><RestroomChip onPress={() => openSearch('restroom')} />{demo === 'none' && <FestivalChip on={festivalOn} onPress={toggleFestival} />}</QuickChips></>}
+              : <><SearchBar onSearch={() => openSearch('place')} onRoute={openPlan} />
+                <QuickChips>
+                  <RestroomChip onPress={() => openSearch('restroom')} />
+                  <FacilitiesChip open={facilitiesOpen} onPress={() => setFacilitiesOpen((value) => !value)} />
+                </QuickChips>
+                {/* 주변 시설: 축제 지도·3D 보기는 매일 쓰지 않아 첫 화면에서 접어 둔다(1라운드 S3-7). */}
+                {facilitiesOpen && <View style={st.facilitiesRow}>
+                  {demo === 'none' && <FestivalChip on={festivalOn} onPress={() => { toggleFestival(); }} />}
+                  <RoundButton label={threeD ? '3D 보기 끄기' : '3D 보기, 건물 층을 세워서 보기'} selected={threeD} onPress={() => setThreeD((value) => !value)}
+                    onLongPress={__DEV__ ? () => setDevOpen((value) => !value) : undefined} longPressLabel={DEV_MENU_HINT}><Stack3DIcon on={threeD} /></RoundButton>
+                </View>}
+              </>}
             {returnTab && !canGoBackInMap && <QuickChips>
               <Button compact secondary title={`← ${returnTab} 화면으로`} onPress={() => dispatch({ type: 'returnFromMap' })} />
             </QuickChips>}
@@ -985,8 +998,6 @@ export function MapScreen({ active = true, photoCatalog = EMPTY_PHOTO_CATALOG, f
       </View>}
       {screen !== 'pick' && search === null && <View style={st.bottomStack} pointerEvents="box-none">
         <View style={[st.fabs, compactMapControls && st.fabsRow]} pointerEvents="box-none">
-          <RoundButton label={threeD ? '3D 보기 끄기' : '3D 보기, 건물 층을 세워서 보기'} selected={threeD} onPress={() => setThreeD((value) => !value)}
-            onLongPress={__DEV__ ? () => setDevOpen((value) => !value) : undefined} longPressLabel={DEV_MENU_HINT}><Stack3DIcon on={threeD} /></RoundButton>
           {demo === 'none' && <RoundButton label="내 위치로 이동" busy={gpsBusy} onPress={() => void locateMe()}><LocateIcon color={myLocation ? t.color.primary : t.color.text} /></RoundButton>}
         </View>
       </View>}
@@ -1013,6 +1024,7 @@ function SlopeCard({ message, steep, on, onPress }: { message: string; steep: bo
 }
 
 const st = StyleSheet.create({
+  facilitiesRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center', alignSelf: 'flex-start' },
   root: { flex: 1, backgroundColor: t.color.bg, overflow: 'hidden' },
   pressCard: { width: '100%', alignSelf: 'center', gap: t.space.md },
   pressHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: t.space.sm },

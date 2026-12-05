@@ -266,7 +266,19 @@ export function FestivalChip({ on, onPress }: { on: boolean; onPress: () => void
     <Text style={[c.quickChipText, on && { color: 'white' }]}>축제{on ? ' 켜짐' : ''}</Text>
   </Pressable>;
 }
-/** 홈 위쪽의 빠른 칩 줄(화장실·축제). */
+/**
+ * 홈 화면의 「주변 시설」 칩. 축제 지도·3D 보기처럼 매일 쓰지 않는 지도를 이 메뉴 뒤로 접는다
+ * (1라운드: 첫 화면에 동시에 보이는 경로를 3개 이하로 줄이기).
+ */
+export function FacilitiesChip({ open, onPress }: { open: boolean; onPress: () => void }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel="주변 시설" accessibilityState={{ expanded: open }} onPress={onPress}
+    style={({ pressed }) => [c.quickChip, pressed && { backgroundColor: t.color.sunken }]}>
+    <View style={c.wcBadge}><Text style={c.wcText}>{open ? '×' : '＋'}</Text></View>
+    <Text style={c.quickChipText}>주변 시설</Text>
+  </Pressable>;
+}
+
+/** 홈 위쪽의 빠른 칩 줄(화장실·주변 시설). */
 export function QuickChips({ children }: { children: ReactNode }) {
   return <View style={c.mapChipRow} pointerEvents="box-none">{children}</View>;
 }

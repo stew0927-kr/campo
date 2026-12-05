@@ -38,6 +38,14 @@ export function tapSnap(snap: SheetSnap): SheetSnap {
   return snap === 'collapsed' ? 'default' : 'collapsed';
 }
 
+/**
+ * 시트에 새 안내가 왔을 때 접혀 있던 시트를 기본 높이로 열지. 안내가 있고(null·빈 문자열이 아님) 지난번에 열었던 안내와
+ * 다를 때만 연다: 같은 안내가 남아 있는 동안 사용자가 접으면 다시 열지 않는다. 이미 열려 있으면 그대로 둔다.
+ */
+export function attentionOpens(snap: SheetSnap, attention: string | null | undefined, lastOpened: string | null): boolean {
+  return snap === 'collapsed' && Boolean(attention) && attention !== lastOpened;
+}
+
 /** 접기/펼치기 버튼 문구(스크린리더). */
 export function toggleLabel(snap: SheetSnap): string {
   return snap === 'collapsed' ? '시트 펼치기' : '시트 접기';

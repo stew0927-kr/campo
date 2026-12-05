@@ -12,7 +12,7 @@ import { DEMO_CONTENT } from '../src/features/content/mock.ts';
 import type { ContentData } from '../src/features/content/types.ts';
 import { boothEntriesFromRows } from '../src/features/festival/boothInfo.ts';
 import {
-  boothCategory, boothDestination, boothDetailModel, boothNodeId, boothRowsForDay, boothZones, filterBoothRows, isFiltered, openRows,
+  boothCategory, boothDestination, boothDetailModel, boothNodeId, boothRowsForDay, boothZones, categoryChipLabel, filterBoothRows, isFiltered, openRows,
   parseBoothDayName, zoneChipLabel, zoneChipName,
 } from '../src/features/festival/boothRows.ts';
 import { festivalInlinePoints, festivalOverlayFrame, nearestOutdoorNodeId } from '../src/features/festival/overlay.ts';
@@ -80,6 +80,33 @@ describe('서버 날짜별 표가 비어 있어도 한마당 주점 13칸이 보
     expect(boothRowsForDay({ ...EMPTY_TABLE, overlay: null, dayId: dayOf(EMPTY_TABLE, 1) })).toEqual([]);
     expect(boothRowsForDay({ ...EMPTY_TABLE, festival: undefined, dayId: dayOf(EMPTY_TABLE, 1) })).toEqual([]);
     expect(boothRowsForDay({ ...EMPTY_TABLE, dayId: 'no-such-day' })).toEqual([]);
+  });
+});
+
+describe('분류 칩 이름(categoryChipLabel): 그날 운영하는 곳 수', () => {
+  const CATS = ['주점', '부스', '공연', '편의'] as const;
+  it('「전체」에는 수를 붙이지 않는다(구역 칩 「전체 (13)」과 이름이 겹치지 않게)', () => {
+    const day1 = boothRowsForDay({ ...EMPTY_TABLE, dayId: dayOf(EMPTY_TABLE, 1) });
+    expect(categoryChipLabel(day1, '전체')).toBe('전체');
+    expect(categoryChipLabel([], '전체')).toBe('전체');
+    expect(zoneChipLabel(day1, '전체')).not.toBe(categoryChipLabel(day1, '전체'));
+  });
+  it('분류마다 「이름 (곳 수)」, 0곳도 보인다. 네 분류의 합은 그날 운영하는 곳 수(휴무 제외)', () => {
+    for (const n of [1, 2]) {
+      const rows = boothRowsForDay({ ...EMPTY_TABLE, dayId: dayOf(EMPTY_TABLE, n) });
+      const counts = CATS.map((cat) => Number(/^.+ \((\d+)\)$/.exec(categoryChipLabel(rows, cat))![1]));
+      CATS.forEach((cat, i) => expect(categoryChipLabel(rows, cat)).toBe(`${cat} (${counts[i]})`));
+      expect(counts.reduce((a, b) => a + b, 0)).toBe(openRows(rows).length);
+    }
+    expect(CATS.map((cat) => categoryChipLabel([], cat))).toEqual(['주점 (0)', '부스 (0)', '공연 (0)', '편의 (0)']);
+  });
+  it('휴무 줄은 세지 않는다', () => {
+    const day2 = boothRowsForDay({ ...EMPTY_TABLE, dayId: dayOf(EMPTY_TABLE, 2) });
+    const closed = day2.filter((row) => row.closed);
+    expect(closed.length).toBe(2);
+    const onlyClosed = closed.map((row) => ({ ...row, category: '주점' as const }));
+    expect(categoryChipLabel(onlyClosed, '주점')).toBe('주점 (0)');
+    expect(categoryChipLabel([...onlyClosed, { ...onlyClosed[0]!, id: 'open', closed: false }], '주점')).toBe('주점 (1)');
   });
 });
 

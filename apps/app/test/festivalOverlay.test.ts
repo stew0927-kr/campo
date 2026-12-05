@@ -112,14 +112,15 @@ describe('축제 오버레이 번들·서버 연결', () => {
     expect(invalid.problems.join(' ')).toContain('색이 같습니다');
   });
 
-  it('초안(draft: true)은 설정에 따라 그리고, 화면에는 확인 전이라고 알린다', async () => {
+  it('초안(draft: true)은 설정에 따라 그리고, 시트에 확인 전 문구를 띄우지 않는다', async () => {
     const bundled = await bundleOf(FESTIVAL_DIR, FESTIVAL_CAMPUS_ID);
     const state = readFestivalOverlay(null, bundled);
     expect(state.draft).toBe(true);
     expect(drawnOverlay(state, true)?.gates).toHaveLength(3);
     expect(drawnOverlay(state, false)).toBeNull();
     expect(FESTIVAL_OVERLAY_SHOW_DRAFT).toBe(true);
-    expect(overlayNotice(state)).toBe(OVERLAY_NOTICES.draft);
+    expect(overlayNotice(state)).toBeNull();
+    expect(Object.values(OVERLAY_NOTICES).join(' ')).not.toContain('초안');
     expect(overlayNotice({ overlay: null, draft: false, source: 'none', problems: ['x'] })).toBe(OVERLAY_NOTICES.unreadable);
     expect(overlayNotice(EMPTY_OVERLAY_STATE)).toBe(OVERLAY_NOTICES.missing);
     expect(overlayNotice({ overlay: OVERLAY, draft: false, source: 'server', problems: [] })).toBeNull();

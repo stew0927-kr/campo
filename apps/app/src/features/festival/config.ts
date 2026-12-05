@@ -12,7 +12,7 @@ export const FESTIVAL_SEARCH_ENABLED = false;
 
 /**
  * `draft: true`(사진 초안·사람이 아직 확인하지 않은 저장) 오버레이도 지도에 그릴지.
- * - `true`(지금 값): 그리되 화면에 "확인 전 초안" 안내를 함께 보여 준다. 축제 준비 중에 앱에서 바로 확인하려는 것.
+ * - `true`(지금 값): 그린다(시트에 초안 안내 문구는 띄우지 않는다). 축제 준비 중에 앱에서 바로 확인하려는 것.
  * - `false`: 초안은 그리지 않는다(편집기에서 '초안 확인 완료'로 저장한 뒤에만 앱에 보인다).
  */
 export const FESTIVAL_OVERLAY_SHOW_DRAFT = true;

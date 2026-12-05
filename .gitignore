@@ -8,6 +8,11 @@ dist/
 .vite/
 coverage/
 .DS_Store
+# AI 사용자 UX 시뮬레이션 실행 기록(스크린샷·스텝 JSON). 실행별 보고서는 커밋하지 않고 라운드 요약만 커밋한다.
+apps/app/test/uxSim/runs/
+reports/ux-sim/*
+!reports/ux-sim/round1.md
+!reports/ux-sim/round1-table.md
 
 # field survey photos (docs/mobile/SPEC-mobile.md): only survey.json is committed
 data/surveys/*/photos/

@@ -1,7 +1,8 @@
 -- 캠포 콘텐츠 현황: 지금 서버에 무엇이 들어 있고 누가 넣었고 무엇이 비어 있는지 한 표로 본다(읽기만 함, 아무것도 바꾸지 않음).
 -- Supabase SQL Editor에 붙여 넣고 Run.
 -- 출처: 시연용 = 처음 넣은 시연용 데이터를 손대지 않은 줄 / 모의 = 모의 데이터 파일이 넣은 줄 / 조원 = 그 밖의 모든 줄(조원이 넣거나 고친 줄, 예시 SQL로 만든 줄)
--- 공개: 부스·공연은 그 축제까지 공개일 때만 '공개'(앱에 실제로 보이는지 기준). 축제 탭은 공개 축제 중 id 순 첫 번째 하나만 보여 준다(맨 아래 줄).
+-- 공개: 부스·공연은 그 축제까지 공개일 때만 '공개'(앱에 실제로 보이는지 기준).
+-- 맨 아래 줄: 축제 탭이 보여 줄 축제 하나. 앱과 같은 날짜 규칙(오늘을 포함하는 축제 → 앞으로 가장 가까운 축제 → 시작일이 가장 이른 축제).
 with f as (
   select f.*, (f.id = '00000000-0000-4000-8000-000000000201' and f.name = '시연용 축제') as seedish from public.festivals f
 )
@@ -63,6 +64,9 @@ select 종류, 출처, 공개, 제목, 빠진_정보 from (
     from public.festival_performances p join public.festival_days d on d.id = p.day_id join f on f.id = d.festival_id
   union all
   select 7, '▶ 축제 탭에 보일 축제', '-', '-',
-         coalesce((select name from f where is_published order by id limit 1), '(공개 축제 없음)'), null
+         coalesce((select f.name from f, (select (now() at time zone 'Asia/Seoul')::date as d) today
+                   where f.is_published
+                   order by case when f.starts_on <= today.d and today.d <= f.ends_on then 0 when f.starts_on >= today.d then 1 else 2 end, f.starts_on
+                   limit 1), '(공개 축제 없음)'), null
 ) t
 order by o, 출처, 제목;

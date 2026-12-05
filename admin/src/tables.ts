@@ -68,6 +68,10 @@ export const festivals: TableConfig = {
     { key: 'starts_on', label: '시작 날짜', type: 'date', required: true },
     { key: 'ends_on', label: '끝 날짜', type: 'date', required: true },
     { key: 'summary', label: '소개', type: 'textarea' },
+    {
+      key: 'guide', label: '축제 안내(JSON)', type: 'json',
+      hint: '앱 축제 탭의 교통 공지·입장 구역·게이트·동선·팔찌·굿즈·반입 금지 물품 등. 형식은 docs/FESTIVAL_GUIDE.md를 보세요. 비워 두면 그 칸들이 「아직 공지되지 않았습니다」로 보입니다. (서버에 0010 마이그레이션이 필요합니다)',
+    },
     { key: 'is_published', label: '앱에 공개', type: 'publish' },
   ],
   columns: ['name', 'starts_on', 'ends_on'],

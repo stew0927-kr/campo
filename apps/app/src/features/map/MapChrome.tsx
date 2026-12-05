@@ -11,7 +11,7 @@ import { Button, Empty, Notice } from '../../ui/kit.tsx';
 import { modeGridRows, TRAVEL_MODES } from './model.ts';
 import { OUTDOOR_GROUP, TREE_ROOT, UNKNOWN_LEVEL, buildingGroups, facilityGroups, floorText, levelGroups, type TreePath } from './placeTree.ts';
 import { RESTROOM_WANTED, genderLabel, restroomCandidates, type RestroomWanted } from './restroomGender.ts';
-import { SHEET_COLLAPSED_HEIGHT, SHEET_TAP_SLOP, dragHeight, releaseSnap, searchSheetHeights, tapSnap, toggleLabel, type SheetHeights, type SheetSnap } from './sheetModel.ts';
+import { SHEET_COLLAPSED_HEIGHT, SHEET_TAP_SLOP, attentionOpens, dragHeight, releaseSnap, searchSheetHeights, tapSnap, toggleLabel, type SheetHeights, type SheetSnap } from './sheetModel.ts';
 import { BuildingIcon } from './MapGlyphs.tsx';
 import { levelChip, levelName } from './buildings.ts';
 
@@ -181,10 +181,15 @@ export function RoutePill({ from, to, onBack }: { from: CampusPlace | null; to: 
  * Draggable bottom sheet with three states: expanded / default / collapsed (only the handle and a mini bar stay, so the
  * map fills the screen). Drag the handle row up or down, tap it, or use the chevron button to switch.
  */
-export function Sheet({ children, maxHeight, defaultHeight, footer, peek, initialSnap = 'default' }: {
+export function Sheet({ children, maxHeight, defaultHeight, footer, peek, initialSnap = 'default', openOn = null }: {
   children: ReactNode; maxHeight: number; defaultHeight?: number; footer?: ReactNode;
   /** Mini bar shown while collapsed (e.g. "12분 · 340m"). */
   peek?: ReactNode; initialSnap?: SheetSnap;
+  /**
+   * A message the user must see (e.g. the map home's GPS or map-error notice). When it changes to a new non-empty value
+   * while the sheet is collapsed, the sheet opens to its default height; a collapsed sheet does not render its body.
+   */
+  openOn?: string | null;
 }) {
   const { fontScale } = useWindowDimensions();
   const collapsedHeight = peek ? Math.max(SHEET_COLLAPSED_HEIGHT, 56 + Math.ceil(22 * fontScale)) : SHEET_COLLAPSED_HEIGHT;
@@ -207,6 +212,13 @@ export function Sheet({ children, maxHeight, defaultHeight, footer, peek, initia
   };
   // Heights change with the window or the screen: keep the current state at its new height.
   useEffect(() => { limit.setValue(heights[state.current.snap]); }, [heights, limit]);
+  // A new message opens a collapsed sheet once (sheetModel.attentionOpens); collapsing it again keeps it collapsed.
+  const lastAttention = useRef<string | null>(null);
+  useEffect(() => {
+    if (attentionOpens(state.current.snap, openOn, lastAttention.current)) go('default');
+    lastAttention.current = openOn || null;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openOn]);
 
   const pan = useMemo(() => PanResponder.create({
     onStartShouldSetPanResponder: () => true,

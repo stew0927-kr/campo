@@ -37,13 +37,13 @@ export function MeScreen({ active = true, contentMode = 'demo' }: { active?: boo
     setSettingsError(false);
     try {
       const result = await Location.getForegroundPermissionsAsync();
-      const onDemand = '지도에서 현재 위치 기능을 이용할 때 권한을 요청합니다.';
+      // 상태 줄은 지금 상태만 말한다. 언제 권한을 요청하는지는 아래 안내 문단이 한 번 말한다(같은 문장을 두 번 보이지 않는다).
       if (result.granted) {
         setPermission({ label: '허용됨', tone: 'green', detail: '지도에서 현재 위치 안내를 사용할 수 있습니다.' });
       } else if (result.status === 'undetermined') {
-        setPermission({ label: '미허용', tone: 'amber', detail: onDemand });
+        setPermission({ label: '미허용', tone: 'amber', detail: '아직 위치 권한을 요청하지 않았습니다.' });
       } else {
-        setPermission({ label: '거절됨', tone: 'red', detail: result.canAskAgain ? onDemand : '현재 위치 안내를 이용하려면 기기 설정에서 위치 권한을 허용해 주세요.' });
+        setPermission({ label: '거절됨', tone: 'red', detail: result.canAskAgain ? '위치 권한이 허용되지 않았습니다. 현재 위치 기능을 누르면 다시 요청합니다.' : '현재 위치 안내를 이용하려면 기기 설정에서 위치 권한을 허용해 주세요.' });
       }
     } catch {
       setPermission(UNAVAILABLE);

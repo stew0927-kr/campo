@@ -673,7 +673,9 @@ export function MapScreen({ active = true, photoCatalog = EMPTY_PHOTO_CATALOG, f
 
   const sheetKey = `${screen}:${demo}`;
   // 처음 들어오면 시트를 접어 둔다(지도가 먼저 보이고, 끌어올리면 내용). 장소를 고르면 그 카드가 보이게 기본 높이로 다시 연다.
-  const homeSheet = <Sheet key={`${sheetKey}:${selected ? 'place' : 'map'}`} initialSnap={selected ? 'default' : 'collapsed'}
+  // 접힌 시트는 내용을 그리지 않으므로, 안내(위치 권한·위치 확인 실패·건물·축제 지도 켬 등)나 지도 오류가 새로 생기면 연다.
+  const homeAttention = message ?? (data.status === 'error' ? 'map-error' : null);
+  const homeSheet = <Sheet key={`${sheetKey}:${selected ? 'place' : 'map'}`} initialSnap={selected ? 'default' : 'collapsed'} openOn={homeAttention}
     maxHeight={sheetMax(0.78)} defaultHeight={sheetMax(selected ? 0.42 : 0.27)}>
     {messageBlock}
     {selected ? <View style={st.placeCard}>

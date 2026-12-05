@@ -1,3 +1,10 @@
+/**
+ * 서버(Postgres time)는 시각을 `09:30:00`으로 보낸다. 화면에는 `09:30`만 보인다(초가 00이 아니면 그대로 둔다).
+ * 예시 데이터처럼 이미 `09:30`이면 그대로다. 축제 탭의 festivalClock과 같은 규칙이다.
+ */
+export function essayClock(value: string): string {
+  return value.replace(/^(\d{2}:\d{2}):00$/, '$1');
+}
 export function seoulTime(iso: string): string {
   return new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso));
 }

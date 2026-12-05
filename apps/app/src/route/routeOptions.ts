@@ -47,16 +47,16 @@ export function routeSignatureOf(view: CampusRouteView): string {
   return fnv1a(`${line}|${view.nodeIds.join('>')}`);
 }
 
-/** 경로의 경사 정도: 급경사가 하나라도 있으면 급, 주의 경사가 있으면 보통, 아니면 완만. */
-function slopeWord(view: CampusRouteView): '급' | '보통' | '완만' {
-  if (view.slopeWarnings.some((w) => w.gradeClass === 'steep')) return '급';
-  if (view.slopeWarnings.some((w) => w.gradeClass === 'caution')) return '보통';
-  return '완만';
+/** 경로의 경사 표기: 급경사가 하나라도 있으면 '급경사', 주의 경사가 있으면 '경사 보통', 아니면 '경사 완만'. */
+function slopeWord(view: CampusRouteView): '급경사' | '경사 보통' | '경사 완만' {
+  if (view.slopeWarnings.some((w) => w.gradeClass === 'steep')) return '급경사';
+  if (view.slopeWarnings.some((w) => w.gradeClass === 'caution')) return '경사 보통';
+  return '경사 완만';
 }
 
-/** 후보끼리 차이를 보여 주는 한 줄: '계단 n곳 · 경사 급/보통/완만'. */
+/** 후보끼리 차이를 보여 주는 한 줄: '계단 n곳 · 급경사 / 경사 보통 / 경사 완만'. */
 export function routeDiffLine(view: CampusRouteView): string {
-  return `계단 ${view.stairsCount}곳 · 경사 ${slopeWord(view)}`;
+  return `계단 ${view.stairsCount}곳 · ${slopeWord(view)}`;
 }
 
 /**

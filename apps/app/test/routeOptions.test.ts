@@ -81,13 +81,13 @@ describe('computeRouteOptions', () => {
 });
 
 describe('routeDiffLine', () => {
-  it('계단 수와 경사 정도(급/보통/완만)를 한 줄로 준다', async () => {
+  it('계단 수와 경사 정도(급경사/경사 보통/경사 완만)를 한 줄로 준다', async () => {
     const options = computeRouteOptions(await stairsOrDetour(), nodeRequest).options;
     expect(options[0]!.diffLine).toBe('계단 1곳 · 경사 완만');
     expect(options[1]!.diffLine).toBe('계단 0곳 · 경사 완만');
 
     const steep = computeRouteOptions(await singlePath(), nodeRequest).options[0]!;
-    expect(steep.diffLine).toBe('계단 0곳 · 경사 급');
+    expect(steep.diffLine).toBe('계단 0곳 · 급경사');
     expect(routeDiffLine({ ...steep.route, slopeWarnings: [{ ...steep.route.slopeWarnings[0]!, gradeClass: 'caution' }] })).toBe('계단 0곳 · 경사 보통');
   });
 });

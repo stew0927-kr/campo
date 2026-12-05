@@ -6,7 +6,9 @@
 export const theme = {
   color: {
     bg: '#F3F5F9', surface: '#FFFFFF', sunken: '#F6F8FB',
-    text: '#142A44', muted: '#5E6E82', faint: '#8A97A8',
+    text: '#142A44', muted: '#5E6E82',
+    /** Tertiary text (meta labels, time captions, placeholders). Still ≥ 4.5:1 on white and on `bg` (WCAG AA). */
+    faint: '#627186',
     primary: '#1F5EFF', primaryPressed: '#1749CC', soft: '#EBF1FF',
     border: '#E4E9F0', divider: '#EEF1F5',
     start: '#10A85E', end: '#F2473F',
@@ -38,17 +40,20 @@ export const theme = {
     blue: { fg: '#1F5EFF', bg: '#EBF1FF' }, green: { fg: '#0B7D46', bg: '#E5F6EE' }, red: { fg: '#C9302A', bg: '#FDECEB' },
     amber: { fg: '#8A5200', bg: '#FFF5DF' }, navy: { fg: '#142A44', bg: '#E8EDF4' }, neutral: { fg: '#5E6E82', bg: '#EEF1F5' },
   },
-  space: { xs: 4, sm: 8, md: 16, lg: 24 },
+  /** 4/8 spacing scale. Every padding/gap in the content tabs is one of these (or a sum of two). */
+  space: { xxs: 2, xs: 4, sm: 8, smd: 12, md: 16, lg: 24, xl: 32 },
   /** Radius follows hierarchy: floating pills > sheets > cards > buttons. */
   radius: 16,
-  radii: { pill: 999, sheet: 24, hero: 28, glass: 22, card: 16, button: 12, field: 12 },
+  radii: { pill: 999, sheet: 24, hero: 24, glass: 20, card: 16, button: 12, field: 12 },
+  /** Minimum touch target (Android 48dp). Visuals may be smaller only with a hitSlop that makes up the difference. */
+  touch: 48,
   type: { display: 30, title: 24, heading: 17, body: 15, small: 13, micro: 12 },
 } as const;
 
 /** Floating elevation for map overlays only (search pill, FABs, sheets). */
 /** Soft depth for glass cards in the content tabs (smaller than map overlays). */
 export const depth = {
-  shadowColor: '#0B1F3A', shadowOpacity: 0.08, shadowRadius: 18, shadowOffset: { width: 0, height: 6 }, elevation: 2,
+  shadowColor: '#0B1F3A', shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 1,
 } as const;
 export type Tone = keyof typeof theme.tone;
 

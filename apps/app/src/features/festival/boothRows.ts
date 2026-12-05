@@ -184,6 +184,14 @@ export function filterBoothRows(rows: readonly BoothRow[], { category = '전체'
       .some((value) => typeof value === 'string' && fold(value).includes(q))));
 }
 
+/**
+ * 분류 칩 이름: 「전체 (13)」·「주점 (13)」·「공연 (0)」. 센 값 = 그 칩을 누르면 목록에 보일 **운영 중인** 부스 수.
+ * 고른 날짜의 줄에서 지금 걸린 구역·검색어는 그대로 두고 분류만 바꿔 센다(구역 칩·「N곳」 배지와 같은 규칙, 휴무 칸은 빼고).
+ */
+export function categoryChipLabel(rows: readonly BoothRow[], category: '전체' | StallCategory, { zone = '전체', query = '' }: { zone?: string; query?: string } = {}): string {
+  return `${category} (${openRows(filterBoothRows(rows, { category, zone, query })).length})`;
+}
+
 /** 목록·미니 지도에서 「전체 배치도」가 아닌가(분류·구역·검색어 중 하나라도 걸려 있다). */
 export const isFiltered = ({ category = '전체', zone = '전체', query = '' }: { category?: string; zone?: string; query?: string }): boolean =>
   category !== '전체' || zone !== '전체' || query.trim() !== '';

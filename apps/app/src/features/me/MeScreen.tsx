@@ -72,7 +72,6 @@ export function MeScreen({ active = true, contentMode = 'demo' }: { active?: boo
   }, [removed, canUndo]);
   return <Page quiet title="내정보">
     <View style={[s.hero, st.summary]}>
-      <View pointerEvents="none" style={s.heroRim} />
       <Text style={st.summaryLabel}>현재 기본 이동 방식</Text>
       <Text accessibilityRole="header" style={s.heroTitle}>{currentProfile.title}</Text>
       <View style={st.summaryMeta}>
@@ -125,8 +124,8 @@ export function MeScreen({ active = true, contentMode = 'demo' }: { active?: boo
           <Badge label={permission.label} tone={permission.tone} />
           <Text style={st.secondaryText}>{permission.detail}</Text>
         </View>
-        <Body>지도에서 현재 위치를 사용하거나 위치 안내를 시작할 때 위치 권한을 요청합니다. 지도에서 읽은 GPS 좌표는 파일에 저장하지 않습니다. 위치 안내 중인 앱을 백그라운드로 보내면 실행 중인 위치 추적을 일시 중지합니다.</Body>
-        <Body>위치 권한 없이도 출발지와 도착지를 직접 선택할 수 있습니다.</Body>
+        {/* Privacy statement (kept). When the permission is asked is already the status line above. */}
+        <Body>지도에서 읽은 GPS 좌표는 파일에 저장하지 않습니다. 위치 안내 중인 앱을 백그라운드로 보내면 실행 중인 위치 추적을 일시 중지합니다.</Body>
         <ActionRow>
           <ActionCell><Button compact secondary title="권한 다시 확인" disabled={permission === CHECKING} onPress={() => void checkPermission()} /></ActionCell>
           <ActionCell><Button compact tone="ghost" title="기기 앱 설정 열기" onPress={() => void openSettings()} /></ActionCell>

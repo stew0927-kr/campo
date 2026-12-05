@@ -29,8 +29,8 @@ export function DestinationActions({ destination, star = false, canNavigate = tr
           <ActionCell><Button disabled={!canNavigate} title="여기까지 길찾기" onPress={() => dispatch({ type: 'navigate', destination })} /></ActionCell>
           <ActionCell><Button secondary title={favoriteLabel} onPress={toggleFavorite} /></ActionCell>
         </ActionRow>}
-    <View accessibilityLiveRegion="polite" style={(favorite || (star && favoriteChanged)) && st.status}>
-      {favorite && <Caption>{star && favoriteChanged ? '내정보의 즐겨찾기에 저장했습니다.' : '내정보의 즐겨찾기에서 확인하실 수 있습니다.'}</Caption>}
+    <View accessibilityLiveRegion="polite" style={star && favoriteChanged && st.status}>
+      {favorite && star && favoriteChanged && <Caption>내정보의 즐겨찾기에 저장했습니다.</Caption>}
       {star && favoriteChanged && !favorite && <Caption>즐겨찾기를 해제했습니다.</Caption>}
     </View>
   </View>;

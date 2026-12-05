@@ -15,3 +15,6 @@ data/surveys/*/photos/
 # Python (tools/elevation)
 __pycache__/
 .pytest_cache/
+
+# UI review screenshots (apps/app/test/uiHarness/capture.mjs); reproduce with the script, never commit
+artifacts/

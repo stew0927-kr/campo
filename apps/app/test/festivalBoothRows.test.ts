@@ -54,7 +54,7 @@ describe('서버 날짜별 표가 비어 있어도 한마당 주점 13칸이 보
     expect(openRows(day1)).toHaveLength(13);
     expect(day1.every((row) => row.boothKey.startsWith('booth-hanmadang-'))).toBe(true);
     expect(day1.map((row) => row.mapNumber)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
-    expect(day1[0]).toMatchObject({ boothKey: 'booth-hanmadang-b1', name: '오렌지볼', category: '주점', zone: '한마당 주점', closed: false });
+    expect(day1[0]).toMatchObject({ boothKey: 'booth-hanmadang-b1', name: '오렌지볼', category: '부스', zone: '한마당 주점', closed: false });
     expect(day1.find((row) => row.boothKey === 'booth-hanmadang-a2')).toMatchObject({ name: 'HVC 주점', mapNumber: 12 });
     expect(day1.some((row) => /^\d+\./.test(row.name) || row.name.includes('일차'))).toBe(false);
   });
@@ -125,7 +125,9 @@ describe('분류·검색·필터', () => {
     expect(boothCategory(undefined)).toBe('부스');
   });
   it('분류·구역·검색어(이름·구역 짧은 이름·번호)로 거른다', () => {
-    expect(filterBoothRows(day1, { category: '주점' })).toHaveLength(13);
+    // 한마당 13칸은 오버레이 category가 experience로 고쳐져(2026-12-05) 모두 '부스'다. 진짜 먹거리 부스가 생기면 food→'주점'이다.
+    expect(filterBoothRows(day1, { category: '부스' })).toHaveLength(13);
+    expect(filterBoothRows(day1, { category: '주점' })).toHaveLength(0);
     expect(filterBoothRows(day1, { category: '공연' })).toHaveLength(0);
     expect(filterBoothRows(day1, { zone: '한마당 주점' })).toHaveLength(13);
     expect(filterBoothRows(day1, { query: 'hvc' }).map((row) => row.name)).toEqual(['HVC 주점']);

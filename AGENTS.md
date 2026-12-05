@@ -39,3 +39,9 @@
 - 작업 끝 보고(모든 작업 공통): 루트 `npm test` 결과(전체 테스트 수, 실패 수)와 `npm run typecheck` 결과를 붙인다.
 - `git log --oneline` 최근 커밋과 `git diff --stat`을 붙인다.
 - 계획과 다르게 한 것, 기존 테스트를 바꾼 것(이유 포함)을 따로 적는다.
+
+## 커밋 작성자 (2026-12-05)
+
+- 커밋 작성자는 사람(윤준혁)이고, AI가 작성에 참여한 커밋에는 마지막 줄에 `Co-Authored-By: Claude <noreply@anthropic.com>`을 붙인다.
+- 작성자 이메일은 GitHub noreply 형식(`355222057+stew0927-kr@users.noreply.github.com`)을 쓴다. 개인 메일 주소를 커밋에 남기지 않는다.
+- 이미 push된 커밋의 작성자를 바꾸는 rewrite(force push·rebase·reauthor)는 하지 않는다.

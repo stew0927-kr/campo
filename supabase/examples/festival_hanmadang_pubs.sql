@@ -20,7 +20,11 @@
 -- 1. 축제를 고른다: 이름에 「애국한양응원제」 또는 「오름」이 있는 공개 축제 → 2026-10-01~10-02 공개 축제
 --    → 둘 다 없으면 2026-10-01~10-02 「예시 축제(한마당 주점 확인용)」를 만든다.
 -- 2. 1일차·2일차 날짜를 고른다(없으면 첫째 날·둘째 날).
--- 3. 부스·날짜마다 한 줄: 제목은 안내 이미지의 「번호. 이름」 그대로. 상세(body)는 넣지 않는다(지어내지 않는다).
+-- 3. 부스·날짜마다 한 줄: 제목은 안내 이미지의 팀 이름만 넣는다(「번호. 」는 붙이지 않는다 — 번호가 날짜마다 달라
+--    지도 라벨·부스 시트에서 혼란스럽다. 각 줄 옆 주석의 번호는 배치표의 번호다). 상세(body)는 넣지 않는다(지어내지 않는다).
+--
+-- 이 파일의 예전 판(제목이 「12. HVC 주점」처럼 번호로 시작)을 이미 실행했다면 festival_booth_titles_strip_numbers.sql로
+-- 번호만 떼거나, 이 파일을 한 번 더 실행한다(같은 줄을 덮어쓴다).
 --
 -- 되돌리기(이 파일이 넣은 줄 지우기):
 --   delete from public.festival_booth_entries where booth_key like 'booth-hanmadang-%';
@@ -76,19 +80,19 @@ begin
   insert into public.festival_booth_entries (festival_id, booth_key, day_id, closed, title, body, is_published)
   select v_festival, s.booth_key, v_day1, false, s.title, '[]'::jsonb, true
   from (values
-    ('booth-hanmadang-b1', '1. 오렌지볼'),
-    ('booth-hanmadang-c1', '2. 하나클랑'),
-    ('booth-hanmadang-c2', '3. 한배짱'),
-    ('booth-hanmadang-c3', '4. 그리아미'),
-    ('booth-hanmadang-c4', '5. RUNNERS'' HY'),
-    ('booth-hanmadang-c5', '6. TIME'),
-    ('booth-hanmadang-d1', '7. 15ers'),
-    ('booth-hanmadang-e1', '8. 애국한양풍물패연합'),
-    ('booth-hanmadang-e2', '9. SHOWDOWN'),
-    ('booth-hanmadang-e3', '10. Magic-i'),
-    ('booth-hanmadang-a1', '11. 20학번이즈백'),
-    ('booth-hanmadang-a2', '12. HVC 주점'),
-    ('booth-hanmadang-a3', '13. 시끄러운 밤')
+    ('booth-hanmadang-b1', '오렌지볼'),  -- 배치표 1번
+    ('booth-hanmadang-c1', '하나클랑'),  -- 배치표 2번
+    ('booth-hanmadang-c2', '한배짱'),  -- 배치표 3번
+    ('booth-hanmadang-c3', '그리아미'),  -- 배치표 4번
+    ('booth-hanmadang-c4', 'RUNNERS'' HY'),  -- 배치표 5번
+    ('booth-hanmadang-c5', 'TIME'),  -- 배치표 6번
+    ('booth-hanmadang-d1', '15ers'),  -- 배치표 7번
+    ('booth-hanmadang-e1', '애국한양풍물패연합'),  -- 배치표 8번
+    ('booth-hanmadang-e2', 'SHOWDOWN'),  -- 배치표 9번
+    ('booth-hanmadang-e3', 'Magic-i'),  -- 배치표 10번
+    ('booth-hanmadang-a1', '20학번이즈백'),  -- 배치표 11번
+    ('booth-hanmadang-a2', 'HVC 주점'),  -- 배치표 12번
+    ('booth-hanmadang-a3', '시끄러운 밤')  -- 배치표 13번
   ) as s(booth_key, title)
   where v_day1 is not null
   on conflict (festival_id, booth_key, coalesce(day_id, '00000000-0000-0000-0000-000000000000'::uuid))
@@ -98,17 +102,17 @@ begin
   insert into public.festival_booth_entries (festival_id, booth_key, day_id, closed, title, body, is_published)
   select v_festival, s.booth_key, v_day2, false, s.title, '[]'::jsonb, true
   from (values
-    ('booth-hanmadang-b1', '1. TIME'),
-    ('booth-hanmadang-c1', '2. Magic-i'),
-    ('booth-hanmadang-c2', '3. 애국한양풍물패연합'),
-    ('booth-hanmadang-c3', '4. 불교학생회'),
-    ('booth-hanmadang-c4', '5. 15ers'),
-    ('booth-hanmadang-c5', '6. 하나클랑'),
-    ('booth-hanmadang-e1', '7. 그리아미'),
-    ('booth-hanmadang-e2', '8. 한토막'),
-    ('booth-hanmadang-a1', '9. 20학번이즈백'),
-    ('booth-hanmadang-a2', '10. HVC 주점'),
-    ('booth-hanmadang-a3', '11. 시끄러운 밤')
+    ('booth-hanmadang-b1', 'TIME'),  -- 배치표 1번
+    ('booth-hanmadang-c1', 'Magic-i'),  -- 배치표 2번
+    ('booth-hanmadang-c2', '애국한양풍물패연합'),  -- 배치표 3번
+    ('booth-hanmadang-c3', '불교학생회'),  -- 배치표 4번
+    ('booth-hanmadang-c4', '15ers'),  -- 배치표 5번
+    ('booth-hanmadang-c5', '하나클랑'),  -- 배치표 6번
+    ('booth-hanmadang-e1', '그리아미'),  -- 배치표 7번
+    ('booth-hanmadang-e2', '한토막'),  -- 배치표 8번
+    ('booth-hanmadang-a1', '20학번이즈백'),  -- 배치표 9번
+    ('booth-hanmadang-a2', 'HVC 주점'),  -- 배치표 10번
+    ('booth-hanmadang-a3', '시끄러운 밤')  -- 배치표 11번
   ) as s(booth_key, title)
   where v_day2 is not null
   on conflict (festival_id, booth_key, coalesce(day_id, '00000000-0000-0000-0000-000000000000'::uuid))

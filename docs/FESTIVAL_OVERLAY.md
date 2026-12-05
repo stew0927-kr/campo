@@ -187,7 +187,7 @@ const result = draftOverlayFromPhoto(image, {
 ### 오버레이가 앱까지 오는 길
 
 - 앱 번들: `scripts/bundle-campus.mjs`의 `wanted(path)`가 `festival-overlay.json`도 담는다. `assets/campus-festival.generated.json`에 파일이 함께 들어가고(일반 지도 번들에는 없다), `loadBundledCampus`는 `isCampusFile`로 걸러 지도로는 읽지 않는다(그러지 않으면 "GeoJSON FeatureCollection이 아닙니다" 안내가 지도 화면에 뜬다).
-- 서버: `apps/app/src/campus/remote.ts`의 `MAP_PATH`가 `festival-overlay.json`을 받아들인다(0008의 check와 같은 규칙). 서버에 오버레이가 있으면 **서버 것**, 없으면 **앱 번들 것**을 쓴다(`readFestivalOverlay`). 오버레이만 새로 올려도 지도 새로고침으로 반영된다.
+- 서버: `apps/app/src/campus/remote.ts`의 `MAP_PATH`가 `festival-overlay.json`을 받아들인다(0008의 check와 같은 규칙). 서버에 오버레이가 있으면 **서버 것**, 없으면 **앱 번들 것**을 쓴다(`readFestivalOverlay`). 오버레이만 새로 올려도 앱을 다시 켜면 반영된다.
 - 읽기·검사: `src/features/festival/overlay.ts`가 core `parseFestivalOverlay`로 검사하고, 문제가 있으면 그리지 않고 안내 줄을 남긴다. 훅은 `src/hooks/useFestivalOverlay.ts`.
 
 ### 지도에 그리는 방법

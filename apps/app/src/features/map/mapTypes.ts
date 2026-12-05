@@ -17,6 +17,11 @@ export interface MapProps {
   center: RoutePoint;
   /** A bounded, scroll-friendly map preview that fits its registered points. */
   inline?: boolean;
+  /**
+   * With `inline`: let the user drag and pinch-zoom the preview (rotation and pitch stay off). Default false (a still
+   * preview). The camera refits only when the points to fit change, so it does not snap back after the user moved it.
+   */
+  interactive?: boolean;
   label: string;
   route: CampusRouteView | null;
   from: CampusPlace | null;
@@ -95,4 +100,9 @@ export interface FestivalMapOverlay {
   selectedGateId: string | null;
   /** 사람이 아직 확인하지 않은 초안인가(화면에 안내를 띄운다). */
   draft: boolean;
+  /**
+   * 축제 탭 미니 지도에서 고른 부스 블록 id(구역·분류·검색으로 거른 목록, 또는 상세의 한 부스). 값이 있으면 그 블록만 선명하고
+   * 나머지는 저채도로 그리며, 미니 지도는 그 블록들에 맞춰 중심을 옮긴다. 없거나 비면 전체 배치도.
+   */
+  focusBoothIds?: readonly string[] | null;
 }

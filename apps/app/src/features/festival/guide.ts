@@ -108,9 +108,22 @@ export function groupRows(rows: readonly FestivalPerformance[]): { group: string
 }
 
 /** Areas present on one day, in first-seen order (sortOrder). Only real labels; no '기타' bucket is invented. */
-export function stallAreas(data: ContentData, dayId: string | undefined): string[] {
-  const rows = data.stalls.filter((row) => row.dayId === dayId).sort((a, b) => a.sortOrder - b.sortOrder);
+/** 그날 부스의 구역 이름(처음 나온 순서). `keep`을 주면 그 부스만 센다(축제 탭: 지도 위치가 있는 부스만). */
+export function stallAreas(data: ContentData, dayId: string | undefined, keep?: (row: FestivalStall) => boolean): string[] {
+  const rows = data.stalls.filter((row) => row.dayId === dayId && (!keep || keep(row))).sort((a, b) => a.sortOrder - b.sortOrder);
   return [...new Set(rows.map((row) => text(row.areaLabel)).filter((value): value is string => value !== null))];
+}
+/** 구역 칩 이름: 「한마당 (13)」. '전체'면 모든 부스 수. */
+export function areaChipLabel(rows: readonly FestivalStall[], area: string): string {
+  return `${area} (${rows.filter((row) => inArea(row, area)).length})`;
+}
+/**
+ * 축제 지도에 실제 위치가 있는 부스인가: nodeId가 축제 지도 그래프에 있다. 그래프를 아직 받지 못했으면(앱 번들은 바로
+ * 읽히므로 거의 없다) nodeId가 있는지만 본다 — 목록이 비었다가 채워지며 깜빡이지 않게.
+ */
+export function stallHasPosition(stall: FestivalStall, nodes: { has: (id: string) => boolean } | null | undefined): boolean {
+  if (!stall.nodeId) return false;
+  return nodes ? nodes.has(stall.nodeId) : true;
 }
 export function festivalClock(value: string): string {
   return value.replace(/^(\d{2}:\d{2}):00$/, '$1');

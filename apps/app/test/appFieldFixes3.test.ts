@@ -17,7 +17,6 @@ const SCREEN = source('../src/features/map/MapScreen.tsx');
 const CHROME = source('../src/features/map/MapChrome.tsx');
 const EXTRAS = source('../src/features/map/NavExtras.tsx');
 const DATA_HOOK = source('../src/hooks/useCampusData.ts');
-const AUTO = source('../src/features/map/useCampusAutoRefresh.ts');
 const REAL_DIR = fileURLToPath(new URL('../../../data/campuses/hanyang-seoul', import.meta.url));
 
 describe('[3] 지도 오른쪽 위 "개발 · 실제 데이터" 배지 제거', () => {
@@ -123,18 +122,18 @@ describe('[9] 서버 지도 새로고침(앱 재시작 없이)', () => {
     await slow;
     expect(currentCampusBundle()?.bundle?.files[0]!.text).toBe('{"tag":"new"}');
   });
-  it('포그라운드 복귀: 10분 지난 것만 다시 받는다', () => {
+  it('포그라운드 복귀 자동 재요청은 지도 화면에서 쓰지 않는다(앱을 켤 때 한 번만 받는다). 오래됨 판정 함수는 그대로', () => {
     expect(CAMPUS_REFRESH_MS).toBe(600_000);
     expect(isCampusStale(0, 1000)).toBe(true);
     expect(isCampusStale(1_000_000, 1_000_000 + 9 * 60_000)).toBe(false);
     expect(isCampusStale(1_000_000, 1_000_000 + CAMPUS_REFRESH_MS)).toBe(true);
-    expect(AUTO).toContain("if (state === 'active' && isCampusStale(campusFetchedAt(), Date.now())) void refreshCampusBundle();");
-    expect(SCREEN).toContain("useCampusAutoRefresh(demo === 'none');");
+    expect(SCREEN).not.toContain('useCampusAutoRefresh');
   });
-  it('useCampusData().reload()가 서버 지도를 실제로 다시 요청하고, 지도 화면에 "지도 새로고침"이 있다', () => {
+  it('useCampusData().reload()는 서버 지도를 다시 요청한다. 지도 시트에는 「지도 새로고침」 버튼이 없고, 오프라인일 때 짧은 안내만 있다', () => {
     expect(DATA_HOOK).toContain('if (fromServer) void refreshCampusBundle();');
-    expect(SCREEN).toContain("export const MAP_REFRESH_TITLE = '지도 새로고침';");
-    expect(SCREEN).toContain('<TextButton title={MAP_REFRESH_TITLE} disabled={mapRefreshing} onPress={data.reload} />');
+    for (const gone of ['MAP_REFRESH_TITLE', 'MAP_REFRESH_HINT', "'지도 새로고침'", "'최신 지도 확인'", 'onPress={data.reload} />\n    </View>}']) expect(SCREEN).not.toContain(gone);
+    expect(SCREEN).toContain("{demo === 'none' && offline && <View style={st.offline} accessibilityLiveRegion=\"polite\">");
+    expect(SCREEN).toContain('<Text style={st.offlineTitle}>오프라인 지도 사용 중</Text>');
   });
   it('서버 지도는 통째로 쓴다: 층 목록·3D 층은 서버 L*.geojson 기준, 앱 번들과 섞이지 않는다', async () => {
     const bundled = await bundleOf(REAL_DIR, 'hanyang-seoul');

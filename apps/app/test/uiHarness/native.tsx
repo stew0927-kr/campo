@@ -66,7 +66,7 @@ export function Image(p: Props) { return <img src={p.source?.uri} alt={p.accessi
 /** Reduce motion is off in the harness (animations jump to their end value anyway). */
 export const AccessibilityInfo = { isReduceMotionEnabled: async () => false, addEventListener: () => ({ remove() {} }) };
 const identity = (t: number) => t;
-export const Easing = { linear: identity, ease: identity, quad: identity, cubic: identity, in: (f: (t: number) => number) => f, out: (f: (t: number) => number) => f, inOut: (f: (t: number) => number) => f, bezier: () => identity };
+export const Easing = { linear: identity, exp: identity, ease: identity, quad: identity, cubic: identity, in: (f: (t: number) => number) => f, out: (f: (t: number) => number) => f, inOut: (f: (t: number) => number) => f, bezier: () => identity };
 export const KeyboardAvoidingView = View;
 export function ActivityIndicator() { return <div role="progressbar">처리 중</div>; }
 export const StyleSheet = { create: <T,>(style: T) => style, absoluteFill: { position: 'absolute', inset: 0 } };
@@ -99,16 +99,26 @@ class AnimatedValue {
   constructor(public v: number) {}
   setValue(v: number) { this.v = v; }
   /** Only the degree mapping the compass uses ([-360, 360] → ['-360deg', '360deg']); read once like the value. */
-  interpolate(_config: { inputRange: number[]; outputRange: string[] }) { return new AnimatedDegrees(this); }
+  /** The degree mapping the compass uses ([-360, 360] → ['-360deg', '360deg']), or a numeric range (BootSplash); read once like the value. */
+  interpolate(config: { inputRange: number[]; outputRange: (string | number)[] }) {
+    return typeof config.outputRange[0] === 'number' ? new AnimatedRange(this, config.inputRange, config.outputRange as number[]) : new AnimatedDegrees(this);
+  }
 }
 class AnimatedDegrees { constructor(public source: AnimatedValue) {} }
-const resolve = (v: any): any => v instanceof AnimatedValue ? v.v : v instanceof AnimatedDegrees ? `${v.source.v}deg` : Array.isArray(v) ? v.map(resolve) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, resolve(x)])) : v;
+class AnimatedRange {
+  constructor(public source: AnimatedValue, public input: number[], public output: number[]) {}
+  get v() { const [a, b] = this.input as [number, number]; const [c, d] = this.output as [number, number]; return c + ((this.source.v - a) / (b - a || 1)) * (d - c); }
+}
+const resolve = (v: any): any => v instanceof AnimatedValue || v instanceof AnimatedRange ? v.v : v instanceof AnimatedDegrees ? `${v.source.v}deg` : Array.isArray(v) ? v.map(resolve) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, resolve(x)])) : v;
 const plain = (style: any): any => resolve(style);
 const finishAnimation = (value: AnimatedValue, config: { toValue: number }) => ({ start: (done?: (r: { finished: boolean }) => void) => { value.setValue(config.toValue); done?.({ finished: true }); } });
 export const Animated = {
   View: (p: Props) => View({ ...p, style: plain(p.style) }),
   Value: AnimatedValue,
+  Text: (p: Props) => Text({ ...p, style: plain(p.style) }),
   spring: finishAnimation,
   timing: finishAnimation,
+  /** Loops are not run in the DOM stand-in (BootSplash's progress bar stays still). */
+  loop: () => ({ start() {}, stop() {} }),
 };
 export const PanResponder = { create: () => ({ panHandlers: {} }) };

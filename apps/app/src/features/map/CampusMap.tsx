@@ -10,7 +10,7 @@ import { compassState, coordinateBounds, outsideMask, routeBounds, routeConnecto
 import { floorLines } from './indoor.ts';
 import { outdoorLines, outdoorPlazas } from './outdoor.ts';
 import { festivalLayerPaints, festivalPressTarget, FESTIVAL_FILTERS, NO_FESTIVAL_FEATURES } from './festivalLayers.ts';
-import { festivalOverlayFrame } from '../festival/overlay.ts';
+import { festivalInlinePoints, festivalOverlayFrame } from '../festival/overlay.ts';
 import { Image } from 'expo-image';
 import type { MapProps, RoadviewPreview } from './mapTypes.ts';
 import { buildMarkers, DECLUTTER_THROTTLE_MS, DeclutterScheduler, floorFacilityNodes, labelLift, MARKER_KIND_LABEL, type MapMarker, type MapView, type PlacedMarker } from './mapLabels.ts';
@@ -68,7 +68,7 @@ interface ViewSink { moving: (view: MapView) => void; settled: (view: MapView) =
 const CampusMapView = memo(function CampusMapView({ center, label, route, from, to, places, favoriteIds, graph, buildingId, level, position, flow, onPoint, onPlace, focus = null, selected = null, fitPadding,
   photoSpots, onPhotoSpot, stepGroups, onStepGroup, preview = null, onOpenPreview,
   highlightBuildings = false, mappedBuildingIds = NO_IDS, onBuildingPress, hasBuildingPress, pickedBuildingId = null, markedBuildingId = null, highlight = null, stepFocus = null, onCenter,
-  threeD = false, onLongPress, pressPin = null, festival = null, onFestivalGate, onFestivalBooth, hideSelectedPin = false, inline = false }: ViewProps) {
+  threeD = false, onLongPress, pressPin = null, festival = null, onFestivalGate, onFestivalBooth, hideSelectedPin = false, inline = false, interactive = false }: ViewProps) {
   const camera = useRef<CameraRef>(null);
   const [loaded, setLoaded] = useState(false);
   // Current viewport (center, zoom, bearing, size). Kept in a ref: a region event must not re-render the map. The marker
@@ -90,7 +90,8 @@ const CampusMapView = memo(function CampusMapView({ center, label, route, from, 
     ? { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: stepFocus.coordinates } } : null), [stepFocus]);
   const indoor = useMemo(() => floorLines(graph, buildingId, level, route), [graph, buildingId, level, route]);
   // 축제 오버레이: 고른 게이트 기준으로 선명/저채도 Feature를 만들고, 미터 폭은 지금 배율의 픽셀로 환산한다.
-  const festivalFrame = useMemo(() => festivalOverlayFrame(festival?.overlay ?? null, festival?.selectedGateId ?? null), [festival?.overlay, festival?.selectedGateId]);
+  const festivalFrame = useMemo(() => festivalOverlayFrame(festival?.overlay ?? null, festival?.selectedGateId ?? null, festival?.focusBoothIds),
+    [festival?.overlay, festival?.selectedGateId, festival?.focusBoothIds]);
   const festivalPaints = useMemo(() => festivalLayerPaints(center.lat), [center.lat]);
   const wayAreas = useMemo(() => outdoorPlazas(graph), [graph]);
   const wayLines = useMemo(() => outdoorLines(graph), [graph]);
@@ -195,16 +196,21 @@ const CampusMapView = memo(function CampusMapView({ center, label, route, from, 
   useEffect(() => {
     if (loaded) camera.current?.jumpTo({ center: [center.lng, center.lat], zoom: 16 });
   }, [center.lng, center.lat, loaded]);
+  // Inline preview: fit the listed points; the festival gates and booth blocks only join when the full layout is drawn
+  // (a filtered list fits its own booths, not GATE A/B/C). Keyed by the bounds themselves, so a re-render with the same
+  // points (or the user dragging an interactive preview) never pulls the camera back.
+  const inlineBounds = useMemo(() => {
+    if (!inline) return null;
+    // 축제 탭에서 구역·부스를 고르면(focusBoothIds) 그 블록들에만 맞춘다(상세 = 그 블록으로 확대, 거른 목록 = 거른 블록들).
+    // focus가 없으면 지금처럼 전체 배치(게이트 + 모든 블록). 장소 핀(places)은 그대로 더한다.
+    return routeBounds([...places, ...festivalInlinePoints(festival?.overlay, festival?.focusBoothIds)]);
+  }, [inline, places, festival?.overlay, festival?.focusBoothIds]);
+  const inlineKey = inlineBounds ? inlineBounds.join(',') : '';
   useEffect(() => {
-    if (!inline || !loaded || inlineSize.width <= 0 || inlineSize.height <= 0) return;
-    const blocks = festival?.overlay.booths ?? [];
-    const gatePoints = !places.length || blocks.length
-      ? (festival?.overlay.gates ?? []).flatMap((gate) => gate.position ? [{ lng: gate.position[0], lat: gate.position[1] }] : [])
-      : [];
-    const blockPoints = blocks.flatMap((booth) => booth.polygon.map(([lng, lat]) => ({ lng, lat })));
-    const bounds = routeBounds([...places, ...gatePoints, ...blockPoints]);
-    if (bounds) camera.current?.fitBounds(bounds, { padding: { top: 24, right: 24, bottom: 24, left: 24 }, duration: 0 });
-  }, [inline, inlineSize, loaded, places, festival]);
+    if (!inline || !loaded || inlineSize.width <= 0 || inlineSize.height <= 0 || !inlineBounds) return;
+    camera.current?.fitBounds(inlineBounds, { padding: { top: 24, right: 24, bottom: 24, left: 24 }, duration: 0 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inline, inlineSize.width, inlineSize.height, loaded, inlineKey]);
   useEffect(() => {
     if (!loaded) return;
     const floorPoints = places.map((p) => ({ lng: p.lng, lat: p.lat }));
@@ -266,8 +272,8 @@ const CampusMapView = memo(function CampusMapView({ center, label, route, from, 
   return <View accessibilityLabel={label} style={styles.frame} onLayout={onLayout}>
     {/* The native compass, attribution button and logo are off: the app draws its own compass (bottom left) and OSM_ATTRIBUTION below. */}
     <Map style={styles.map} {...(inline ? {
-      androidView: 'texture', dragPan: false, touchZoom: false, touchRotate: false, touchPitch: false,
-      doubleTapZoom: false, doubleTapHoldZoom: false,
+      androidView: 'texture', dragPan: interactive, touchZoom: interactive, touchRotate: false, touchPitch: false,
+      doubleTapZoom: interactive, doubleTapHoldZoom: false,
     } : {})} mapStyle={OSM_RASTER_STYLE} compass={false} attribution={false} logo={false}
       onRegionIsChanging={onMoving} onRegionDidChange={onSettled}
       onPress={onMapPress} onLongPress={onMapLongPress}

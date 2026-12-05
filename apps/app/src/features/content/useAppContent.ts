@@ -15,7 +15,7 @@ export function withBoothEntries(data: ContentData | null, entries: FestivalBoot
   return publishedContent({ ...data, boothEntries: entries });
 }
 export function useAppContent(connection: AppConnection = APP_CONNECTION) {
-  const [state, setState] = useState<AppContentState>({ status: 'loading', data: null, mode: 'demo', notice: null, catalog: EMPTY_PHOTO_CATALOG, photoNotice: '사진 데이터를 확인하고 있습니다.' });
+  const [state, setState] = useState<AppContentState>({ status: 'loading', data: null, mode: 'demo', notice: null, catalog: EMPTY_PHOTO_CATALOG, photoNotice: '' });
   const [generation, setGeneration] = useState(0);
   const [reloading, setReloading] = useState(false);
   const reloadPending = useRef(false);
@@ -41,9 +41,8 @@ export function useAppContent(connection: AppConnection = APP_CONNECTION) {
     });
     const photos = (connection.readPhotos?.() ?? Promise.resolve(null)).then((catalog) => {
       if (!alive) return;
-      const photoNotice = !catalog ? '사진 공개 읽기 연결 정보가 없습니다.'
-        : catalog.size ? `서버 공개 사진 ${catalog.size}장을 읽었습니다. 경로 지점에 연결된 사진을 표시합니다.`
-          : '서버에 공개된 한양대 사진이 없습니다.';
+      // 사진을 읽은 것은 화면에 알리지 않는다(지도 시트의 사진 장수 안내는 없앴다). 문제가 있을 때만 남긴다.
+      const photoNotice = !catalog ? '사진 공개 읽기 연결 정보가 없습니다.' : '';
       setState((old) => ({ ...old, catalog: catalog ?? EMPTY_PHOTO_CATALOG, photoNotice }));
     }, () => {
       if (alive) setState((old) => ({ ...old, catalog: EMPTY_PHOTO_CATALOG, photoNotice: '사진 서버에 연결하지 못했습니다. 사진 없이 지도와 문구로 안내합니다.' }));

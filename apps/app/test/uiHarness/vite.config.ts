@@ -37,6 +37,7 @@ export default defineConfig({
     { find: /^expo-sensors$/, replacement: local('./sensors.ts') },
     { find: /^expo-constants$/, replacement: local('./constants.ts') },
     { find: /^expo-status-bar$/, replacement: local('./statusBar.tsx') },
+    { find: /^expo-splash-screen$/, replacement: local('./splashScreen.ts') },
     { find: /^expo-image$/, replacement: local('./image.tsx') },
     { find: /^expo-file-system\/legacy$/, replacement: local('./fileSystem.ts') },
     { find: /^@maplibre\/maplibre-react-native$/, replacement: local('./maplibre.tsx') },

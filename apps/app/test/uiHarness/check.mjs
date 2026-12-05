@@ -311,57 +311,64 @@ try {
     assert.equal(await timeline.getAttribute('aria-valuemax'), '2');
     assert.equal(await timeline.getAttribute('aria-valuenow'), '1');
   }, undefined, null, 'essay-estimate=1');
-  await scenario('festival days, views, category and area filters, favorites and all three flow buttons', async (p) => {
+  await scenario('festival days, view tabs, zone chips, block booth detail with day chips, favorites and directions', async (p) => {
     await tab(p, '축제').click(); await text(p, '이 날짜의 공연 정보가 아직 공개되지 않았습니다').waitFor();
     await button(p, 'DAY 2 · 10/2(금)').click(); await text(p, 'fromis_9').waitFor(); await text(p, '17시 이후 성동 03-2번 버스 회차 지점 변경').waitFor();
-    await button(p, '부스').first().click(); await button(p, '한마당').click();
-    await p.getByRole('textbox', { name: '축제 부스 검색' }).fill('자취  시뮬레이터');
+    // 안내 전환 줄은 탭(세그먼트)이고, 부스 목록은 축제 오버레이 블록(한마당 주점 13칸, 2일차 11곳 + 휴무 2칸)이다.
+    await tab(p, '부스').click(); await isSelected(tab(p, '부스'));
+    await button(p, '한마당 (11)').click(); await isSelected(button(p, '한마당 (11)'));
+    assert.equal(await button(p, '부스 상세 보기').count(), 13);
+    assert.equal(await exactText(p, '휴무').count(), 2);
+    await p.getByRole('textbox', { name: '축제 부스 검색' }).fill('hvc');
     assert.equal(await button(p, '부스 상세 보기').count(), 1); await button(p, '부스 상세 보기').click();
-    await text(p, '자취:ON').waitFor(); await button(p, '즐겨찾기 추가').click();
-    for (const name of ['입장 동선', '대기 동선', '퇴장 동선']) {
-      await tab(p, '축제').click(); await button(p, name).click(); await selected(p, '지도·길찾기');
-      await searchSheet(p).waitFor(); assert.equal(await p.getByRole('textbox', { name: '장소 검색어' }).inputValue(), '한마당'); await button(p, '검색 닫기').click();
-    }
-    await tab(p, '내정보').click(); await button(p, '부스').click(); await text(p, '자취:ON').waitFor();
+    // 지도 탭 부스 시트와 같은 날짜 칩·운영일. 처음은 고른 날(2일차), 1일차를 누르면 그날 번호.
+    await exactText(p, 'HVC 주점').first().waitFor(); await text(p, '1일차·2일차 모두 운영합니다').waitFor();
+    await isSelected(button(p, '2일차 2026-10-02')); await exactText(p, '10번').waitFor();
+    await button(p, '1일차 2026-10-01').click(); await exactText(p, '12번').waitFor();
+    await p.getByLabel('부스 위치 미니 지도', { exact: true }).waitFor();
+    await button(p, '즐겨찾기 추가').click(); await text(p, '내정보의 즐겨찾기에 저장했습니다.').waitFor();
+    await button(p, '여기까지 길찾기').click(); await selected(p, '지도·길찾기'); await text(p, '검사 축제 오버레이 활성').waitFor();
+    await tab(p, '내정보').click(); await button(p, '부스').click(); await text(p, 'HVC 주점').waitFor();
   });
-  await scenario('festival map bounds, numbered pin, empty filters, date summary and favorite removal', async (p) => {
+  await scenario('festival block map above the list, empty filters, date summary and favorite removal', async (p) => {
     await tab(p, '축제').click();
     await text(p, '16:00–22:00').waitFor();
-    await button(p, '부스').click();
+    await tab(p, '부스').click();
     const mini = p.getByLabel('부스 배치도 미니 지도', { exact: true });
     const row = button(p, '부스 상세 보기');
     const map = await mini.boundingBox();
-    const list = await row.boundingBox();
+    const list = await row.first().boundingBox();
     assert.ok(map.width > 240 && map.height >= 200 && list.y > map.y + map.height);
+    // 서버 날짜별 표가 비어 있어도 오버레이 이름으로 13곳(축제 하루 = 1일차 이름).
+    await button(p, '전체 (13)').waitFor(); await button(p, '한마당 (13)').waitFor();
+    assert.equal(await row.count(), 13);
     const query = p.getByRole('textbox', { name: '축제 부스 검색' });
-    await query.fill('검사 구역');
-    await button(p, '검사 지점: 7번 검사 서버 부스').click();
+    await query.fill('오렌지');
+    await row.click();
     await p.getByLabel('부스 위치 미니 지도', { exact: true }).scrollIntoViewIfNeeded();
     await button(p, '즐겨찾기 추가').click();
     await text(p, '내정보의 즐겨찾기에 저장했습니다.').waitFor();
     await button(p, '즐겨찾기 해제').click();
     await text(p, '즐겨찾기를 해제했습니다.').waitFor();
     await button(p, '← 부스 목록으로').click();
-    assert.equal(await query.inputValue(), '검사 구역');
+    assert.equal(await query.inputValue(), '오렌지');
     await query.fill('찾을 수 없는 검색어');
     await text(p, '조건에 맞는 부스가 없습니다').waitFor();
-    await absent(button(p, '검사 지점: 7번 검사 서버 부스'));
     assert.equal(await row.count(), 0);
     assert.equal((await mini.boundingBox()).height, map.height);
     await button(p, '검색 및 필터 초기화').click();
     assert.equal(await query.inputValue(), '');
-    assert.equal(await row.count(), 1);
+    assert.equal(await row.count(), 13);
   }, { width: 320, height: 568 }, 'festival-position');
   await scenario('festival search handoff returns to its detail and clears origin on a manual map tab press', async (p) => {
     await tab(p, '축제').click();
     await button(p, 'DAY 2 · 10/2(금)').click();
-    await button(p, '부스').first().click();
+    await tab(p, '부스').click();
     const query = p.getByRole('textbox', { name: '축제 부스 검색' });
-    await query.fill('자취 시뮬레이터');
+    await query.fill('시끄러운 밤');
     await button(p, '부스 상세 보기').click();
-    await text(p, '지도 위치가 아직 등록되지 않았습니다.').waitFor();
     await button(p, '여기까지 길찾기').click();
-    await searchBox(p).waitFor();
+    await text(p, '검사 축제 오버레이 활성').waitFor();
     assert.equal(await back(p), true);
     await selected(p, '지도·길찾기');
     assert.equal(await back(p), true);
@@ -370,11 +377,11 @@ try {
     await selected(p, '축제');
     await button(p, '← 부스 목록으로').waitFor();
     await button(p, '← 부스 목록으로').click();
-    assert.equal(await query.inputValue(), '자취 시뮬레이터');
+    assert.equal(await query.inputValue(), '시끄러운 밤');
     await isSelected(button(p, 'DAY 2 · 10/2(금)'));
     await button(p, '부스 상세 보기').click();
     await button(p, '여기까지 길찾기').click();
-    await searchBox(p).waitFor();
+    await text(p, '검사 축제 오버레이 활성').waitFor();
     await tab(p, '지도·길찾기').click();
     assert.equal(await back(p), true);
     assert.equal(await back(p), true);
@@ -393,7 +400,7 @@ try {
     await text(p, '한양대학교 응급의료센터 부근에서 회차').waitFor();
     await traffic.click();
     await absent(text(p, '한양대학교 응급의료센터 부근에서 회차'));
-    await button(p, '이용안내').click();
+    await tab(p, '이용안내').click();
     await button(p, '팔찌 부스 정보 보기').click();
     await text(p, '지도에 등록된 부스 위치가 없습니다.').waitFor();
     await button(p, '← 이용 안내로').click();
@@ -411,9 +418,9 @@ try {
     await absent(text(p, '예시 정보 안내'));
     await absent(inProgress);
   }, undefined, 'recovering');
-  await scenario('shared retry waits for photos and drops a removed festival detail', async (p) => {
+  await scenario('shared retry waits for photos and keeps a festival block detail', async (p) => {
     await tab(p, '축제').click();
-    await button(p, '부스').first().click();
+    await tab(p, '부스').click();
     await button(p, '부스 상세 보기').first().click();
     await button(p, '← 부스 목록으로').waitFor();
 
@@ -446,7 +453,8 @@ try {
     await button(p, '다시 불러오기').click();
     await text(p, '검사 서버 축제').waitFor();
     await absent(text(p, '예시 정보 안내'));
-    await absent(button(p, '← 부스 목록으로'));
+    // 부스 상세는 오버레이 블록 기준이라 서버 콘텐츠로 바뀌어도 그 블록이 지도에 있으면 그대로 남는다.
+    await button(p, '← 부스 목록으로').waitFor();
     assert.equal(festivalReads, 2);
   }, undefined, 'offline');
 
@@ -465,7 +473,7 @@ try {
   }, undefined, 'live');
   await scenario('festival and ordinary directions switch campus scope', async (p) => {
     await tab(p, '축제').click();
-    await button(p, '입장·동선').click();
+    await tab(p, '입장·동선').click();
     await button(p, 'GATE A 길찾기').click();
     await text(p, '검사 축제 오버레이 활성').waitFor();
     await text(p, '목적지가 선택됐습니다').waitFor();
@@ -507,9 +515,9 @@ try {
     await radio(p, '계단 회피').click();
     await tab(p, '축제').click();
     await p.getByRole('heading', { name: '축제', exact: true }).waitFor();
-    await button(p, '부스').filter({ visible: true }).click();
+    await tab(p, '부스').click();
     const boothQuery = p.getByRole('textbox', { name: '축제 부스 검색' });
-    await boothQuery.fill('검사 서버 부스');
+    await boothQuery.fill('오렌지볼');
     await button(p, '부스 상세 보기').click();
     await button(p, '즐겨찾기 추가').click();
     await openMap('여기까지 길찾기', 'festival', '계단 없는 길');
@@ -527,7 +535,7 @@ try {
     await button(p, '길찾기 닫기').click();
     await button(p, '← 축제 화면으로').click();
     await button(p, '← 부스 목록으로').click();
-    assert.equal(await boothQuery.inputValue(), '검사 서버 부스');
+    assert.equal(await boothQuery.inputValue(), '오렌지볼');
 
     await button(p, '부스 상세 보기').click();
     await openMap('여기까지 길찾기', 'festival', '계단 없는 길');
@@ -951,18 +959,22 @@ try {
     await absent(text(p, '개발용 가상 경로입니다.'));
   });
   await scenario('intercepted public server rows appear in existing tabs and photos reach the map', async (p) => {
-    await text(p, '서버 공개 사진 1장을 읽었습니다').waitFor();
+    // 사진을 읽었다는 안내는 지도 시트에 띄우지 않는다.
+    await text(p, '가장 가까운 화장실').waitFor(); await absent(text(p, '서버 공개 사진'));
     await tab(p, '논술').click(); await text(p, '검사 서버 논술').waitFor(); await absent(text(p, '예시 정보 안내'));
     assert.equal(await text(p, '차기 시즌 프로토타입').count(), 0);
     await button(p, '고사장 상세 보기').click(); await handoffSearch(p, '검사 고사관 101호', '고사장 길찾기');
     await tab(p, '축제').click(); await text(p, '검사 서버 출연진').waitFor(); await absent(text(p, '예시 정보 안내'));
-    await button(p, '부스').click(); await text(p, '검사 서버 부스').waitFor();
-    await button(p, '부스 상세 보기').click(); await handoffSearch(p, '검사 축제관');
+    // 부스 목록은 축제 오버레이 블록(서버 날짜별 표가 비어 있으면 오버레이 이름). 부스 블록은 지도 지점이 있어 바로 지도로 간다.
+    await tab(p, '부스').click(); await text(p, '오렌지볼').waitFor(); await absent(text(p, '검사 서버 부스'));
+    await p.getByRole('textbox', { name: '축제 부스 검색' }).fill('오렌지볼');
+    await button(p, '부스 상세 보기').click(); await button(p, '여기까지 길찾기').click(); await selected(p, '지도·길찾기');
+    await text(p, '검사 축제 오버레이 활성').waitFor();
     await tab(p, '학교행사').click(); await text(p, '검사 서버 행사').waitFor(); await button(p, '행사 상세 보기').click(); await handoffSearch(p, '검사 행사관');
     await tab(p, '내정보').click(); await text(p, '콘텐츠는 서버 공개 데이터입니다').waitFor();
   }, undefined, 'live');
   await scenario('empty public server stays empty rather than silently substituting demo rows', async (p) => {
-    await text(p, '서버에 공개된 한양대 사진이 없습니다').waitFor();
+    await text(p, '가장 가까운 화장실').waitFor(); await absent(text(p, '서버에 공개된 한양대 사진이 없습니다'));
     await tab(p, '논술').click(); await text(p, '서버에 공개된 논술 일정이 없습니다').waitFor();
     await tab(p, '축제').click(); await text(p, '공개된 축제 정보가 없습니다').waitFor();
     await tab(p, '학교행사').click(); await text(p, '공개된 학교행사가 아직 없습니다.').waitFor();
@@ -981,7 +993,8 @@ try {
     await absent(button(p, '고사장 상세 보기'));
   }, undefined, 'empty');
   await scenario('failed public reads show explicit demo fallback and remain retryable', async (p) => {
-    await text(p, '사진 서버에 연결하지 못했습니다').waitFor();
+    // 사진 실패 문구도 지도 시트에는 띄우지 않는다(지도와 문구로 안내는 그대로).
+    await text(p, '가장 가까운 화장실').waitFor(); await absent(text(p, '사진 서버에 연결하지 못했습니다'));
     await tab(p, '논술').click();
     await text(p, '예시 정보 안내').waitFor(); await text(p, '가상 인문계열 오전').waitFor();
     const notice = p.getByText(/서버에 연결하지 못해 예시 정보를 표시합니다/);
@@ -1005,7 +1018,7 @@ try {
     assert.equal(requests, 1);
   }, undefined, 'retry');
   await scenario('photo outage does not replace successful public content with demo data', async (p) => {
-    await text(p, '사진 서버에 연결하지 못했습니다').waitFor(); await tab(p, '논술').click(); await text(p, '검사 서버 논술').waitFor();
+    await text(p, '가장 가까운 화장실').waitFor(); await absent(text(p, '사진 서버에 연결하지 못했습니다')); await tab(p, '논술').click(); await text(p, '검사 서버 논술').waitFor();
     await absent(text(p, '예시 정보 안내'));
   }, undefined, 'photo-error');
   await scenario('cross-tab destination clears a pending map selection', async (p) => {
@@ -1585,7 +1598,7 @@ try {
         await tab(p, name).click(); await selected(p, name);
         if (name === '지도·길찾기') await button(p, '장소 검색 열기').waitFor();
         else await p.getByRole('heading', { name: name === '논술' ? '논술 안내' : name, exact: true }).waitFor();
-        const metrics = await p.evaluate(() => ({ width: innerWidth, height: innerHeight, bodyWidth: document.body.scrollWidth, bodyHeight: document.body.scrollHeight, tabs: [...document.querySelectorAll('[role=tab]')].map((el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; }) }));
+        const metrics = await p.evaluate(() => ({ width: innerWidth, height: innerHeight, bodyWidth: document.body.scrollWidth, bodyHeight: document.body.scrollHeight, tabs: [...document.querySelectorAll('[role=tab]')].filter((el) => !el.closest('[aria-label="축제 안내 보기"]')).map((el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; }) }));
         assert.ok(metrics.bodyWidth <= size.width + 1, JSON.stringify(metrics));
         assert.ok(metrics.bodyHeight <= size.height + 1, JSON.stringify(metrics));
         assert.equal(metrics.tabs.length, 5);
@@ -1604,9 +1617,12 @@ try {
                 || box.y >= control.y + control.height || box.y + box.height <= control.y), JSON.stringify({ box, control }));
             }
           }
+          // 홈 시트는 접힌 채 시작한다. 펼치면 짧은 오프라인 안내만 있고 새로고침 버튼은 없다.
+          await button(p, '시트 펼치기').click();
           const notice = await text(p, '오프라인 지도 사용 중').boundingBox();
-          const refresh = await button(p, '지도 새로고침').boundingBox();
-          assert.ok(notice && refresh && notice.y + notice.height <= refresh.y);
+          assert.ok(notice && notice.x >= 0 && notice.x + notice.width <= size.width);
+          await absent(button(p, '지도 새로고침'));
+          await button(p, '시트 접기').first().click();
         }
         if (name === '축제') {
           await button(p, 'DAY 2 · 10/2(금)').click();
@@ -1615,7 +1631,17 @@ try {
           const hourBox = await hours.boundingBox();
           assert.ok(hourBox.width > 100 && hourBox.x + hourBox.width <= size.width);
           assert.equal(await hours.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), true);
-          await button(p, '부스').first().click();
+          // 안내 전환 줄: 한 줄, 칸 높이 36~40(큰 글자에서는 글자에 맞춰), 라벨은 잘리지 않는다(좁으면 가로 스크롤).
+          for (const view of ['타임테이블', '입장·동선', '부스', '이용안내']) {
+            const cell = tab(p, view);
+            const label = cell.getByText(view, { exact: true });
+            assert.equal(await label.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), true, view);
+            const rect = await cell.boundingBox();
+            assert.ok(rect.height >= 36 && (size.fontScale ? true : rect.height <= 40), JSON.stringify({ view, rect }));
+          }
+          const tops = await Promise.all(['타임테이블', '이용안내'].map(async (view) => (await tab(p, view).boundingBox()).y));
+          assert.ok(Math.abs(tops[0] - tops[1]) < 1, JSON.stringify(tops));
+          await tab(p, '부스').click();
           const map = p.getByLabel('부스 배치도 미니 지도', { exact: true });
           const box = await map.boundingBox();
           assert.ok(box.height >= 200 && box.x + box.width <= size.width);

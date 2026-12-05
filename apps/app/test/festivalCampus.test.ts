@@ -190,12 +190,10 @@ describe('어느 지도를 쓰는가', () => {
 });
 
 describe('앱 연결', () => {
-  it('지도 화면은 새로고침 Hook 두 개를 무조건 부른다(Hook 순서가 바뀌지 않게)', () => {
-    // `useCampusRefreshing() || useFestivalCampusRefreshing()`은 앞이 true면 뒤 Hook을 부르지 않는다.
-    expect(SCREEN).not.toContain('useCampusRefreshing() || useFestivalCampusRefreshing()');
-    expect(SCREEN).toContain('const baseRefreshing = useCampusRefreshing();');
-    expect(SCREEN).toContain('const festivalRefreshing = useFestivalCampusRefreshing();');
-    expect(SCREEN).toContain('baseRefreshing || festivalRefreshing');
+  it('지도 화면은 서버 지도를 앱을 켤 때 한 번만 받는다(새로고침 Hook·버튼 없음)', () => {
+    // 시트의 「지도 새로고침」을 없애면서 새로고침 상태 Hook도 부르지 않는다(조건부 Hook 호출이 생길 여지도 없다).
+    expect(SCREEN).not.toContain('useCampusRefreshing');
+    expect(SCREEN).not.toContain('useFestivalCampusRefreshing');
   });
 
   it('부스 지도와 지도 화면이 축제 전용 지도 훅을 쓴다', () => {

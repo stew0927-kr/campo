@@ -5,7 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Position } from '@campo/core';
 import { boothAreaM2, boothRect, boothRingClosed, localFrame, overlayProblems, parseFestivalOverlay } from '@campo/core';
-import { boothEntriesFromRows, boothInfoForDay, boothSheetModel } from '../src/features/festival/boothInfo.ts';
+import { boothEntriesFromRows, boothHeader, boothInfoForDay, boothSheetModel } from '../src/features/festival/boothInfo.ts';
 import { contentFromRows } from '../src/features/content/rows.ts';
 import { withBoothEntries } from '../src/features/content/useAppContent.ts';
 
@@ -36,35 +36,35 @@ const PLAZAS = (JSON.parse(read('../../../data/campuses/hanyang-seoul-festival/o
   .filter((feature) => feature.properties.kind === 'plaza')
   .map((feature) => feature.geometry.coordinates[0]!);
 
-/** 배치표 1일차(10/1) 표 그대로. */
+/** 배치표 1일차(10/1) 표 그대로(배치표 번호 = 줄 순서, 1번부터). 제목에는 번호를 붙이지 않는다. */
 const DAY1: [string, string][] = [
-  ['booth-hanmadang-b1', '1. 오렌지볼'],
-  ['booth-hanmadang-c1', '2. 하나클랑'],
-  ['booth-hanmadang-c2', '3. 한배짱'],
-  ['booth-hanmadang-c3', '4. 그리아미'],
-  ['booth-hanmadang-c4', "5. RUNNERS' HY"],
-  ['booth-hanmadang-c5', '6. TIME'],
-  ['booth-hanmadang-d1', '7. 15ers'],
-  ['booth-hanmadang-e1', '8. 애국한양풍물패연합'],
-  ['booth-hanmadang-e2', '9. SHOWDOWN'],
-  ['booth-hanmadang-e3', '10. Magic-i'],
-  ['booth-hanmadang-a1', '11. 20학번이즈백'],
-  ['booth-hanmadang-a2', '12. HVC 주점'],
-  ['booth-hanmadang-a3', '13. 시끄러운 밤'],
+  ['booth-hanmadang-b1', '오렌지볼'],
+  ['booth-hanmadang-c1', '하나클랑'],
+  ['booth-hanmadang-c2', '한배짱'],
+  ['booth-hanmadang-c3', '그리아미'],
+  ['booth-hanmadang-c4', "RUNNERS' HY"],
+  ['booth-hanmadang-c5', 'TIME'],
+  ['booth-hanmadang-d1', '15ers'],
+  ['booth-hanmadang-e1', '애국한양풍물패연합'],
+  ['booth-hanmadang-e2', 'SHOWDOWN'],
+  ['booth-hanmadang-e3', 'Magic-i'],
+  ['booth-hanmadang-a1', '20학번이즈백'],
+  ['booth-hanmadang-a2', 'HVC 주점'],
+  ['booth-hanmadang-a3', '시끄러운 밤'],
 ];
-/** 배치표 2일차(10/2) 표 그대로. */
+/** 배치표 2일차(10/2) 표 그대로(배치표 번호 = 줄 순서, 1번부터). */
 const DAY2: [string, string][] = [
-  ['booth-hanmadang-b1', '1. TIME'],
-  ['booth-hanmadang-c1', '2. Magic-i'],
-  ['booth-hanmadang-c2', '3. 애국한양풍물패연합'],
-  ['booth-hanmadang-c3', '4. 불교학생회'],
-  ['booth-hanmadang-c4', '5. 15ers'],
-  ['booth-hanmadang-c5', '6. 하나클랑'],
-  ['booth-hanmadang-e1', '7. 그리아미'],
-  ['booth-hanmadang-e2', '8. 한토막'],
-  ['booth-hanmadang-a1', '9. 20학번이즈백'],
-  ['booth-hanmadang-a2', '10. HVC 주점'],
-  ['booth-hanmadang-a3', '11. 시끄러운 밤'],
+  ['booth-hanmadang-b1', 'TIME'],
+  ['booth-hanmadang-c1', 'Magic-i'],
+  ['booth-hanmadang-c2', '애국한양풍물패연합'],
+  ['booth-hanmadang-c3', '불교학생회'],
+  ['booth-hanmadang-c4', '15ers'],
+  ['booth-hanmadang-c5', '하나클랑'],
+  ['booth-hanmadang-e1', '그리아미'],
+  ['booth-hanmadang-e2', '한토막'],
+  ['booth-hanmadang-a1', '20학번이즈백'],
+  ['booth-hanmadang-a2', 'HVC 주점'],
+  ['booth-hanmadang-a3', '시끄러운 밤'],
 ];
 
 /* ---------- 국소 미터 평면(등각)에서 겹침 검사 ---------- */
@@ -144,12 +144,16 @@ describe('한마당 주점 부스 블록(축제 오버레이)', () => {
     }
   });
 
-  it('이름표에 1일차·2일차 번호와 주점 이름이 함께 있다', () => {
-    // 편집기 「부스」 목록·앱 부스 시트가 이 이름을 그대로 쓴다(다 다르게 보여 어느 칸인지 알 수 있다).
+  it('이름표에 1일차·2일차 번호와 주점 이름이 함께 있고, 앱 부스 시트는 번호를 떼고 보인다', () => {
+    // 편집기 「부스」 목록은 이 이름을 그대로 쓴다(다 다르게 보여 어느 칸인지 알 수 있다). 번호 = 배치표 줄 순서.
+    const number = (rows: [string, string][], id: string) => rows.findIndex(([key]) => key === id) + 1;
     const day2 = new Map(DAY2);
     for (const [id, title] of DAY1) {
       const booth = PUBS.find((b) => b.id === id);
-      expect(booth?.name, id).toBe(`1일차 ${title} · 2일차 ${day2.get(id) ?? '휴무'}`);
+      const second = day2.has(id) ? `${number(DAY2, id)}. ${day2.get(id)}` : '휴무';
+      expect(booth?.name, id).toBe(`1일차 ${number(DAY1, id)}. ${title} · 2일차 ${second}`);
+      // 앱 부스 시트 머리(boothHeader)는 날짜마다 다른 번호를 떼고 보인다.
+      expect(boothHeader(overlay, id)?.name, id).toBe(`1일차 ${title} · 2일차 ${day2.get(id) ?? '휴무'}`);
     }
     expect(new Set(PUBS.map((b) => b.name)).size).toBe(PUBS.length);
   });
@@ -267,24 +271,29 @@ describe('날짜별 이름(supabase/examples/festival_hanmadang_pubs.sql)', () =
     expect(SQL).toContain('v_day2, true, null');
   });
 
-  it('1일차·2일차 번호는 1번부터 빈 번호 없이 이어진다', () => {
-    for (const titles of [DAY1.map(([, t]) => t), DAY2.map(([, t]) => t)]) {
-      expect(titles.map((t) => Number(t.split('.')[0]))).toEqual(titles.map((_, i) => i + 1));
-    }
+  it('제목에 「번호. 」를 붙이지 않고, 줄 옆 주석의 배치표 번호는 1번부터 빈 번호 없이 이어진다', () => {
+    for (const [, title] of rows) expect(title, title).not.toMatch(/^\s*\d+\.\s*/);
+    const numbers = [...SQL.matchAll(/^\s*\('booth-hanmadang-[a-z0-9]+', '.*-- 배치표 (\d+)번$/gm)].map((m) => Number(m[1]));
+    expect(numbers).toEqual([...DAY1.map((_, i) => i + 1), ...DAY2.map((_, i) => i + 1)]);
+  });
+
+  it('이미 실행된 DB 정리용 SQL은 제목 앞 번호만 regexp_replace로 뗀다', () => {
+    const CLEANUP = read('../../../supabase/examples/festival_booth_titles_strip_numbers.sql');
+    expect(CLEANUP).toContain("update public.festival_booth_entries");
+    expect(CLEANUP).toContain("regexp_replace(title, '^\\s*\\d+\\.\\s*', '')");
   });
 
   it('같은 자리를 두 날이 함께 쓰면 다른 팀이 들어오고, 상세 글은 지어내지 않는다', () => {
-    const team = (title: string) => title.replace(/^\d+\.\s*/, '');
-    expect(new Set(DAY1.map(([, title]) => team(title))).size).toBe(13);
-    expect(new Set(DAY2.map(([, title]) => team(title))).size).toBe(11);
+    expect(new Set(DAY1.map(([, title]) => title)).size).toBe(13);
+    expect(new Set(DAY2.map(([, title]) => title)).size).toBe(11);
     const first = new Map(DAY1);
     // 배치표에서 이 세 팀만 이틀 모두 같은 자리(비스듬한 줄)에 선다. 나머지는 날마다 다른 팀이 들어온다.
     const stays = ['booth-hanmadang-a1', 'booth-hanmadang-a2', 'booth-hanmadang-a3'];
     for (const [id, title] of DAY2) {
       const other = first.get(id);
       if (!other) continue;
-      if (stays.includes(id)) expect(team(other), id).toBe(team(title));
-      else expect(team(other), id).not.toBe(team(title));
+      if (stays.includes(id)) expect(other, id).toBe(title);
+      else expect(other, id).not.toBe(title);
     }
     // 상세 글(본문 블록)은 넣지 않는다 — 안내 이미지에 없는 내용을 지어내지 않는다.
     expect(SQL).not.toMatch(/'type', 'text'/);
@@ -311,10 +320,10 @@ describe('SQL 예시를 실행한 뒤 앱 부스 시트(1일차·2일차 칩)', 
   });
 
   it('블록을 눌러 1일차·2일차 칩을 바꾸면 제목이 배치표대로 바뀐다', () => {
-    expect(info('booth-hanmadang-a1', 0).title).toBe('11. 20학번이즈백');
-    expect(info('booth-hanmadang-a1', 1).title).toBe('9. 20학번이즈백');
-    expect(info('booth-hanmadang-b1', 0).title).toBe('1. 오렌지볼');
-    expect(info('booth-hanmadang-b1', 1).title).toBe('1. TIME');
+    expect(info('booth-hanmadang-a1', 0).title).toBe('20학번이즈백');
+    expect(info('booth-hanmadang-a1', 1).title).toBe('20학번이즈백');
+    expect(info('booth-hanmadang-b1', 0).title).toBe('오렌지볼');
+    expect(info('booth-hanmadang-b1', 1).title).toBe('TIME');
     expect(info('booth-hanmadang-a1', 0).openDaysText).toBe('1일차·2일차 모두 운영합니다');
     expect(info('booth-hanmadang-a1', 0).hasDetail).toBe(false);
   });

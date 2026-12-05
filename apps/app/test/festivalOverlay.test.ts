@@ -318,7 +318,7 @@ describe('지도 레이어(색·점선·폭)', () => {
     for (const layer of ['app-festival-booth', 'app-festival-queue-line', 'app-festival-queue-gap', 'app-festival-queue-dot', 'app-festival-gate']) {
       expect(CAMPUS_MAP).toContain(`id="${layer}"`);
     }
-    expect(CAMPUS_MAP).toContain('festivalOverlayFrame(festival?.overlay ?? null, festival?.selectedGateId ?? null)');
+    expect(CAMPUS_MAP).toContain('festivalOverlayFrame(festival?.overlay ?? null, festival?.selectedGateId ?? null, festival?.focusBoothIds)');
     expect(CAMPUS_MAP).toContain('onFestivalGate?.(gateId)');
     expect(CAMPUS_MAP).toContain('id={`festival-gate:${gate.id}`}');
     expect(CAMPUS_MAP).toContain('gate.dim ? gate.colorDim : gate.color');

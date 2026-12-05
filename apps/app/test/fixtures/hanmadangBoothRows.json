@@ -59,7 +59,7 @@
       "booth_key": "booth-hanmadang-a1",
       "day_id": "00000000-0000-4000-8000-000000000921",
       "closed": false,
-      "title": "11. 20학번이즈백",
+      "title": "20학번이즈백",
       "body": [],
       "is_published": true
     },
@@ -69,7 +69,7 @@
       "booth_key": "booth-hanmadang-a1",
       "day_id": "00000000-0000-4000-8000-000000000922",
       "closed": false,
-      "title": "9. 20학번이즈백",
+      "title": "20학번이즈백",
       "body": [],
       "is_published": true
     },
@@ -79,7 +79,7 @@
       "booth_key": "booth-hanmadang-a2",
       "day_id": "00000000-0000-4000-8000-000000000921",
       "closed": false,
-      "title": "12. HVC 주점",
+      "title": "HVC 주점",
       "body": [],
       "is_published": true
     },
@@ -89,7 +89,7 @@
       "booth_key": "booth-hanmadang-a2",
       "day_id": "00000000-0000-4000-8000-000000000922",
       "closed": false,
-      "title": "10. HVC 주점",
+      "title": "HVC 주점",
       "body": [],
       "is_published": true
     },
@@ -99,7 +99,7 @@
       "booth_key": "booth-hanmadang-a3",
       "day_id": "00000000-0000-4000-8000-000000000921",
       "closed": false,
-      "title": "13. 시끄러운 밤",
+      "title": "시끄러운 밤",
       "body": [],
       "is_published": true
     },
@@ -109,7 +109,7 @@
       "booth_key": "booth-hanmadang-a3",
       "day_id": "00000000-0000-4000-8000-000000000922",
       "closed": false,
-      "title": "11. 시끄러운 밤",
+      "title": "시끄러운 밤",
       "body": [],
       "is_published": true
     },
@@ -119,7 +119,7 @@
       "booth_key": "booth-hanmadang-b1",
       "day_id": "00000000-0000-4000-8000-000000000921",
       "closed": false,
-      "title": "1. 오렌지볼",
+      "title": "오렌지볼",
       "body": [],
       "is_published": true
     },
@@ -129,7 +129,7 @@
       "booth_key": "booth-hanmadang-b1",
       "day_id": "00000000-0000-4000-8000-000000000922",
       "closed": false,
-      "title": "1. TIME",
+      "title": "TIME",
       "body": [],
       "is_published": true
     },
@@ -139,7 +139,7 @@
       "booth_key": "booth-hanmadang-c1",
       "day_id": "00000000-0000-4000-8000-000000000921",
       "closed": false,
-      "title": "2. 하나클랑",
+      "title": "하나클랑",
       "body": [],
       "is_published": true
     },
@@ -149,7 +149,7 @@
       "booth_key": "booth-hanmadang-c1",
       "day_id": "00000000-0000-4000-8000-000000000922",
       "closed": false,
-      "title": "2. Magic-i",
+      "title": "Magic-i",
       "body": [],
       "is_published": true
     },
@@ -159,7 +159,7 @@
       "booth_key": "booth-hanmadang-c2",
       "day_id": "00000000-0000-4000-8000-000000000921",
       "closed": false,
-      "title": "3. 한배짱",
+      "title": "한배짱",
       "body": [],
       "is_published": true
     },
@@ -169,7 +169,7 @@
       "booth_key": "booth-hanmadang-c2",
       "day_id": "00000000-0000-4000-8000-000000000922",
       "closed": false,
-      "title": "3. 애국한양풍물패연합",
+      "title": "애국한양풍물패연합",
       "body": [],
       "is_published": true
     },
@@ -179,7 +179,7 @@
       "booth_key": "booth-hanmadang-c3",
       "day_id": "00000000-0000-4000-8000-000000000921",
       "closed": false,
-      "title": "4. 그리아미",
+      "title": "그리아미",
       "body": [],
       "is_published": true
     },
@@ -189,7 +189,7 @@
       "booth_key": "booth-hanmadang-c3",
       "day_id": "00000000-0000-4000-8000-000000000922",
       "closed": false,
-      "title": "4. 불교학생회",
+      "title": "불교학생회",
       "body": [],
       "is_published": true
     },
@@ -199,7 +199,7 @@
       "booth_key": "booth-hanmadang-c4",
       "day_id": "00000000-0000-4000-8000-000000000921",
       "closed": false,
-      "title": "5. RUNNERS' HY",
+      "title": "RUNNERS' HY",
       "body": [],
       "is_published": true
     },
@@ -209,7 +209,7 @@
       "booth_key": "booth-hanmadang-c4",
       "day_id": "00000000-0000-4000-8000-000000000922",
       "closed": false,
-      "title": "5. 15ers",
+      "title": "15ers",
       "body": [],
       "is_published": true
     },
@@ -219,7 +219,7 @@
       "booth_key": "booth-hanmadang-c5",
       "day_id": "00000000-0000-4000-8000-000000000921",
       "closed": false,
-      "title": "6. TIME",
+      "title": "TIME",
       "body": [],
       "is_published": true
     },
@@ -229,7 +229,7 @@
       "booth_key": "booth-hanmadang-c5",
       "day_id": "00000000-0000-4000-8000-000000000922",
       "closed": false,
-      "title": "6. 하나클랑",
+      "title": "하나클랑",
       "body": [],
       "is_published": true
     },
@@ -239,7 +239,7 @@
       "booth_key": "booth-hanmadang-d1",
       "day_id": "00000000-0000-4000-8000-000000000921",
       "closed": false,
-      "title": "7. 15ers",
+      "title": "15ers",
       "body": [],
       "is_published": true
     },
@@ -259,7 +259,7 @@
       "booth_key": "booth-hanmadang-e1",
       "day_id": "00000000-0000-4000-8000-000000000921",
       "closed": false,
-      "title": "8. 애국한양풍물패연합",
+      "title": "애국한양풍물패연합",
       "body": [],
       "is_published": true
     },
@@ -269,7 +269,7 @@
       "booth_key": "booth-hanmadang-e1",
       "day_id": "00000000-0000-4000-8000-000000000922",
       "closed": false,
-      "title": "7. 그리아미",
+      "title": "그리아미",
       "body": [],
       "is_published": true
     },
@@ -279,7 +279,7 @@
       "booth_key": "booth-hanmadang-e2",
       "day_id": "00000000-0000-4000-8000-000000000921",
       "closed": false,
-      "title": "9. SHOWDOWN",
+      "title": "SHOWDOWN",
       "body": [],
       "is_published": true
     },
@@ -289,7 +289,7 @@
       "booth_key": "booth-hanmadang-e2",
       "day_id": "00000000-0000-4000-8000-000000000922",
       "closed": false,
-      "title": "8. 한토막",
+      "title": "한토막",
       "body": [],
       "is_published": true
     },
@@ -299,7 +299,7 @@
       "booth_key": "booth-hanmadang-e3",
       "day_id": "00000000-0000-4000-8000-000000000921",
       "closed": false,
-      "title": "10. Magic-i",
+      "title": "Magic-i",
       "body": [],
       "is_published": true
     },

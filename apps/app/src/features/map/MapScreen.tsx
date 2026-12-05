@@ -11,13 +11,11 @@ import { EMPTY_PHOTO_CATALOG } from '../../contracts.ts';
 import { routeAlongPhotos } from '../../photos/routeAlongPhotos.ts';
 import { combineRoundTrip, photoSpots as spotsOf, pinTapAction, placeLookup, roadviewFrames, spotFrame, stepMarkerGroups, type MarkerGroup, type PhotoSpot, type RoadviewFrame } from '../../photos/roadviewModel.ts';
 import { headingLabel } from '../../photos/demoPhotoArt.ts';
-import { useCampusRefreshing, useFestivalCampusRefreshing } from '../../hooks/useCampusBundle.ts';
 import { useCampusData } from '../../hooks/useCampusData.ts';
 import { useFestivalCampus } from '../../hooks/useFestivalCampus.ts';
 import { useFestivalOverlay } from '../../hooks/useFestivalOverlay.ts';
 import { drawnOverlay, festivalNodeFor, festivalOverlayFrame, festivalSearchExclusions, gateIdForRoute, hidesSelectedPin, overlayNotice, type FestivalGateView } from '../festival/overlay.ts';
 import { campusScopeOf } from '../../campus/scope.ts';
-import { useCampusAutoRefresh } from './useCampusAutoRefresh.ts';
 import { useCampusRoute } from '../../hooks/useCampusRoute.ts';
 import { useGpsMatcher } from '../../hooks/useGpsMatcher.ts';
 import { useAppActions, useAppSelector } from '../../state/AppState.tsx';
@@ -55,8 +53,6 @@ type PickTarget = Field | 'restroom';
 type DemoData = 'none' | 'outdoor' | 'indoor' | 'roadview';
 const GPS_MODE_LABEL = { OUTDOOR: '실외', APPROACHING: '입구 근처', PORTAL: '출입구 전환', INDOOR: '실내', OFF_NETWORK_SUSPECT: '경로 밖 의심' } as const;
 /** 지도 새로고침: 관리자 웹(/map/)에서 저장한 실내·실외 지도를 앱을 다시 켜지 않고 받는다. */
-export const MAP_REFRESH_TITLE = '지도 새로고침';
-export const MAP_REFRESH_HINT = '최신 지도 확인';
 const OFFLINE_MAP_NOTICES = new Set<string>(Object.values(MAP_NOTICE));
 /** 개발 빌드 전용: 3D 버튼 길게 누름(접근성 동작 이름도 같다). 지도 위 오른쪽 위 배지는 없앴다. */
 export const DEV_MENU_HINT = '개발 데이터';
@@ -76,7 +72,7 @@ const INDOOR_OUTSIDE_HINT = "지금은 이 건물 실내만 선택할 수 있습
  * home (search + my location), plan (start/end input) and route (result with travel modes in the bottom sheet).
  * Picking a point on the map temporarily hides the overlays.
  */
-export function MapScreen({ active = true, photoCatalog = EMPTY_PHOTO_CATALOG, photoNotice = '', festivalContent = null }: { active?: boolean; photoCatalog?: PhotoCatalog; photoNotice?: string; festivalContent?: ContentData | null }) {
+export function MapScreen({ active = true, photoCatalog = EMPTY_PHOTO_CATALOG, festivalContent = null }: { active?: boolean; photoCatalog?: PhotoCatalog; festivalContent?: ContentData | null }) {
   const window = useWindowDimensions();
   const layout = screenLayout(window.width, window.height, window.fontScale);
   const compactMapControls = window.width < 380 && window.fontScale > 1.3;
@@ -99,12 +95,7 @@ export function MapScreen({ active = true, photoCatalog = EMPTY_PHOTO_CATALOG, p
    */
   const [festivalOn, setFestivalOn] = useState(false);
   const data = demo === 'none' && festivalOn ? festivalCampus : base;
-  // 서버 지도: 앱이 포그라운드로 돌아오면 10분 지난 것만 다시 받고, 시트의 "지도 새로고침"은 바로 다시 받는다.
-  // 두 Hook은 무조건 먼저 부른다. `a() || b()`로 쓰면 앞이 true일 때 뒤 Hook이 불리지 않아 Hook 순서가 바뀐다.
-  const baseRefreshing = useCampusRefreshing();
-  const festivalRefreshing = useFestivalCampusRefreshing();
-  const mapRefreshing = baseRefreshing || festivalRefreshing;
-  useCampusAutoRefresh(demo === 'none');
+  // 서버 지도는 앱을 켤 때 한 번만 받는다(시트의 새로고침 버튼·포그라운드 복귀 자동 재요청 없음). 못 받으면 기기 지도 + 짧은 안내.
   const [view, setView] = useState<'home' | 'plan'>('home');
   /** 지도에서 직접 누른 축제 게이트(축제 탭에서 들어와 그 게이트·대기열로 길을 찾을 때는 경로의 지점으로 정해진다). */
   const [gateFocus, setGateFocus] = useState<string | null>(null);
@@ -677,7 +668,9 @@ export function MapScreen({ active = true, photoCatalog = EMPTY_PHOTO_CATALOG, p
   </View>;
 
   const sheetKey = `${screen}:${demo}`;
-  const homeSheet = <Sheet key={sheetKey} maxHeight={sheetMax(0.78)} defaultHeight={sheetMax(selected ? 0.42 : 0.27)}>
+  // 처음 들어오면 시트를 접어 둔다(지도가 먼저 보이고, 끌어올리면 내용). 장소를 고르면 그 카드가 보이게 기본 높이로 다시 연다.
+  const homeSheet = <Sheet key={`${sheetKey}:${selected ? 'place' : 'map'}`} initialSnap={selected ? 'default' : 'collapsed'}
+    maxHeight={sheetMax(0.78)} defaultHeight={sheetMax(selected ? 0.42 : 0.27)}>
     {messageBlock}
     {selected ? <View style={st.placeCard}>
       <View style={st.rowBetween}>
@@ -704,7 +697,6 @@ export function MapScreen({ active = true, photoCatalog = EMPTY_PHOTO_CATALOG, p
     </View> : null}
     {data.status === 'error' && <View style={{ gap: 8 }}><Notice>지도를 불러오지 못했습니다. 다시 시도해 주세요.</Notice><Button secondary title="데이터 다시 읽기" onPress={data.reload} /></View>}
     {notices.length > 0 && <View style={{ gap: 6 }}>{notices.map((text, i) => <StatusLine key={i}>{text}</StatusLine>)}</View>}
-    {demo === 'none' && photoNotice && <View accessibilityLiveRegion="polite"><StatusLine>{photoNotice}</StatusLine></View>}
     {indoorControls}
     {scopePlaces.length > 0 && <View style={{ gap: 4 }}>
       <TextButton title={placesOpen ? '장소 목록 닫기' : `이 보기의 장소 ${scopePlaces.length}곳`} disabled={scopePlaces.length === 0} onPress={() => setPlacesOpen((value) => !value)} />
@@ -713,12 +705,9 @@ export function MapScreen({ active = true, photoCatalog = EMPTY_PHOTO_CATALOG, p
       </Pressable>)}
       {placesOpen && scopePlaces.length > 20 && <TextButton title={placesExpanded ? '장소 목록 접기' : `장소 ${scopePlaces.length}개 전체 보기`} onPress={() => setPlacesExpanded((value) => !value)} />}
     </View>}
-    {demo === 'none' && <View style={[st.refreshRow, layout.stackActions && st.refreshStack, offline && st.offline]}>
-      <View style={st.selectedCopy} accessibilityLiveRegion="polite">
-        <Text style={offline ? st.offlineTitle : st.caption}>{offline ? '오프라인 지도 사용 중' : mapRefreshing ? '지도를 새로고침하고 있습니다.' : MAP_REFRESH_HINT}</Text>
-        {offline && <Text style={st.caption}>{mapRefreshing ? '서버 지도를 다시 확인하고 있습니다.' : offlineDetail}</Text>}
-      </View>
-      <TextButton title={MAP_REFRESH_TITLE} disabled={mapRefreshing} onPress={data.reload} />
+    {demo === 'none' && offline && <View style={st.offline} accessibilityLiveRegion="polite">
+      <Text style={st.offlineTitle}>오프라인 지도 사용 중</Text>
+      <Text style={st.caption}>{offlineDetail}</Text>
     </View>}
   </Sheet>;
 
@@ -1066,8 +1055,6 @@ const st = StyleSheet.create({
   pinCrossV: { position: 'absolute', left: -1, top: -6, width: 2, height: 12, backgroundColor: '#142A44' },
   navPanel: { flexShrink: 0, marginTop: -18, paddingTop: 14, paddingBottom: 12, borderTopLeftRadius: t.radii.sheet, borderTopRightRadius: t.radii.sheet, backgroundColor: t.color.surface, ...floating },
   navInner: { width: '100%', alignSelf: 'center', gap: 10 },
-  refreshRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.space.sm, flexWrap: 'wrap' },
-  refreshStack: { flexDirection: 'column', flexWrap: 'nowrap', alignItems: 'stretch' },
   navHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.space.sm },
   summaryChip: { marginLeft: 'auto', alignSelf: 'center' },
   navCard: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 96, padding: 10, borderRadius: 16, backgroundColor: t.color.soft },

@@ -6,6 +6,7 @@
 // - 날짜가 있는 줄 = 그날만 덮어씀. closed면 그날은 운영하지 않음. 제목·상세가 비어 있으면 기본값을 쓴다.
 // - 첫 화면의 날짜는 오늘(축제 기간 안일 때), 아니면 1일차.
 import type { BoothBlock, ContentData, Festival, FestivalBoothEntry, FestivalDay } from '../content/types.ts';
+import { boothDisplayName } from './boothName.ts';
 
 export interface BoothDayChip { dayId: string; label: string; date: string }
 
@@ -128,7 +129,7 @@ export function boothInfoForDay(entriesAll: FestivalBoothEntry[], festivalId: st
 export function boothHeader(overlay: { booths: { id: string; name?: string | null; number?: number | null; zone?: string | null; gate_id?: string | null }[]; gates: { id: string; label: string; zone?: string | null }[] } | null, boothId: string): { name: string; location: string } | null {
   const booth = overlay?.booths.find((b) => b.id === boothId);
   if (!booth) return null;
-  const name = booth.name?.trim() || (booth.number != null ? `${booth.number}번 부스` : '부스');
+  const name = boothDisplayName(booth.name) || (booth.number != null ? `${booth.number}번 부스` : '부스');
   const gate = booth.gate_id ? overlay!.gates.find((g) => g.id === booth.gate_id) : undefined;
   const zone = booth.zone?.trim() || gate?.zone?.trim() || null;
   const location = [zone, booth.number != null && booth.name?.trim() ? `${booth.number}번` : null, gate ? `${gate.label} 근처` : null].filter(Boolean).join(' · ') || '지도에 표시된 자리';
@@ -140,4 +141,16 @@ export function boothSheetModel(data: Pick<ContentData, 'festivals' | 'days' | '
   const festival = data ? festivalForBooth(data, boothKey, today) : null;
   const chips = festival && data ? boothDayChips(festival, data.days) : [];
   return { festival, chips, defaultDayId: defaultBoothDay(chips, today) };
+}
+
+/**
+ * 부스 시트 머리: 큰 제목과(필요할 때만) 그 아래 작은 부스 이름. 날짜 제목의 「번호. 」는 떼고 보인다(boothDisplayName).
+ * 쉬는 날이면 제목은 「이날은 운영하지 않습니다」, 아래에 부스 이름. 날짜 제목이 부스 이름과 같으면 아래 줄은 없다.
+ */
+export function boothSheetTitles(info: Pick<BoothDayInfo, 'closed' | 'title'> | null, name: string): { title: string; sub: string | null } {
+  const label = boothDisplayName(name);
+  if (info?.closed) return { title: '이날은 운영하지 않습니다', sub: label };
+  const title = boothDisplayName(info?.title ?? null);
+  if (!title) return { title: label, sub: null };
+  return { title, sub: title !== label ? label : null };
 }

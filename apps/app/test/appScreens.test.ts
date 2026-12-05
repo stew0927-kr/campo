@@ -68,10 +68,14 @@ describe('A screen rendering with mocked native views (not device tests)', () =>
     expect(html).toContain('건물 이름, 동 번호, 강의실 검색'); expect(html).toContain('길찾기'); expect(html).toContain('내 위치로 이동');
     // The first sheet is left clean: no "어디로 가시나요?" heading or guide caption. The restroom quick button floats on the map.
     expect(html).not.toContain('어디로 가시나요?'); expect(html).not.toContain('위치 권한 없이도 길을 찾을 수 있습니다');
-    expect(html).toContain('가장 가까운 화장실'); expect(html).toContain('시트 접기');
+    expect(html).toContain('가장 가까운 화장실');
+    // 처음 들어오면 시트는 접혀 있다(지도가 먼저 보이고, 끌어올리면 내용). 새로고침·사진 안내 줄은 없다.
+    expect(html).toContain('하단 시트 접힘'); expect(html).toContain('시트 펼치기'); expect(html).not.toContain('시트 접기');
+    for (const gone of ['지도 새로고침', '최신 지도 확인', '서버 공개 사진']) expect(html).not.toContain(gone);
     // No floating building switch: buildings are tapped on the map itself. The sheet keeps a building list entry instead of the 실외|실내 segment,
     // and the only floating action left is the locate button.
-    expect(html).not.toContain('건물에서 층 고르기'); expect(html).toContain('건물 목록'); expect(html).toContain('실외 지도');
+    // 시트 내용(건물 목록·실외 지도)은 끌어올려 펼치면 보인다: 접힌 첫 화면에는 손잡이와 펼치기 버튼만 있다.
+    expect(html).not.toContain('건물에서 층 고르기'); expect(html).not.toContain('건물 목록');
     // No search sheet until the search is opened.
     expect(html).not.toContain('data-label="검색 닫기"');
   });
@@ -131,8 +135,16 @@ describe('A screen rendering with mocked native views (not device tests)', () =>
     for (const act of ['15:10', '20:00', '한울림', '블라인드 소개팅', '루터스', 'fromis_9', 'HIGHLIGHT', '일부 일정이 변동될 수 있습니다']) expect(timetable).toContain(act);
     const flows = view('입장·동선');
     for (const label of ['한양존', '프렌즈존', 'GATE A 길찾기', 'GATE C 길찾기', '주황 선', '보라 선', '비상구', '대기 동선 지도에서 보기']) expect(flows).toContain(label);
+    // 부스 목록은 서버 부스 줄이 아니라 지도 탭과 같은 축제 오버레이 블록(한마당 주점 13칸)에서 만든다. 서버 날짜별 표가 비어 있어도
+    // 오버레이 이름의 「N일차 번호. 이름」으로 이름을 채운다. 2일차는 11곳 + 휴무 2칸(곳 수·칩 개수에는 넣지 않는다).
     const booths = view('부스 찾기');
-    for (const label of ['주점', '부스', '공연', '편의', '한마당', '국제관 옆', '지구 멸망까지 3분', '시끄러운 밤', '탕화쿵푸', '사천훠궈마라탕', '용기한걸음메아리', '부스 상세 보기']) expect(booths).toContain(label);
+    for (const label of ['주점', '부스', '공연', '편의', '11곳', '전체 (11)', '한마당 (11)', 'TIME', 'HVC 주점', '시끄러운 밤', '휴무', '부스 상세 보기', '탕화쿵푸', '사천훠궈마라탕', '용기한걸음메아리']) expect(booths).toContain(label);
+    for (const gone of ['지구 멸망까지 3분', '0곳', '지도 위치 미등록', '9. 20학번이즈백', '1일차', '말랑하냥']) expect(booths).not.toContain(gone);
+    const day1 = render(createElement(FestivalScreen, { data: DEMO_CONTENT, initialView: '부스 찾기', initialDayId: 'orum-day-1' }));
+    for (const label of ['13곳', '전체 (13)', '한마당 (13)', '오렌지볼', '하나클랑', '15ers', 'Magic-i', '20학번이즈백']) expect(day1).toContain(label);
+    expect(day1).not.toContain('휴무');
+    // 안내 전환 줄: 탭 역할, 고른 칸 표시(라벨은 잘리지 않는 한 줄).
+    expect(booths).toContain('data-label="축제 안내 보기"');
     const services = view('이용 안내');
     for (const label of ['팔찌 수령', '국제관 옆 팔찌 부스(2곳)', '10:00 ~ 20:00', '축구 유니폼', '38,000원', '3XL', '반입 금지 물품', '셀카봉', '가연성·폭발성 물질', '분실물·미수령 안내']) expect(services).toContain(label);
     // Sections with no published notice say so instead of inventing rules.

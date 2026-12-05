@@ -12,6 +12,8 @@ export const theme = {
     start: '#10A85E', end: '#F2473F',
     warning: '#8A5200', warningBg: '#FFF5DF',
     scrim: 'rgba(20, 42, 68, 0.32)',
+    /** CAMPO 브랜드 네이비(앱 아이콘·스플래시 배경). 흰 글자 대비 약 8.9:1. */
+    brand: '#0E4A84', onBrandMuted: 'rgba(255, 255, 255, 0.82)',
   },
   /**
    * Facility glyph colors on the map (icon ring, glyph and the label's leading dot). Muted and distinct per group,

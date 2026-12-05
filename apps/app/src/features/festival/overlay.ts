@@ -173,10 +173,31 @@ export const EMPTY_FRAME: FestivalOverlayFrame = { overlay: null, collection: EM
  * `selectedGateId`가 있으면 그 게이트(와 그 대기열)만 선명하고 나머지는 `dim: 1`(저채도·반투명)이 된다.
  * 없으면 전부 선명하다(전체 보기).
  */
-export function festivalOverlayFrame(overlay: FestivalOverlay | null, selectedGateId: string | null): FestivalOverlayFrame {
+/**
+ * 인라인 미니 지도가 맞출 축제 점들(장소 핀은 따로 더한다).
+ * - focusBoothIds가 있고 오버레이 블록과 하나라도 맞으면 그 블록 꼭짓점만(상세 = 한 부스로 확대, 거른 목록 = 거른 블록들). 게이트는 넣지 않는다.
+ * - 없거나 하나도 맞지 않으면 지금처럼 전체 배치(모든 블록 + 블록이 있을 때 게이트).
+ */
+export function festivalInlinePoints(overlay: Pick<FestivalOverlay, 'booths' | 'gates'> | null | undefined, focusBoothIds?: readonly string[] | null): { lng: number; lat: number }[] {
+  if (!overlay) return [];
+  const corners = (booths: FestivalOverlay['booths']) => booths.flatMap((booth) => (booth.polygon ?? []).map(([lng, lat]) => ({ lng: lng!, lat: lat! })));
+  if (focusBoothIds && focusBoothIds.length > 0) {
+    const ids = new Set(focusBoothIds);
+    const focused = corners(overlay.booths.filter((booth) => ids.has(booth.id)));
+    if (focused.length > 0) return focused;
+  }
+  const gates = overlay.booths.length
+    ? overlay.gates.flatMap((gate) => gate.position ? [{ lng: gate.position[0], lat: gate.position[1] }] : [])
+    : [];
+  return [...gates, ...corners(overlay.booths)];
+}
+
+export function festivalOverlayFrame(overlay: FestivalOverlay | null, selectedGateId: string | null, focusBoothIds?: readonly string[] | null): FestivalOverlayFrame {
   if (!overlay) return EMPTY_FRAME;
   const selected = selectedGateId !== null && overlay.gates.some((gate) => gate.id === selectedGateId) ? selectedGateId : null;
-  const isDim = (gateId: string | null | undefined) => selected !== null && typeof gateId === 'string' && gateId !== selected;
+  // 축제 탭 미니 지도: 고른 구역·부스 블록(focusBoothIds)만 선명하고 다른 블록·게이트·대기열은 저채도로 둔다.
+  const focus = focusBoothIds && focusBoothIds.length > 0 ? new Set(focusBoothIds) : null;
+  const isDim = (gateId: string | null | undefined) => focus !== null || (selected !== null && typeof gateId === 'string' && gateId !== selected);
 
   const queues: FestivalQueueView[] = overlay.queues.map((queue) => {
     const gate = overlay.gates.find((item) => item.id === queue.gate_id);
@@ -217,7 +238,9 @@ export function festivalOverlayFrame(overlay: FestivalOverlay | null, selectedGa
         ? overlay.booths.find((booth) => booth.id === properties.booth_id)?.gate_id ?? null
         : null;
       const gateId = properties.layer === 'festival-booth' ? boothGateId : properties.gate_id ?? null;
-      const dim: 0 | 1 = isDim(gateId) ? 1 : 0;
+      const dim: 0 | 1 = focus !== null && properties.layer === 'festival-booth'
+        ? (focus.has(String(properties.booth_id)) ? 0 : 1)
+        : isDim(gateId) ? 1 : 0;
       return {
         type: 'Feature' as const,
         id: feature.id,

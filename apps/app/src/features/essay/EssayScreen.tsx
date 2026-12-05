@@ -4,6 +4,7 @@ import { SourceNotice, type SourceProps } from '../content/SourceNotice.tsx';
 import { selectEssays } from '../content/selectors.ts';
 import type { ContentData, EssaySession } from '../content/types.ts';
 import { essayDestination } from '../content/destinations.ts';
+import { STAR_SIZE } from '../content/DestinationActions.tsx';
 import { campusScopeOf } from '../../campus/scope.ts';
 import { useAppActions, useAppSelector } from '../../state/AppState.tsx';
 import { useScreenBack } from '../../ui/useScreenBack.ts';
@@ -132,7 +133,7 @@ function EssayDetail({ exam, demo, past, travel, checked, onToggle }: {
         ? `${demo ? '예시 · ' : ''}${exam.checkInBy} 이후에는 입실이 제한될 수 있습니다.`
         : '입실 마감 시각은 공식 공지를 확인해 주세요.'}</Text>
     </View>
-    <EssayActions exam={exam} demo={demo} stack={stack} />
+    <EssayActions exam={exam} demo={demo} />
     <EssayChecklist title="준비물·유의사항" entries={exam.items.map((label, index) => ({ id: `item:${index}:${label}`, label }))}
       checked={checked} onToggle={onToggle} completion="준비물을 모두 확인하셨습니다."
       before={!exam.items.length && <Body>준비물 안내가 아직 없습니다.</Body>}>
@@ -148,14 +149,15 @@ function EssayDetail({ exam, demo, past, travel, checked, onToggle }: {
   </>;
 }
 
-function EssayActions({ exam, demo, stack }: { exam: EssaySession; demo: boolean; stack: boolean }) {
+function EssayActions({ exam, demo }: { exam: EssaySession; demo: boolean }) {
   const { dispatch } = useAppActions();
   const destination = essayDestination(exam, demo);
   const favorite = useAppSelector((state) => state.favorites.some(({ key }) => key === destination.key));
   const [favoriteChanged, setFavoriteChanged] = useState(false);
   return <Glass raised={false} strength="strong" radius={t.radii.card} style={st.card}>
-    <View style={[st.actions, stack && st.stacked]}>
-      <View style={stack ? undefined : st.routeAction}>
+    {/* One row on every width: the route button takes the rest, the star keeps a fixed square (same as DestinationActions). */}
+    <View style={st.actions}>
+      <View style={st.routeAction}>
         <Button title="고사장 길찾기" onPress={() => dispatch({ type: 'navigate', destination })} />
       </View>
       <Pressable accessibilityRole="button" accessibilityLabel={favorite ? '즐겨찾기 해제' : '즐겨찾기 추가'}
@@ -190,9 +192,9 @@ const st = StyleSheet.create({
   warning: { flexDirection: 'row', alignItems: 'flex-start', padding: 12, gap: t.space.sm, borderRadius: t.radii.field, backgroundColor: t.tone.red.bg },
   warningCopy: { flex: 1, lineHeight: 20 },
   redText: { color: t.tone.red.fg, fontWeight: '800' },
-  actions: { flexDirection: 'row', gap: t.space.sm },
+  actions: { flexDirection: 'row', alignItems: 'stretch', gap: t.space.sm },
   stacked: { flexDirection: 'column' },
   routeAction: { flex: 1, minWidth: 0 },
-  favorite: { paddingVertical: 4 },
+  favorite: { width: STAR_SIZE, flexShrink: 0, paddingHorizontal: 0, paddingVertical: 4 },
   star: { fontSize: 25, color: t.color.primary },
 });

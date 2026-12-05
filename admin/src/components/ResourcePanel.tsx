@@ -217,6 +217,11 @@ export function ResourcePanel({ config, parentId, selectedId, onSelect }: Props)
       );
     } else if (f.type === 'textarea' || f.type === 'lines') {
       control = <textarea id={id} rows={f.type === 'lines' ? 4 : 3} value={String(v ?? '')} onChange={(e) => set(e.target.value)} />;
+    } else if (f.type === 'json') {
+      control = (
+        <textarea id={id} rows={14} spellCheck={false} style={{ fontFamily: 'ui-monospace, Menlo, Consolas, monospace', fontSize: 13 }}
+          value={String(v ?? '')} onChange={(e) => set(e.target.value)} />
+      );
     } else if (f.type === 'select') {
       control = (
         <select id={id} value={String(v ?? '')} onChange={(e) => set(e.target.value)}>
@@ -236,7 +241,7 @@ export function ResourcePanel({ config, parentId, selectedId, onSelect }: Props)
       );
     }
     return (
-      <label key={f.key} htmlFor={id} className={f.type === 'textarea' || f.type === 'lines' ? 'wide' : ''}>
+      <label key={f.key} htmlFor={id} className={f.type === 'textarea' || f.type === 'lines' || f.type === 'json' ? 'wide' : ''}>
         {title}
         {control}
         {f.hint && <small>{f.hint}</small>}

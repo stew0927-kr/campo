@@ -35,6 +35,20 @@
 - PostgreSQL 16에 0001~0009를 적용하고(Supabase `auth`·`storage` 최소 대체) 이 SQL을 세 번 실행해 같은 줄 2개(시드 축제, 날짜 2일)만 남는 것, 공개 축제가 없는 DB에서는 예시 축제와 날짜 3일·줄 3개(3일차 쉬는 날)를 만드는 것, `anon` 역할(RLS)로 모두 읽히는 것을 확인했습니다.
 - 그때 `anon`으로 읽은 줄이 `apps/app/test/fixtures/mallangBoothRows.json`이고, 앱 단위 테스트(`apps/app/test/festivalBoothExample.test.ts`)·관리자 테스트(`admin/test/boothEntries.test.ts`)·화면 검수(`apps/app/test/uiHarness`의 `festival booth sheet` 시나리오)가 이 줄을 씁니다.
 
+## 축제 안내 「오름」 (`festival_guide_orum.sql`)
+
+축제 탭의 교통 공지·관람 구역·게이트·대기/입장/퇴장/대피 동선·팔찌 수령·굿즈·스폰서·반입 금지 물품이 **실제 데이터**에서도 보이는지 확인하는 예시입니다. 이 안내들은 `festivals.guide`(0010) 칸에서 읽고, 형식은 `docs/FESTIVAL_GUIDE.md`에 있습니다.
+
+| 어디 | 무엇 |
+|---|---|
+| `supabase/migrations/0010_festival_guide.sql` | `festivals.guide` jsonb 칸(객체만, 비우면 null)을 추가합니다. 이 예시보다 먼저 실행합니다. |
+| `festival_guide_orum.sql` | 「애국한양응원제」·「오름」 공개 축제(없으면 2026-10-01~10-02 공개 축제)의 `guide`를 2026 오름 공식 안내로 덮어씁니다. 축제를 새로 만들지 않습니다. |
+
+- 내용은 앱 예시 데이터(`apps/app/src/features/content/mock.ts`의 오름 안내, decisions.md 2026-11-27 「2026 '오름' 공식 안내로 교체」)를 그대로 옮긴 것입니다.
+- 예시 데이터의 날짜 id(`orum-day-1`·`orum-day-2`)는 서버 축제의 1일차·2일차 날짜 id로 바꿔 넣습니다.
+- 넣은 뒤에는 관리자 웹 **축제** 화면의 **축제 안내(JSON)** 칸에서 고칠 수 있습니다(관리자 웹을 0010이 들어간 main으로 다시 배포한 뒤).
+- 되돌리기: 파일 머리말의 `update … set guide = null`.
+
 ## 한마당 주점 13칸의 날짜별 이름 (`festival_hanmadang_pubs.sql`)
 
 hyu_festival 「한마당 주점」 배치표(DAY 1 13팀 · DAY 2 11팀)를 지도 블록과 이어 붙이는 예시입니다. 같은 천막 자리를 날마다 다른 팀이 쓰므로, 지도 블록은 이름 없이(`한마당 주점`) 두고 **날짜별 팀 이름만** 이 표에 넣습니다(배치표 번호는 날짜마다 달라 제목에 붙이지 않고, SQL 줄 옆 주석에만 적습니다). 상세 글·사진은 넣지 않습니다(안내 이미지에 없는 내용을 지어내지 않습니다).

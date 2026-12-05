@@ -41,7 +41,7 @@ npm run preview    # http://localhost:4173
 | 탭 | 표 | 비고 |
 |---|---|---|
 | 논술 | `essay_sessions`, `essay_tracks` | 계열은 드롭다운에서 고르거나 "직접 입력"(저장하면 계열 목록에 자동 추가). 아래 "논술 계열 목록"에서 선택지를 추가·이름 변경·삭제(이름을 바꾸면 그 계열을 쓰던 일정도 함께 바뀜, 쓰는 중인 계열은 삭제 불가). 준비물·유의사항은 한 줄에 하나 |
-| 축제 | `festivals` → `festival_days` → `festival_stalls`, `festival_performances` | "선택"으로 아래 단계 열기. 부스·공연은 축제가 공개 중일 때만 앱에 보임 |
+| 축제 | `festivals` → `festival_days` → `festival_stalls`, `festival_performances` | "선택"으로 아래 단계 열기. 부스·공연은 축제가 공개 중일 때만 앱에 보임. 「축제 안내(JSON)」 칸은 `festivals.guide`(0010): 앱 축제 탭의 공지·구역·게이트·동선·팔찌·굿즈·반입 금지 물품 등. 형식은 `docs/FESTIVAL_GUIDE.md`, JSON 객체가 아니면 저장하지 않음 |
 | 축제 › 부스 날짜별 정보 | `festival_booth_entries`(0009), 사진은 `festival-booth-photos` 버킷 | 축제를 고르면 나온다. 축제 지도 부스 블록마다 모든 날 기본 제목·상세(글·사진)와 날짜별 다르게/운영 안 함. 사진은 브라우저에서 WebP(긴 변 1600px)로 줄여 올림 |
 | 학교행사 | `school_events` | 시각은 한국 시간으로 입력(저장 시 +09:00) |
 | 매핑 | `campus_map_files`, `campus_photos` | 서버 지도 상태, zip 내려받기, 폴더 올리기, 현장 사진 zip 올리기(아래) |

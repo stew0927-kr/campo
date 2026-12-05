@@ -225,6 +225,10 @@ export async function applyAction(page, action) {
       await page.mouse.up();
       return { element: await describe(page, action.index) };
     }
+    case 'click': {
+      await page.mouse.click(action.x, action.y);
+      return { at: [action.x, action.y] };
+    }
     case 'type': {
       const locator = target(action.index);
       if (!(await locator.count())) throw new Error(`type target ${action.index} is not on screen`);

@@ -195,7 +195,7 @@
     {
       "id": "booth-hanmadang-a1",
       "name": "1일차 11. 20학번이즈백 · 2일차 9. 20학번이즈백",
-      "category": "food",
+      "category": "experience",
       "zone": "한마당 주점",
       "gate_id": null,
       "number": null,
@@ -211,7 +211,7 @@
     {
       "id": "booth-hanmadang-a2",
       "name": "1일차 12. HVC 주점 · 2일차 10. HVC 주점",
-      "category": "food",
+      "category": "experience",
       "zone": "한마당 주점",
       "gate_id": null,
       "number": null,
@@ -227,7 +227,7 @@
     {
       "id": "booth-hanmadang-a3",
       "name": "1일차 13. 시끄러운 밤 · 2일차 11. 시끄러운 밤",
-      "category": "food",
+      "category": "experience",
       "zone": "한마당 주점",
       "gate_id": null,
       "number": null,
@@ -243,7 +243,7 @@
     {
       "id": "booth-hanmadang-b1",
       "name": "1일차 1. 오렌지볼 · 2일차 1. TIME",
-      "category": "food",
+      "category": "experience",
       "zone": "한마당 주점",
       "gate_id": null,
       "number": null,
@@ -259,7 +259,7 @@
     {
       "id": "booth-hanmadang-c1",
       "name": "1일차 2. 하나클랑 · 2일차 2. Magic-i",
-      "category": "food",
+      "category": "experience",
       "zone": "한마당 주점",
       "gate_id": null,
       "number": null,
@@ -275,7 +275,7 @@
     {
       "id": "booth-hanmadang-c2",
       "name": "1일차 3. 한배짱 · 2일차 3. 애국한양풍물패연합",
-      "category": "food",
+      "category": "experience",
       "zone": "한마당 주점",
       "gate_id": null,
       "number": null,
@@ -291,7 +291,7 @@
     {
       "id": "booth-hanmadang-c3",
       "name": "1일차 4. 그리아미 · 2일차 4. 불교학생회",
-      "category": "food",
+      "category": "experience",
       "zone": "한마당 주점",
       "gate_id": null,
       "number": null,
@@ -307,7 +307,7 @@
     {
       "id": "booth-hanmadang-c4",
       "name": "1일차 5. RUNNERS' HY · 2일차 5. 15ers",
-      "category": "food",
+      "category": "experience",
       "zone": "한마당 주점",
       "gate_id": null,
       "number": null,
@@ -323,7 +323,7 @@
     {
       "id": "booth-hanmadang-c5",
       "name": "1일차 6. TIME · 2일차 6. 하나클랑",
-      "category": "food",
+      "category": "experience",
       "zone": "한마당 주점",
       "gate_id": null,
       "number": null,
@@ -339,7 +339,7 @@
     {
       "id": "booth-hanmadang-d1",
       "name": "1일차 7. 15ers · 2일차 휴무",
-      "category": "food",
+      "category": "experience",
       "zone": "한마당 주점",
       "gate_id": null,
       "number": null,
@@ -355,7 +355,7 @@
     {
       "id": "booth-hanmadang-e1",
       "name": "1일차 8. 애국한양풍물패연합 · 2일차 7. 그리아미",
-      "category": "food",
+      "category": "experience",
       "zone": "한마당 주점",
       "gate_id": null,
       "number": null,
@@ -371,7 +371,7 @@
     {
       "id": "booth-hanmadang-e2",
       "name": "1일차 9. SHOWDOWN · 2일차 8. 한토막",
-      "category": "food",
+      "category": "experience",
       "zone": "한마당 주점",
       "gate_id": null,
       "number": null,
@@ -387,7 +387,7 @@
     {
       "id": "booth-hanmadang-e3",
       "name": "1일차 10. Magic-i · 2일차 휴무",
-      "category": "food",
+      "category": "experience",
       "zone": "한마당 주점",
       "gate_id": null,
       "number": null,

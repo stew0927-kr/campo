@@ -109,9 +109,10 @@ describe('축제 오버레이 파일(data/campuses/hanyang-seoul-festival/festiv
     expect(booths).toHaveLength(14);
     expect(booths.find((b) => b.id === 'booth-mallang-slime')).toMatchObject({ name: '말랑하냥 : 수제 슬라임 공방', gate_id: 'gate-c' });
     // 한마당 주점: 같은 천막 자리를 날마다 다른 팀이 쓰므로 이름에 두 날(1일차·2일차 번호와 팀)을 함께 적는다(날짜별 이름은 표에).
+    // 분류는 experience다 — 이 데이터에서는 체험 부스(말랑하냥)와 학생 주점 부스 모두 experience로 둔다(food는 먹거리 판매 부스용).
     const pubs = booths.filter((b) => b.id.startsWith('booth-hanmadang-'));
     expect(pubs).toHaveLength(13);
-    expect(pubs.every((b) => b.zone === '한마당 주점' && b.category === 'food' && /^1일차 \d+\. .+ · 2일차 (?:\d+\. .+|휴무)$/.test(b.name ?? ''))).toBe(true);
+    expect(pubs.every((b) => b.zone === '한마당 주점' && b.category === 'experience' &&/^1일차 \d+\. .+ · 2일차 (?:\d+\. .+|휴무)$/.test(b.name ?? ''))).toBe(true);
     expect(parsed.overlay?.places?.map((p) => p.label)).toEqual(['메인 무대(노천극장)']);
   });
 });

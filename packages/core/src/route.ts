@@ -5,6 +5,7 @@ import { gradeClass, isEscalator, isProfile, isStepFreePassable, isStepFreeUnkno
 import { straight, type CampusGraph, type GraphLinkData, type GraphNodeData, type PlazaCrossing } from './graph.ts';
 import { buildSteps, type Leg, type RouteStep } from './route-text.ts';
 import { computeStepBearings, type LngLat } from './route/bearing.ts';
+import type { WeightSet } from './route/weights.ts';
 import type { EdgeFeature, NodeFeature } from './types.ts';
 
 /** An edge on the route whose step_free is not known yet (step_free requests only). */
@@ -88,19 +89,22 @@ export type NodePredicate = (node: NodeFeature) => boolean;
 
 type Path = Node<GraphNodeData>[];
 
-const finders = new WeakMap<CampusGraph, Map<Profile, PathFinder<GraphNodeData>>>();
+/** Per graph, one finder per profile and weight set (key `${profile}|${weights?.id ?? ''}`). */
+const finders = new WeakMap<CampusGraph, Map<string, PathFinder<GraphNodeData>>>();
 
-function finderFor(g: CampusGraph, profile: Profile): PathFinder<GraphNodeData> {
-  let byProfile = finders.get(g);
-  if (!byProfile) finders.set(g, (byProfile = new Map()));
-  let finder = byProfile.get(profile);
+function finderFor(g: CampusGraph, profile: Profile, weights: WeightSet | null): PathFinder<GraphNodeData> {
+  let byKey = finders.get(g);
+  if (!byKey) finders.set(g, (byKey = new Map()));
+  const key = `${profile}|${weights?.id ?? ''}`;
+  let finder = byKey.get(key);
   if (!finder) {
+    // Extra costs are never negative, so the time-based heuristic stays admissible.
     finder = aStar<GraphNodeData, GraphLinkData>(g.graph, {
       oriented: true,
-      ...searchRules(profile),
+      ...searchRules(profile, weights),
       heuristic: (a, b) => straight(a.data.position, b.data.position) / g.heuristicSpeedMps,
     });
-    byProfile.set(profile, finder);
+    byKey.set(key, finder);
   }
   return finder;
 }
@@ -110,11 +114,16 @@ function finderFor(g: CampusGraph, profile: Profile): PathFinder<GraphNodeData> 
  * per direction, built from the edge's from / to), so the (a, b) arguments,
  * which ngraph's aStar passes as (next, current), are not needed (R14).
  */
-function searchRules(profile: Profile) {
+function searchRules(profile: Profile, weights: WeightSet | null = null) {
   return {
-    distance: (_a: Node<GraphNodeData>, _b: Node<GraphNodeData>, link: Link<GraphLinkData>) => link.data.cost[profile],
+    distance: (_a: Node<GraphNodeData>, _b: Node<GraphNodeData>, link: Link<GraphLinkData>) => searchCost(link, profile, weights),
     blocked: (_a: Node<GraphNodeData>, _b: Node<GraphNodeData>, link: Link<GraphLinkData>) => link.data.blocked[profile],
   };
+}
+
+/** A link's search cost: the profile cost plus the weight set's extra cost (seconds), if any. */
+function searchCost(link: Link<GraphLinkData>, profile: Profile, weights: WeightSet | null): number {
+  return link.data.cost[profile] + (weights?.extraCostSec(link) ?? 0);
 }
 
 /**
@@ -127,12 +136,17 @@ function pathFrom(raw: readonly Node<GraphNodeData>[], fromId: string): Path | n
   return path.length > 0 && path[0]!.id === fromId ? path : null;
 }
 
-export function findRoute(g: CampusGraph, fromId: string, toId: string, profile: Profile): RouteResult {
+/**
+ * The cheapest route from `fromId` to `toId` for `profile`. With a weight set (route/weights.ts) the search adds its
+ * extra cost to every link, and step_free does not fall back to fewest_steps: no route is NoRoute. Route.cost stays
+ * the profile cost (the extra cost only steers the search). Without one, this is the plain profile search.
+ */
+export function findRoute(g: CampusGraph, fromId: string, toId: string, profile: Profile, weights: WeightSet | null = null): RouteResult {
   const rejected = checkProfile(profile) ?? checkNode(g, fromId, profile) ?? checkNode(g, toId, profile);
   if (rejected) return rejected;
-  return solve(g, profile, (p) => pathFrom(finderFor(g, p).find(fromId, toId), fromId), () => ({
+  return solve(g, profile, (p) => pathFrom(finderFor(g, p, weights).find(fromId, toId), fromId), () => ({
     found: false, profile, reason: 'no-route', message: `"${label(g, fromId)}"에서 "${label(g, toId)}"까지 가는 ${kindWord(profile)}가 없습니다.`,
-  }));
+  }), weights);
 }
 
 /**
@@ -163,18 +177,24 @@ export function findNearest(g: CampusGraph, fromId: string, predicate: NodePredi
   return result.found ? { ...result, targetId: result.nodes[result.nodes.length - 1]! } : result;
 }
 
-/** The requested profile, then for step_free the fewest_steps fallback (SPEC-v0.2 3.4, R15). */
-function solve(g: CampusGraph, profile: Profile, search: (p: Profile) => Path | null, noRoute: () => NoRoute): RouteResult {
+/** The requested profile, then for step_free the fewest_steps fallback (SPEC-v0.2 3.4, R15), never with a weight set. */
+function solve(
+  g: CampusGraph,
+  profile: Profile,
+  search: (p: Profile) => Path | null,
+  noRoute: () => NoRoute,
+  weights: WeightSet | null = null,
+): RouteResult {
   const path = search(profile);
-  if (path) return toRoute(g, path, profile, profile);
-  if (profile === 'step_free') {
+  if (path) return toRoute(g, path, profile, profile, weights);
+  if (profile === 'step_free' && !weights) {
     const fallback = search('fewest_steps');
     if (fallback) return toRoute(g, fallback, profile, 'fewest_steps');
   }
   return noRoute();
 }
 
-function toRoute(g: CampusGraph, path: Path, requested: Profile, used: Profile): Route {
+function toRoute(g: CampusGraph, path: Path, requested: Profile, used: Profile, weights: WeightSet | null = null): Route {
   const nodes: string[] = [];
   const edgeIds: string[] = [];
   const legs: Leg[] = [];
@@ -211,7 +231,7 @@ function toRoute(g: CampusGraph, path: Path, requested: Profile, used: Profile):
   for (let i = 0; i + 1 < path.length; i++) {
     const from = path[i]!;
     const to = path[i + 1]!;
-    const data = linkUsed(g, from.id, to.id, used).data;
+    const data = linkUsed(g, from.id, to.id, used, weights).data;
     const leg: Leg = { data, from: from.data.nodeId, to: to.data.nodeId };
     legs.push(leg);
     cost += data.cost[used];
@@ -288,11 +308,17 @@ function fallbackInfo(stairsCount: number, escalatorCount: number, barrierCount:
  * allowed (multigraph); aStar keeps the first cheapest open link it meets, and
  * this walks the same links in the same order.
  */
-function linkUsed(g: CampusGraph, from: NodeId, to: NodeId, profile: Profile): Link<GraphLinkData> {
+function linkUsed(g: CampusGraph, from: NodeId, to: NodeId, profile: Profile, weights: WeightSet | null = null): Link<GraphLinkData> {
   let best: Link<GraphLinkData> | undefined;
+  let bestCost = Infinity;
   for (const link of g.graph.getLinks(from) ?? []) {
     if (link.fromId !== from || link.toId !== to || link.data.blocked[profile]) continue;
-    if (!best || link.data.cost[profile] < best.data.cost[profile]) best = link;
+    // The same cost the search used, so a parallel link is picked the way the search picked it.
+    const c = searchCost(link, profile, weights);
+    if (!best || c < bestCost) {
+      best = link;
+      bestCost = c;
+    }
   }
   if (!best) throw new Error(`no open link ${String(from)} → ${String(to)}`);
   return best;

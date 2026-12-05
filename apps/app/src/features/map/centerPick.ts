@@ -1,6 +1,7 @@
 // 지도 가운데 핀으로 출발·도착 고르기(네이버 지도 위치 지정 방식)에서 핀 아래 위치를 설명한다. React를 import하지 않는 순수 모듈.
-import { getBuildingOutlineForLevel, plazaAt, type CampusGraph } from '@campo/core';
+import { getBuildingOutlineForLevel, plazaAt, snapToRoutes, type CampusGraph } from '@campo/core';
 import type { CampusPlace, RoutePoint } from '../../contracts.ts';
+import { MAX_SNAP_DISTANCE_M } from '../../route/routeEngine.ts';
 import { distanceM, insideOutline } from './model.ts';
 
 /** 핀이 등록된 실외 지점에서 이 거리(m) 안이면 그 지점으로 고른다(지점 이름·연결을 그대로 쓴다). */
@@ -67,4 +68,22 @@ export function pressPinInfo(graph: CampusGraph | null, places: readonly CampusP
   }
   const far = graph !== null && nearest > PRESS_FAR_M;
   return { ...info, detail: far ? PRESS_FAR_TEXT : info.detail, far };
+}
+
+/** 지도에서 고른 위치를 확정해도 되는지. ok가 false면 확정하지 않고 message를 보인다. */
+export interface PickGuard { ok: boolean; message: string | null }
+export const PICK_UNMAPPED_TEXT = '이 장소는 아직 지도에 등록되지 않았습니다';
+
+/**
+ * 가운데 핀 확정 전 검사: 등록 지점 위이거나, 평지(광장) 안이거나, 가장 가까운 걷는 길이 MAX_SNAP_DISTANCE_M 안이면 ok.
+ * 그래프가 없거나 걷는 길에서 너무 멀면(캠퍼스 밖) 막는다 — 임의 좌표를 목적지로 저장하지 않는다.
+ */
+export function pickGuard(graph: CampusGraph | null, point: RoutePoint, info: CenterPickInfo): PickGuard {
+  const blocked: PickGuard = { ok: false, message: PICK_UNMAPPED_TEXT };
+  if (!graph) return blocked;
+  if (info.place !== null) return { ok: true, message: null };
+  const at: [number, number] = [point.lng, point.lat];
+  if (plazaAt(graph, at)?.hit === 'solid') return { ok: true, message: null };
+  const snap = snapToRoutes(graph, at);
+  return snap !== null && snap.distanceM < MAX_SNAP_DISTANCE_M ? { ok: true, message: null } : blocked;
 }

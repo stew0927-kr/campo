@@ -2,6 +2,7 @@ import type { Feature, FeatureCollection, LineString, Polygon, Position } from '
 import { isValidLngLat } from './markerCoords.ts';
 import { distanceM } from '../../route/slopeSections.ts';
 import type { CampusBuilding, CampusPlace, CampusRouteRequest, RoutePoint, TravelMode } from '../../contracts.ts';
+import type { WeightSetId } from '@campo/core';
 
 export const TRAVEL_MODES: { value: TravelMode; label: string }[] = [
   { value: 'shortest', label: '가장 빠른 길' },
@@ -10,14 +11,15 @@ export const TRAVEL_MODES: { value: TravelMode; label: string }[] = [
   { value: 'wheelchair', label: '휠체어' },
   { value: 'elevator_first', label: '엘리베이터 우선' },
 ];
-/**
- * 경로 옵션 버튼을 2열 그리드의 줄로 나눈다. 칸 수가 홀수면 마지막 버튼 하나가 한 줄 전체 폭을 쓴다
- * (5개: 2·2·1 — 마지막 '엘리베이터 우선'이 한 줄).
- */
-export function modeGridRows<T>(items: readonly T[], columns = 2): T[][] {
-  const rows: T[][] = [];
-  for (let i = 0; i < items.length; i += columns) rows.push(items.slice(i, i + columns));
-  return rows;
+/** 휠체어 필터를 켜면 남기는 후보(계단 없는 길). */
+export const WHEELCHAIR_OPTION: WeightSetId = 'no_stairs';
+/** 휠체어 필터: 켜면 계단 없는 길 후보만 남긴다(없으면 빈 배열). 끄면 그대로. */
+export function visibleRouteOptions<T extends { id: WeightSetId }>(options: readonly T[], wheelchair: boolean): T[] {
+  return wheelchair ? options.filter((o) => o.id === WHEELCHAIR_OPTION) : [...options];
+}
+/** 고른 후보: id가 보이는 후보 중에 있으면 그것, 아니면 첫 후보(없으면 null). */
+export function pickedRouteOption<T extends { id: WeightSetId }>(options: readonly T[], id: WeightSetId | null): T | null {
+  return options.find((o) => o.id === id) ?? options[0] ?? null;
 }
 export function placeDetail(place: CampusPlace, buildings: readonly CampusBuilding[]): string {
   const building = buildings.find((item) => item.id === place.buildingId)?.name;

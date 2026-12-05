@@ -8,10 +8,12 @@ import { floating, theme as t } from '../../ui/theme.ts';
 import { FESTIVAL_ICON_OFF } from '../../ui/festivalIcon.ts';
 import { STACK_CORNER, STACK_ICON_SIZE, STACK_PLATE_H, STACK_PLATE_W, diamond, stackPlates } from './stackIcon.ts';
 import { Button, Empty, Notice } from '../../ui/kit.tsx';
-import { modeGridRows, TRAVEL_MODES } from './model.ts';
+import type { WeightSetId } from '@campo/core';
+import type { RouteOptionView, RouteOptionsState } from '../../route/routeOptions.ts';
+import { TRAVEL_MODES, pickedRouteOption, visibleRouteOptions } from './model.ts';
 import { OUTDOOR_GROUP, TREE_ROOT, UNKNOWN_LEVEL, buildingGroups, facilityGroups, floorText, levelGroups, type TreePath } from './placeTree.ts';
 import { RESTROOM_WANTED, genderLabel, restroomCandidates, type RestroomWanted } from './restroomGender.ts';
-import { SHEET_COLLAPSED_HEIGHT, SHEET_TAP_SLOP, dragHeight, releaseSnap, searchSheetHeights, tapSnap, toggleLabel, type SheetHeights, type SheetSnap } from './sheetModel.ts';
+import { SHEET_COLLAPSED_HEIGHT, SHEET_TAP_SLOP, attentionOpens, dragHeight, releaseSnap, searchSheetHeights, tapSnap, toggleLabel, type SheetHeights, type SheetSnap } from './sheetModel.ts';
 import { BuildingIcon } from './MapGlyphs.tsx';
 import { levelChip, levelName } from './buildings.ts';
 
@@ -181,10 +183,15 @@ export function RoutePill({ from, to, onBack }: { from: CampusPlace | null; to: 
  * Draggable bottom sheet with three states: expanded / default / collapsed (only the handle and a mini bar stay, so the
  * map fills the screen). Drag the handle row up or down, tap it, or use the chevron button to switch.
  */
-export function Sheet({ children, maxHeight, defaultHeight, footer, peek, initialSnap = 'default' }: {
+export function Sheet({ children, maxHeight, defaultHeight, footer, peek, initialSnap = 'default', openOn = null }: {
   children: ReactNode; maxHeight: number; defaultHeight?: number; footer?: ReactNode;
   /** Mini bar shown while collapsed (e.g. "12분 · 340m"). */
   peek?: ReactNode; initialSnap?: SheetSnap;
+  /**
+   * A message the user must see (e.g. the map home's GPS or map-error notice). When it changes to a new non-empty value
+   * while the sheet is collapsed, the sheet opens to its default height; a collapsed sheet does not render its body.
+   */
+  openOn?: string | null;
 }) {
   const { fontScale } = useWindowDimensions();
   const collapsedHeight = peek ? Math.max(SHEET_COLLAPSED_HEIGHT, 56 + Math.ceil(22 * fontScale)) : SHEET_COLLAPSED_HEIGHT;
@@ -207,6 +214,13 @@ export function Sheet({ children, maxHeight, defaultHeight, footer, peek, initia
   };
   // Heights change with the window or the screen: keep the current state at its new height.
   useEffect(() => { limit.setValue(heights[state.current.snap]); }, [heights, limit]);
+  // A new message opens a collapsed sheet once (sheetModel.attentionOpens); collapsing it again keeps it collapsed.
+  const lastAttention = useRef<string | null>(null);
+  useEffect(() => {
+    if (attentionOpens(state.current.snap, openOn, lastAttention.current)) go('default');
+    lastAttention.current = openOn || null;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openOn]);
 
   const pan = useMemo(() => PanResponder.create({
     onStartShouldSetPanResponder: () => true,
@@ -294,28 +308,88 @@ export function SwitchRow({ label, value, onChange, disabled = false }: { label:
   </Pressable>;
 }
 
+/** 카드 폭 = 시트 폭의 0.4(첫 화면에 약 2.5장). */
+export const ROUTE_CARD_WIDTH_RATIO = 0.4;
+export const ROUTE_SINGLE_TEXT = '현재는 한 가지 경로만 제공합니다';
+export const ROUTE_WHEELCHAIR_NONE_TEXT = '휠체어 경로를 찾지 못했습니다';
+export const ROUTE_WHEELCHAIR_ONE_TEXT = '휠체어 경로';
+const cardMinutes = (sec: number) => (sec === 0 ? 0 : Math.max(1, Math.ceil(sec / 60)));
 /**
- * 경로 옵션: 2열 그리드, 칸마다 같은 크기(최소 44dp), 홀수 개의 마지막 칸은 한 줄 전체 폭.
- * 글자는 줄여 자르지 않고 필요하면 두 줄로 감싼다. 고른 칸은 배경색으로만 구분한다(글자 굵기·테두리는 그대로).
+ * 경로 후보 카드 한 줄(가로 스크롤): 이름 · 큰 숫자 분 · 거리 · 차이 한 줄. 고른 카드는 primary 테두리.
+ * `selectedId`가 null이면(세부 선택에서 이동 방식을 고른 동안) 어느 카드도 고른 상태가 아니다.
  */
-export function ModeChips({ value, onChange }: { value: TravelMode; onChange: (mode: TravelMode) => void }) {
-  return <View style={c.modeGroup} accessibilityLabel="이동 방식">
-    {modeGridRows(TRAVEL_MODES).map((row) => <View key={row[0]!.value} style={c.modeRow}>
-      {row.map((item) => {
+export function RouteOptionCards({ options, selectedId, onSelect, sheetWidth }: {
+  options: readonly RouteOptionView[]; selectedId: WeightSetId | null; onSelect: (id: WeightSetId) => void; sheetWidth?: number;
+}) {
+  const { width } = useWindowDimensions();
+  const cardWidth = Math.round((sheetWidth ?? width) * ROUTE_CARD_WIDTH_RATIO);
+  return <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel="경로 후보" style={c.optionScroll} contentContainerStyle={c.optionRow}>
+    {options.map((option) => {
+      const on = option.id === selectedId;
+      const min = cardMinutes(option.route.timeSec);
+      const dist = Math.round(option.route.distanceM);
+      return <Pressable key={option.id} accessibilityRole="button" accessibilityState={{ selected: on }}
+        accessibilityLabel={`경로 후보 ${option.label}, ${min}분, ${dist}m, ${option.diffLine}${on ? ', 선택됨' : ''}`} onPress={() => onSelect(option.id)}
+        style={({ pressed }) => [c.optionCard, { width: cardWidth }, on && c.optionCardOn, pressed && !on && { backgroundColor: t.color.sunken }]}>
+        <Text numberOfLines={1} style={[c.optionName, on && { color: t.color.primary }]}>{option.label}</Text>
+        <View style={c.optionTimeRow}><Text style={c.optionTime}>{min}</Text><Text style={c.optionUnit}>분</Text></View>
+        <Text numberOfLines={1} style={c.optionDist}>{dist}m</Text>
+        <Text numberOfLines={1} style={c.optionDiff}>{option.diffLine}</Text>
+      </Pressable>;
+    })}
+  </ScrollView>;
+}
+/**
+ * 「세부 선택」: 다섯 이동 방식(TRAVEL_MODES)을 접어 둔다(기본 접힘). 펼쳐서 하나를 누르면 그 이동 방식의 길이 선택된다.
+ * 칩은 글자 길이만큼의 폭으로 줄을 바꿔 흐른다(고정 칸 그리드가 아니다). `value`가 null이면 고른 칩이 없다.
+ */
+export function ModeDetail({ value, onChange, initialOpen = false }: { value: TravelMode | null; onChange: (mode: TravelMode) => void; initialOpen?: boolean }) {
+  const [open, setOpen] = useState(initialOpen);
+  return <View style={c.modeGroup}>
+    <Pressable accessibilityRole="button" accessibilityLabel="세부 선택" accessibilityState={{ expanded: open }} onPress={() => setOpen((v) => !v)} style={({ pressed }) => [c.textButton, pressed && { opacity: 0.5 }]}>
+      <Text style={c.textButtonText}>{open ? '세부 선택 접기' : '세부 선택'}</Text>
+    </Pressable>
+    {open && <View style={c.modeWrap} accessibilityLabel="이동 방식">
+      {TRAVEL_MODES.map((item) => {
         const on = value === item.value;
-        return <Pressable key={item.value} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange(item.value)} style={[c.mode, on && c.modeOn]}>
+        return <Pressable key={item.value} accessibilityRole="button" accessibilityLabel={item.label} accessibilityState={{ selected: on }} onPress={() => onChange(item.value)} style={[c.mode, on && c.modeOn]}>
           <Text style={[c.modeText, on && c.modeTextOn]}>{item.label}</Text>
         </Pressable>;
       })}
-    </View>)}
+    </View>}
+  </View>;
+}
+/**
+ * 경로 결과·계획 시트의 경로 고르기: 후보 카드(2개 이상) / 한 줄 안내(1개) / 휠체어 필터 결과 없음 한 줄, 그리고 접힌 「세부 선택」.
+ * - `wheelchair`: 켜면 계단 없는 길 후보만 남긴다(visibleRouteOptions).
+ * - `custom`: 세부 선택에서 이동 방식을 고른 상태면 그 방식(`mode`)이 선택이고 카드는 고른 것이 없다.
+ * - 후보가 하나뿐이면(단일) 카드도 세부 선택도 없이 한 줄만 보인다.
+ * - 휠체어를 켜서 남은 후보가 하나뿐이면 한 가지 경로 안내 대신 「휠체어 경로」 한 줄과 「해제」(`onWheelchairOff`)만 보인다.
+ */
+export function RouteChoices({ state, wheelchair, selectedId, custom, mode, onSelect, onMode, onWheelchairOff, sheetWidth }: {
+  state: RouteOptionsState; wheelchair: boolean; selectedId: WeightSetId | null; custom: boolean; mode: TravelMode;
+  onSelect: (id: WeightSetId) => void; onMode: (mode: TravelMode) => void; onWheelchairOff: () => void; sheetWidth?: number;
+}) {
+  const ok = state.status === 'ok';
+  const visible = ok ? visibleRouteOptions(state.options, wheelchair) : [];
+  const picked = custom ? null : pickedRouteOption(visible, selectedId);
+  const single = ok && !custom && visible.length === 1;
+  const wheelchairOne = ok && wheelchair && visible.length === 1;
+  return <View style={c.choices}>
+    {ok && wheelchair && visible.length === 0 && <StatusLine>{ROUTE_WHEELCHAIR_NONE_TEXT}</StatusLine>}
+    {wheelchairOne && <StatusLine>{ROUTE_WHEELCHAIR_ONE_TEXT}</StatusLine>}
+    {wheelchairOne && <TextButton title="해제" accessibilityLabel="휠체어 경로 해제" onPress={onWheelchairOff} />}
+    {single && !wheelchairOne && <Text style={c.singleText}>{ROUTE_SINGLE_TEXT}</Text>}
+    {visible.length >= 2 && <RouteOptionCards options={visible} selectedId={picked?.id ?? null} onSelect={onSelect} {...(sheetWidth === undefined ? {} : { sheetWidth })} />}
+    {!single && !wheelchairOne && <ModeDetail value={custom ? mode : null} onChange={onMode} initialOpen={custom} />}
   </View>;
 }
 /** Quiet one-line status used inside sheets instead of large warning boxes. */
 export function StatusLine({ children }: { children: ReactNode }) {
   return <View style={c.status}><View style={c.statusDot} /><Text style={c.statusText}>{children}</Text></View>;
 }
-export function TextButton({ title, onPress, disabled = false }: { title: string; onPress: () => void; disabled?: boolean }) {
-  return <Pressable accessibilityRole="button" disabled={disabled} accessibilityState={{ disabled }} onPress={onPress} style={({ pressed }) => [c.textButton, (pressed || disabled) && { opacity: 0.5 }]}><Text style={c.textButtonText}>{title}</Text></Pressable>;
+export function TextButton({ title, onPress, disabled = false, accessibilityLabel }: { title: string; onPress: () => void; disabled?: boolean; accessibilityLabel?: string }) {
+  return <Pressable accessibilityRole="button" {...(accessibilityLabel === undefined ? {} : { accessibilityLabel })} disabled={disabled} accessibilityState={{ disabled }} onPress={onPress} style={({ pressed }) => [c.textButton, (pressed || disabled) && { opacity: 0.5 }]}><Text style={c.textButtonText}>{title}</Text></Pressable>;
 }
 export function Stat({ value, label }: { value: string; label: string }) {
   return <View style={c.stat}><Text style={c.statValue}>{value}</Text><Text style={c.statLabel}>{label}</Text></View>;
@@ -339,7 +413,7 @@ const SEARCH_HINT: Record<SearchTarget, string> = { place: '장소 검색', from
  * readers the handle is an adjustable control (increment: expand, decrement: shrink, then close).
  * Opening a building in the list calls `onBuilding` so the map can move there while the sheet stays open.
  */
-export function PlaceSearch({ target, query, onQuery, results: allResults, places: allPlaces, buildings, detail, emptyMessage, demoNotice, maxWidth, padding, onClose, onChoose, onCurrent, onMapPick, busy, restroomGender = 'any', onRestroomGender, favoritePlaces = [], favoriteIds, areaHeight = 720, onBuilding, onFloor }: {
+export function PlaceSearch({ target, query, onQuery, results: allResults, places: allPlaces, buildings, detail, emptyMessage, demoNotice, maxWidth, padding, onClose, onChoose, onCurrent, onMapPick, busy, restroomGender = 'any', onRestroomGender, favoritePlaces = [], favoriteIds, areaHeight = 720, onBuilding, onFloor, path: controlledPath, onPath: onControlledPath }: {
   target: SearchTarget | null; query: string; onQuery: (value: string) => void; results: readonly CampusPlace[]; detail: (place: CampusPlace) => string;
   places: readonly CampusPlace[]; buildings: readonly CampusBuilding[];
   emptyMessage: string; demoNotice: boolean; maxWidth: number; padding: number; busy: boolean;
@@ -353,10 +427,15 @@ export function PlaceSearch({ target, query, onQuery, results: allResults, place
   onBuilding?: (buildingId: string) => void;
   /** 건물·층 목록에서 층을 골랐을 때(지도가 그 층의 복도·지점을 보인다). 층 목록·건물 목록으로 돌아가면 null. */
   onFloor?: (buildingId: string | null, level: number | null) => void;
+  /** 건물·층 목록 위치를 부모가 들고 있을 때(돌아올 때 같은 위치를 다시 연다). 없으면 시트가 스스로 들고, 검색 대상이 바뀌면 처음으로. */
+  path?: TreePath; onPath?: (path: TreePath) => void;
 }) {
   const word = target === 'to' ? '도착' : '출발';
-  const [path, setPath] = useState<TreePath>(TREE_ROOT);
-  useEffect(() => setPath(TREE_ROOT), [target]);
+  const [innerPath, setInnerPath] = useState<TreePath>(TREE_ROOT);
+  const controlled = controlledPath !== undefined;
+  const path = controlledPath ?? innerPath;
+  const setPath = (next: TreePath) => { if (controlled) onControlledPath?.(next); else setInnerPath(next); };
+  useEffect(() => { if (!controlled) setInnerPath(TREE_ROOT); }, [target, controlled]);
   const browsing = query.trim() === '';
   const gendered = target === 'restroom' && restroomGender !== 'any';
   const places = useMemo(() => (gendered ? restroomCandidates(allPlaces, restroomGender) : allPlaces), [gendered, allPlaces, restroomGender]);
@@ -587,10 +666,22 @@ const c = StyleSheet.create({
   sheetContent: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 16, gap: 14 },
   sheetFooter: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 12, borderTopWidth: 1, borderColor: t.color.divider, gap: 8 },
   savedStar: { color: t.tone.amber.fg, fontSize: t.type.heading, width: 32, textAlign: 'center' },
+  choices: { gap: t.space.sm },
+  singleText: { fontSize: t.type.small, fontWeight: '700', color: t.color.muted },
+  optionScroll: { flexGrow: 0 },
+  optionRow: { flexDirection: 'row', gap: t.space.sm, paddingVertical: 2, paddingRight: 8 },
+  optionCard: { minHeight: 44, gap: 2, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1, borderColor: t.color.border, backgroundColor: t.color.surface },
+  optionCardOn: { borderWidth: 2, borderColor: t.color.primary },
+  optionName: { fontSize: 13, fontWeight: '800', color: t.color.text },
+  optionTimeRow: { flexDirection: 'row', alignItems: 'baseline', gap: 2 },
+  optionTime: { fontSize: 26, fontWeight: '900', color: t.color.text, letterSpacing: -0.5 },
+  optionUnit: { fontSize: 14, fontWeight: '800', color: t.color.text },
+  optionDist: { fontSize: t.type.micro, fontWeight: '700', color: t.color.muted },
+  optionDiff: { fontSize: t.type.micro, color: t.color.muted },
   modeGroup: { gap: t.space.xs },
-  modeRow: { flexDirection: 'row', gap: t.space.xs },
-  // flexBasis 0 + flexGrow 1: 한 줄의 칸들이 글자 길이와 상관없이 같은 폭. 마지막 홀수 칸은 혼자라 전체 폭.
-  mode: { flexGrow: 1, flexBasis: 0, minWidth: 0, minHeight: 44, justifyContent: 'center', alignItems: 'center', paddingVertical: t.space.sm, paddingHorizontal: t.space.sm, borderRadius: 12, backgroundColor: t.color.sunken },
+  // 칩은 글자 길이만큼의 폭으로 줄을 바꿔 흐른다(고정 칸 그리드 없음).
+  modeWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: t.space.xs },
+  mode: { minHeight: 44, justifyContent: 'center', alignItems: 'center', paddingVertical: t.space.sm, paddingHorizontal: t.space.md, borderRadius: 12, backgroundColor: t.color.sunken },
   modeOn: { backgroundColor: t.color.primary },
   modeText: { fontSize: t.type.small, lineHeight: Math.round(t.type.small * 1.35), textAlign: 'center', fontWeight: '600', color: t.color.text }, modeTextOn: { color: 'white' },
   genderCaption: { fontSize: 13, fontWeight: '800', color: t.color.muted },

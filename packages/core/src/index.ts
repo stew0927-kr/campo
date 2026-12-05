@@ -84,6 +84,22 @@ export {
   type LngLat,
   type StepBearing,
 } from './route/bearing.ts';
+export {
+  NARROW_PENALTY_SEC_PER_M,
+  NARROW_WIDTH_M,
+  WEIGHT_SETS,
+  WEIGHT_SET_LIST,
+  weightSet,
+  type WeightSet,
+  type WeightSetId,
+} from './route/weights.ts';
+export {
+  MAX_ROUTE_OPTIONS,
+  findRouteOptions,
+  routeSignature,
+  type RouteOption,
+  type RouteOptionsResult,
+} from './route/alternatives.ts';
 export { STEEP_NOTE } from './route-text.ts';
 export * from './edit/index.ts';
 export {

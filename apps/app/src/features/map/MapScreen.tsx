@@ -802,7 +802,7 @@ export function MapScreen({ active = true, photoCatalog = EMPTY_PHOTO_CATALOG, f
     {messageBlock}
     {restroom && <WheelchairToggle value={restroom.wheelchair} onChange={setWheelchair} />}
     {restroom && <GenderChips value={restroom.gender} onChange={changeRestroomGender} />}
-    {!restroom && <RouteChoices state={options} wheelchair={mode === 'wheelchair'} selectedId={optionId} custom={customMode} mode={mode} onSelect={pickOption} onMode={pickMode} sheetWidth={window.width} />}
+    {!restroom && <RouteChoices state={options} wheelchair={mode === 'wheelchair'} selectedId={optionId} custom={customMode} mode={mode} onSelect={pickOption} onMode={pickMode} onWheelchairOff={() => setWheelchair(false)} sheetWidth={window.width} />}
     {demo !== 'none' && <StatusLine>개발용 가상 경로입니다. 실제 한양대 길이나 건물이 아닙니다.</StatusLine>}
     {data.status === 'ready' && data.counts.edges === 0 && <StatusLine>길찾기 데이터를 준비하고 있습니다.</StatusLine>}
     {buildingId !== null && <TextButton title="실외 지도로 나가기" onPress={exitBuilding} />}
@@ -826,7 +826,7 @@ export function MapScreen({ active = true, photoCatalog = EMPTY_PHOTO_CATALOG, f
     </View>}
     <WheelchairToggle value={restroom ? restroom.wheelchair : mode === 'wheelchair'} onChange={setWheelchair} />
     {restroom && <GenderChips value={restroom.gender} onChange={changeRestroomGender} />}
-    {!restroom && <RouteChoices state={options} wheelchair={mode === 'wheelchair'} selectedId={picked?.id ?? optionId} custom={customMode} mode={mode} onSelect={pickOption} onMode={pickMode} sheetWidth={window.width} />}
+    {!restroom && <RouteChoices state={options} wheelchair={mode === 'wheelchair'} selectedId={picked?.id ?? optionId} custom={customMode} mode={mode} onSelect={pickOption} onMode={pickMode} onWheelchairOff={() => setWheelchair(false)} sheetWidth={window.width} />}
     {messageBlock}
     {routeError && <Notice>{routeError}</Notice>}
     {route && shownRoute ? <>

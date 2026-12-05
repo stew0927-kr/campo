@@ -27,7 +27,7 @@ vi.mock('react-native', async () => {
     PanResponder: { create: () => ({ panHandlers: {} }) },
   };
 });
-import { ROUTE_SINGLE_TEXT, ROUTE_WHEELCHAIR_NONE_TEXT, RouteChoices } from '../src/features/map/MapChrome.tsx';
+import { ROUTE_SINGLE_TEXT, ROUTE_WHEELCHAIR_NONE_TEXT, ROUTE_WHEELCHAIR_ONE_TEXT, RouteChoices } from '../src/features/map/MapChrome.tsx';
 import type { RouteOptionView, RouteOptionsState } from '../src/route/routeOptions.ts';
 import type { CampusRouteView } from '../src/contracts.ts';
 import type { WeightSetId } from '@campo/core';
@@ -42,10 +42,10 @@ const ok = (options: RouteOptionView[]): RouteOptionsState => ({ status: 'ok', o
 const CARD = 'data-label="경로 후보 ';
 const count = (html: string, needle: string) => html.split(needle).length - 1;
 
-function render(state: RouteOptionsState, extra: Partial<{ wheelchair: boolean; selectedId: WeightSetId | null; custom: boolean; onSelect: (id: WeightSetId) => void }> = {}) {
+function render(state: RouteOptionsState, extra: Partial<{ wheelchair: boolean; selectedId: WeightSetId | null; custom: boolean; onSelect: (id: WeightSetId) => void; onWheelchairOff: () => void }> = {}) {
   return renderToStaticMarkup(createElement(RouteChoices, {
     state, wheelchair: extra.wheelchair ?? false, selectedId: extra.selectedId ?? null, custom: extra.custom ?? false, mode: 'shortest',
-    onSelect: extra.onSelect ?? (() => undefined), onMode: () => undefined,
+    onSelect: extra.onSelect ?? (() => undefined), onMode: () => undefined, onWheelchairOff: extra.onWheelchairOff ?? (() => undefined),
   }));
 }
 
@@ -78,16 +78,31 @@ describe('(가) 후보 카드 수와 한 가지 경로 안내', () => {
 });
 
 describe('휠체어 필터', () => {
-  it('켜면 계단 없는 길 후보만 남는다(하나뿐이면 한 줄 안내)', () => {
-    const html = render(ok([FAST, FLAT, WIDE]), { wheelchair: true });
+  it('켜서 후보가 1개만 남으면 카드 없이 「휠체어 경로」 한 줄 + 「해제」, 한 가지 경로 안내는 없다', () => {
+    const onWheelchairOff = vi.fn();
+    const html = render(ok([FAST, FLAT, WIDE]), { wheelchair: true, onWheelchairOff });
     expect(count(html, CARD)).toBe(0);
+    expect(html).toContain(ROUTE_WHEELCHAIR_ONE_TEXT);
+    expect(html).toContain('해제');
+    expect(html).not.toContain(ROUTE_SINGLE_TEXT);
+    expect(html).not.toContain(ROUTE_WHEELCHAIR_NONE_TEXT);
+    expect(html).not.toContain('세부 선택');
+    pressHandlers.get('휠체어 경로 해제')!();
+    expect(onWheelchairOff).toHaveBeenCalledTimes(1);
+  });
+  it('후보 1개 + 휠체어 꺼짐이면 지금처럼 한 가지 경로 안내만', () => {
+    const html = render(ok([FLAT]));
     expect(html).toContain(ROUTE_SINGLE_TEXT);
+    expect(html).not.toContain(ROUTE_WHEELCHAIR_ONE_TEXT);
+    expect(html).not.toContain('해제');
+    expect(pressHandlers.has('휠체어 경로 해제')).toBe(false);
   });
   it('계단 없는 길 후보가 없으면 「휠체어 경로를 찾지 못했습니다」 한 줄', () => {
     const html = render(ok([FAST, WIDE]), { wheelchair: true });
     expect(count(html, CARD)).toBe(0);
     expect(html).toContain(ROUTE_WHEELCHAIR_NONE_TEXT);
     expect(html).not.toContain(ROUTE_SINGLE_TEXT);
+    expect(html).not.toContain('해제');
   });
 });
 

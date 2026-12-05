@@ -312,6 +312,7 @@ export function SwitchRow({ label, value, onChange, disabled = false }: { label:
 export const ROUTE_CARD_WIDTH_RATIO = 0.4;
 export const ROUTE_SINGLE_TEXT = '현재는 한 가지 경로만 제공합니다';
 export const ROUTE_WHEELCHAIR_NONE_TEXT = '휠체어 경로를 찾지 못했습니다';
+export const ROUTE_WHEELCHAIR_ONE_TEXT = '휠체어 경로';
 const cardMinutes = (sec: number) => (sec === 0 ? 0 : Math.max(1, Math.ceil(sec / 60)));
 /**
  * 경로 후보 카드 한 줄(가로 스크롤): 이름 · 큰 숫자 분 · 거리 · 차이 한 줄. 고른 카드는 primary 테두리.
@@ -363,28 +364,32 @@ export function ModeDetail({ value, onChange, initialOpen = false }: { value: Tr
  * - `wheelchair`: 켜면 계단 없는 길 후보만 남긴다(visibleRouteOptions).
  * - `custom`: 세부 선택에서 이동 방식을 고른 상태면 그 방식(`mode`)이 선택이고 카드는 고른 것이 없다.
  * - 후보가 하나뿐이면(단일) 카드도 세부 선택도 없이 한 줄만 보인다.
+ * - 휠체어를 켜서 남은 후보가 하나뿐이면 한 가지 경로 안내 대신 「휠체어 경로」 한 줄과 「해제」(`onWheelchairOff`)만 보인다.
  */
-export function RouteChoices({ state, wheelchair, selectedId, custom, mode, onSelect, onMode, sheetWidth }: {
+export function RouteChoices({ state, wheelchair, selectedId, custom, mode, onSelect, onMode, onWheelchairOff, sheetWidth }: {
   state: RouteOptionsState; wheelchair: boolean; selectedId: WeightSetId | null; custom: boolean; mode: TravelMode;
-  onSelect: (id: WeightSetId) => void; onMode: (mode: TravelMode) => void; sheetWidth?: number;
+  onSelect: (id: WeightSetId) => void; onMode: (mode: TravelMode) => void; onWheelchairOff: () => void; sheetWidth?: number;
 }) {
   const ok = state.status === 'ok';
   const visible = ok ? visibleRouteOptions(state.options, wheelchair) : [];
   const picked = custom ? null : pickedRouteOption(visible, selectedId);
   const single = ok && !custom && visible.length === 1;
+  const wheelchairOne = ok && wheelchair && visible.length === 1;
   return <View style={c.choices}>
     {ok && wheelchair && visible.length === 0 && <StatusLine>{ROUTE_WHEELCHAIR_NONE_TEXT}</StatusLine>}
-    {single && <Text style={c.singleText}>{ROUTE_SINGLE_TEXT}</Text>}
+    {wheelchairOne && <StatusLine>{ROUTE_WHEELCHAIR_ONE_TEXT}</StatusLine>}
+    {wheelchairOne && <TextButton title="해제" accessibilityLabel="휠체어 경로 해제" onPress={onWheelchairOff} />}
+    {single && !wheelchairOne && <Text style={c.singleText}>{ROUTE_SINGLE_TEXT}</Text>}
     {visible.length >= 2 && <RouteOptionCards options={visible} selectedId={picked?.id ?? null} onSelect={onSelect} {...(sheetWidth === undefined ? {} : { sheetWidth })} />}
-    {!single && <ModeDetail value={custom ? mode : null} onChange={onMode} initialOpen={custom} />}
+    {!single && !wheelchairOne && <ModeDetail value={custom ? mode : null} onChange={onMode} initialOpen={custom} />}
   </View>;
 }
 /** Quiet one-line status used inside sheets instead of large warning boxes. */
 export function StatusLine({ children }: { children: ReactNode }) {
   return <View style={c.status}><View style={c.statusDot} /><Text style={c.statusText}>{children}</Text></View>;
 }
-export function TextButton({ title, onPress, disabled = false }: { title: string; onPress: () => void; disabled?: boolean }) {
-  return <Pressable accessibilityRole="button" disabled={disabled} accessibilityState={{ disabled }} onPress={onPress} style={({ pressed }) => [c.textButton, (pressed || disabled) && { opacity: 0.5 }]}><Text style={c.textButtonText}>{title}</Text></Pressable>;
+export function TextButton({ title, onPress, disabled = false, accessibilityLabel }: { title: string; onPress: () => void; disabled?: boolean; accessibilityLabel?: string }) {
+  return <Pressable accessibilityRole="button" {...(accessibilityLabel === undefined ? {} : { accessibilityLabel })} disabled={disabled} accessibilityState={{ disabled }} onPress={onPress} style={({ pressed }) => [c.textButton, (pressed || disabled) && { opacity: 0.5 }]}><Text style={c.textButtonText}>{title}</Text></Pressable>;
 }
 export function Stat({ value, label }: { value: string; label: string }) {
   return <View style={c.stat}><Text style={c.statValue}>{value}</Text><Text style={c.statLabel}>{label}</Text></View>;

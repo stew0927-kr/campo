@@ -15,7 +15,7 @@ import { theme as t, type Tone } from '../../ui/theme.ts';
 import { useFestivalCampus } from '../../hooks/useFestivalCampus.ts';
 import { useFestivalOverlay } from '../../hooks/useFestivalOverlay.ts';
 import { BoothMap } from './BoothMap.tsx';
-import { BoothBody, BoothDayChips, BoothMeta } from './BoothDayParts.tsx';
+import { BoothBody, BoothDayChips } from './BoothDayParts.tsx';
 import { FestivalViewSwitch, type ViewGlyph } from './FestivalViewSwitch.tsx';
 import { drawnOverlay } from './overlay.ts';
 import {
@@ -95,8 +95,9 @@ export function FestivalScreen({ data, active = true, sourceMode = 'demo', sourc
   // 분류 칩에 그날 곳 수를 보인다(0곳이면 누를 필요가 없다는 걸 바로 안다 — 전부 부스인 날 '주점'을 눌러 빈 목록을 보는 일 방지).
   const categoryLabels = useMemo(() => {
     const open = openRows(dayRows);
+    // '전체'는 구역 칩의 '전체 (13)'과 이름이 겹치지 않도록 수를 붙이지 않는다.
     return Object.fromEntries(CATEGORIES.map((item) => [item,
-      `${item} (${item === '전체' ? open.length : open.filter((row) => row.category === item).length})`])) as Record<(typeof CATEGORIES)[number], string>;
+      item === '전체' ? '전체' : `${item} (${open.filter((row) => row.category === item).length})`])) as Record<(typeof CATEGORIES)[number], string>;
   }, [dayRows]);
 
   const notice = <SourceNotice sourceMode={sourceMode} sourceNotice={sourceNotice} onReload={onReload}
@@ -297,15 +298,23 @@ function BoothDetail({ input, boothKey, initialDayId, nodes, demo, notice, onBac
     <Button tone="ghost" title="← 부스 목록으로" onPress={onBack} />
     {notice}
     <Hero eyebrow={model.mapNumber !== null ? `${model.mapNumber}번` : null} title={model.title} subtitle={model.sub} />
+    {/* 상세는 세 블록으로 고정한다: 무엇(소개) · 어디(위치·길찾기) · 언제(운영일). 그 밖의 안내는 아래 접힌 영역. */}
+    <SectionHeader title="무엇" caption="이 부스에서 하는 일" />
     <Card raised={false}>
-      <BoothDayChips chips={model.chips} dayId={model.dayId} onPick={setDayId} />
-      <View accessibilityLiveRegion="polite"><BoothMeta openDays={model.openDaysText} location={model.location} /></View>
       {model.body.length > 0 ? <BoothBody body={model.body} name={name} />
         : <Body>{model.closed ? '이날은 운영하지 않습니다. 다른 날짜를 골라 주세요.' : '부스 소개가 아직 공개되지 않았습니다.'}</Body>}
-      <DestinationActions destination={boothDestination({ boothKey, name, nodeId, zone: booth?.zone ?? null }, demo)} star />
     </Card>
-    <SectionHeader title="부스 위치" />
-    <BoothMap blocks detail focusBoothIds={[boothKey]} />
+    <SectionHeader title="어디" caption="지도에서 이 자리" />
+    <Card raised={false}>
+      <Meta label="위치" value={model.location} />
+      <DestinationActions destination={boothDestination({ boothKey, name, nodeId, zone: booth?.zone ?? null }, demo)} star />
+      <BoothMap blocks detail focusBoothIds={[boothKey]} />
+    </Card>
+    <SectionHeader title="언제" caption="운영하는 날" />
+    <Card raised={false}>
+      <BoothDayChips chips={model.chips} dayId={model.dayId} onPick={setDayId} />
+      <View accessibilityLiveRegion="polite"><Meta label="운영일" value={model.openDaysText} /></View>
+    </Card>
   </>;
 }
 

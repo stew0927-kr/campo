@@ -29,9 +29,9 @@ export function DestinationActions({ destination, star = false, canNavigate = tr
           <ActionCell><Button disabled={!canNavigate} title="여기까지 길찾기" onPress={() => dispatch({ type: 'navigate', destination })} /></ActionCell>
           <ActionCell><Button secondary title={favoriteLabel} onPress={toggleFavorite} /></ActionCell>
         </ActionRow>}
-    <View accessibilityLiveRegion="polite" style={(favorite || (star && favoriteChanged)) && st.status}>
-      {favorite && <Caption>{star && favoriteChanged ? '내정보의 즐겨찾기에 저장했습니다.' : '내정보의 즐겨찾기에서 확인하실 수 있습니다.'}</Caption>}
-      {star && favoriteChanged && !favorite && <Caption>즐겨찾기를 해제했습니다.</Caption>}
+    {/* Feedback only right after a toggle (no standing hint under the button). */}
+    <View accessibilityLiveRegion="polite" style={favoriteChanged && st.status}>
+      {favoriteChanged && <Caption>{favorite ? '내정보의 즐겨찾기에 저장했습니다.' : '즐겨찾기를 해제했습니다.'}</Caption>}
     </View>
   </View>;
 }
@@ -45,5 +45,5 @@ const st = StyleSheet.create({
   starButton: { width: STAR_SIZE, minHeight: 48, flexShrink: 0, alignItems: 'center', justifyContent: 'center', borderWidth: 1,
     borderColor: t.color.border, borderRadius: t.radii.button, backgroundColor: t.color.surface },
   star: { color: t.color.primary, fontSize: 24, lineHeight: 30 },
-  status: { marginTop: t.space.sm },
+  status: { marginTop: t.space.xs },
 });

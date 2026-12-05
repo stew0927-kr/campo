@@ -34,3 +34,7 @@ CAMPO_CHROMIUM=/usr/bin/chromium node apps/app/test/uiHarness/check.mjs
 - `maplibre.tsx`: 네이티브 스타일의 레이어 쌓기(`beforeId` 없으면 맨 위, 있으면 그 레이어가 생길 때까지 기다렸다 바로 아래, 언마운트하면 뺌)를 흉내 냅니다. `layerOrder.html`이 실제 `CampusMap`을 경로·실내 층 드나들기·축제·건물 강조·안내로 바꿔 가며 그리는 순서(`CampusMap layer order` 시나리오)를 검사합니다.
 - `boothSheet.html`: 실제 `BoothSheet`에 예시 부스(말랑하냥)를 SQL 예시 실행 결과 줄(`test/fixtures/mallangBoothRows.json`)과 실제 축제 오버레이 파일로 띄웁니다. 사진은 `supabase/examples/booth-photos`를 가로채 돌려줍니다(`festival booth sheet` 시나리오).
 - `indoorFixture.ts`: 주소에 `?fixture=edge`가 있을 때만 실내 시험 데이터에 남녀공용·가족·성별 미지정·알 수 없는 값 화장실, 층 미확인 장소, 층 없는 건물을 더합니다. `src/`·`data/`의 데이터는 바꾸지 않습니다.
+
+### 화면 캡처(시각 검수용, `capture.mjs`)
+
+`node apps/app/test/uiHarness/capture.mjs` 한 줄로 loopback Vite 서버(포트 5219)를 직접 띄우고, 360×800·deviceScaleFactor 2로 실제 화면을 찍어 `artifacts/ui-review/round-N/`(N은 다음 빈 번호, `CAMPO_UI_REVIEW_DIR`로 지정 가능)에 고정 이름 PNG로 저장합니다: `boot-splash`, `tab-map`, `tab-essay(-2)`, `essay-detail`, `tab-festival`, `festival-timetable`, `festival-booths(-2)`, `festival-booth-detail`(한마당 주점 1곳), `tab-events(-2)`, `event-detail`, `tab-me(-2)`, `map-route`. 탭 이동은 실제 TabBar 버튼을 누르고, 서버 연결 없이 앱의 예시 데이터로 화면을 채웁니다. `CAMPO_UI_FONT_SCALE=1.3`이면 같은 화면을 글자 1.3배로 `font-1.3/`에 한 벌 더 찍습니다. `CAMPO_UI_URL`이 있으면 그 서버를 재사용하고, Playwright 기본 브라우저가 없으면 `/opt/pw-browsers/chromium` 등 시스템 Chromium을 씁니다(`CAMPO_CHROMIUM`으로 지정 가능). 동작은 검사하지 않으며(그건 `check.mjs`), `artifacts/`는 커밋하지 않습니다. DOM 대체 화면이므로 네이티브 블러·글꼴·그림자·지도 타일은 실기기와 다릅니다.

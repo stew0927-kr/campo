@@ -1363,7 +1363,7 @@ try {
     await button(p, '위치 안내 시작').click(); await p.getByLabel('단계별 위치 안내').waitFor();
     await absent(text(p, '검사 말풍선')); await checked(chip, false);
     await chip.click(); await checked(chip, true);
-    await text(p, '검사 말풍선').waitFor(); await text(p, '지도의 사진이나 말풍선을 누르면 로드뷰로 볼 수 있어요.').waitFor();
+    await text(p, '검사 말풍선').waitFor();
     // Off again: gone at once.
     await chip.click(); await absent(text(p, '검사 말풍선')); await chip.click(); await text(p, '검사 말풍선').waitFor();
     await p.getByLabel('검사 로드뷰 말풍선').getByRole('button').click(); await roadview(p).waitFor();

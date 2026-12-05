@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from '
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import { Aura, Glass } from './glass.tsx';
 import { screenLayout } from './layout.ts';
-import { theme as t, type Tone } from './theme.ts';
+import { depth, onehand, theme as t, type Tone } from './theme.ts';
 export { Glass, registerGlassBackdrop } from './glass.tsx';
 
 /**
@@ -10,7 +10,11 @@ export { Glass, registerGlassBackdrop } from './glass.tsx';
  * controls, filter chips, banners, the search field — and for floating cards over a soft aura; text stays navy on
  * high-opacity glass for contrast. Every pressable is at least 44pt tall.
  */
-export function Page({ title, subtitle, eyebrow, trailing, children, resetKey, quiet = false }: { quiet?: boolean; title: string; subtitle?: string; eyebrow?: string; trailing?: ReactNode; children: ReactNode; resetKey?: string | number | null }) {
+/**
+ * A content tab page. The app bar is the title alone (no eyebrow, no subtitle line by default). `footer` is the thumb-zone
+ * action bar: it stays fixed under the scroll view, right above the tab bar, so the main action never scrolls away.
+ */
+export function Page({ title, subtitle, trailing, children, resetKey, quiet = false, footer }: { quiet?: boolean; title: string; subtitle?: string; eyebrow?: string; trailing?: ReactNode; children: ReactNode; resetKey?: string | number | null; footer?: ReactNode }) {
   const window = useWindowDimensions();
   const layout = screenLayout(window.width, window.height, window.fontScale);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -20,7 +24,6 @@ export function Page({ title, subtitle, eyebrow, trailing, children, resetKey, q
     <ScrollView ref={scroll} style={s.scroll} contentContainerStyle={[s.pageContent, { padding: layout.padding, maxWidth: layout.maxContentWidth, width: '100%', alignSelf: 'center' }, quiet && { paddingBottom: t.space.lg }]} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets nestedScrollEnabled>
       <View style={s.pageHeader}>
         <View style={{ flex: 1, gap: 2 }}>
-          {eyebrow && <Text style={s.eyebrow}>{eyebrow}</Text>}
           <Text accessibilityRole="header" style={s.title}>{title}</Text>
           {subtitle && <Text style={s.subtitle}>{subtitle}</Text>}
         </View>
@@ -28,7 +31,12 @@ export function Page({ title, subtitle, eyebrow, trailing, children, resetKey, q
       </View>
       {children}
     </ScrollView>
+    {footer ? <BottomBar maxWidth={layout.maxContentWidth} padding={layout.padding}>{footer}</BottomBar> : null}
   </View>;
+}
+/** Thumb-zone action bar under a page: one full-width primary action (54dp) and at most one small secondary control. */
+export function BottomBar({ children, maxWidth = 960, padding = 16 }: { children: ReactNode; maxWidth?: number; padding?: number }) {
+  return <View style={s.bottomBar}><View style={{ width: '100%', maxWidth, alignSelf: 'center', paddingHorizontal: padding }}>{children}</View></View>;
 }
 export function ActionRow({ children }: { children: ReactNode }) {
   const window = useWindowDimensions();
@@ -45,10 +53,33 @@ export function ActionCell({ children }: { children: ReactNode }) {
   const layout = screenLayout(window.width, window.height, window.fontScale);
   return <View style={layout.stackActions ? s.cellStacked : s.cellRow}>{children}</View>;
 }
-/** A glass content card. */
-export function Card({ children, style, tint, strength, raised }: { raised?: boolean; children: ReactNode; style?: StyleProp<ViewStyle>; tint?: string; strength?: 'soft' | 'regular' | 'strong' }) {
-  return <Glass style={[s.card, style]} {...(raised === undefined ? {} : { raised })} {...(tint ? { tint } : {})} {...(strength ? { strength } : {})}>{children}</Glass>;
+/**
+ * An opaque content card (content layer: no glass). White on the grey-blue page, 22dp corners, 20dp padding and a shallow,
+ * wide shadow. `raised={false}` keeps the card but drops the shadow for cards nested in a list. `strength` is accepted for
+ * older call sites and ignored.
+ */
+export function Card({ children, style, tint, raised = true }: { raised?: boolean; children: ReactNode; style?: StyleProp<ViewStyle>; tint?: string; strength?: 'soft' | 'regular' | 'strong' }) {
+  return <View style={[s.card, raised ? depth : s.cardFlatEdge, tint ? { backgroundColor: t.color.soft } : null, style]}>{children}</View>;
 }
+/**
+ * A whole-card pressable row (replaces a card plus a "상세 보기" button). The visible content is the label; the chevron is
+ * decorative. `label` is the screen reader name.
+ */
+export function RowCard({ label, onPress, children, style, dim = false }: { label: string; onPress: () => void; children: ReactNode; style?: StyleProp<ViewStyle>; dim?: boolean }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
+    style={({ pressed }) => [s.card, depth, s.rowCard, dim && s.rowCardDim, pressed && s.rowCardPressed, style]}>
+    <View style={s.rowCardBody}>{children}</View>
+    <Text accessible={false} importantForAccessibility="no" style={s.rowChevron}>›</Text>
+  </Pressable>;
+}
+/** A key figure: big value with a small unit, then a short label (e.g. 08:30 / 가장 이른 입실 마감). */
+export function Figure({ value, unit, label, onDark = false }: { value: string; unit?: string | null; label: string; onDark?: boolean }) {
+  return <View style={s.figure}>
+    <Text numberOfLines={1} adjustsFontSizeToFit style={[s.figureValue, onDark && s.onDark]}>{value}{unit ? <Text style={[s.figureUnit, onDark && s.onDarkMuted]}>{` ${unit}`}</Text> : null}</Text>
+    <Text style={[s.figureLabel, onDark && s.onDarkMuted]}>{label}</Text>
+  </View>;
+}
+export function Figures({ children }: { children: ReactNode }) { return <View style={s.figures}>{children}</View>; }
 export function Heading({ children }: { children: ReactNode }) { return <Text accessibilityRole="header" style={s.heading}>{children}</Text>; }
 export function Body({ children, strong = false }: { children: ReactNode; strong?: boolean }) { return <Text style={[s.body, strong && s.bodyStrong]}>{children}</Text>; }
 export function Caption({ children }: { children: ReactNode }) { return <Text style={s.caption}>{children}</Text>; }
@@ -58,9 +89,9 @@ export function Button({ title, onPress, disabled = false, secondary = false, to
   const kind: ButtonTone = tone ?? (secondary ? 'secondary' : 'primary');
   return <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={({ pressed }) => [s.button, compact && s.buttonCompact, kind === 'secondary' && s.secondary, kind === 'ghost' && s.ghost, pressed && !disabled && (kind === 'primary' ? s.buttonPressed : s.secondaryPressed), disabled && s.disabled]}><Text style={kind === 'primary' ? s.buttonText : s.link}>{title}</Text></Pressable>;
 }
-/** Scrollable filter pills on a glass track. */
-export function Chips<T extends string>({ values, value, onChange, wrap = false }: { values: readonly T[]; value: T; onChange: (value: T) => void; wrap?: boolean }) {
-  const chips = values.map((item) => <Pressable key={item} accessibilityRole="button" accessibilityState={{ selected: value === item }} onPress={() => onChange(item)} style={[s.chip, value === item && s.selected]}><Text style={[s.chipText, value === item && s.chipTextSelected]}>{item}</Text></Pressable>);
+/** Filter pills. Selection is shown by the navy fill, white text and weight only (no check mark). `labels` adds counts. */
+export function Chips<T extends string>({ values, value, onChange, wrap = false, labels }: { values: readonly T[]; value: T; onChange: (value: T) => void; wrap?: boolean; labels?: Partial<Record<T, string>> }) {
+  const chips = values.map((item) => <Pressable key={item} accessibilityRole="button" accessibilityState={{ selected: value === item }} onPress={() => onChange(item)} style={({ pressed }) => [s.chip, value === item && s.selected, pressed && value !== item && s.chipPressed]}><Text style={[s.chipText, value === item && s.chipTextSelected]}>{labels?.[item] ?? item}</Text></Pressable>);
   return wrap ? <View style={[s.chips, s.wrappedChips]}>{chips}</View>
     : <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>{chips}</ScrollView>;
 }
@@ -119,13 +150,13 @@ export function Meta({ label, value }: { label: string; value: string }) {
 }
 /** A glass search field with a leading glyph. */
 export function SearchField({ value, onChangeText, placeholder, label, clearLabel }: { value: string; onChangeText: (value: string) => void; placeholder: string; label: string; clearLabel?: string }) {
-  return <Glass radius={t.radii.field + 4} strength="strong" raised={false} style={s.searchWrap}>
+  return <View style={s.searchWrap}>
     <Text style={s.searchGlyph}>⌕</Text>
     <TextInput accessibilityLabel={label} placeholder={placeholder} placeholderTextColor={clearLabel ? t.color.muted : t.color.faint} value={value} onChangeText={onChangeText} style={s.searchInput} />
     {clearLabel && value.length > 0 && <Pressable accessibilityRole="button" accessibilityLabel={clearLabel} onPress={() => onChangeText('')} style={s.searchClear}>
       <Text style={s.searchGlyph}>×</Text>
     </Pressable>}
-  </Glass>;
+  </View>;
 }
 /** A timeline slot: time rail on the left, cards on the right. */
 export function TimelineSlot({ time, caption, last = false, children }: { time: string; caption?: string | null; last?: boolean; children: ReactNode }) {
@@ -142,14 +173,14 @@ export function TimelineSlot({ time, caption, last = false, children }: { time: 
 /** Collapsible section so long rules (safety, items) do not stretch the page. Closed by default. */
 export function Disclosure({ title, caption, glyph, tone = 'navy', defaultOpen = false, children }: { title: string; caption?: string | null; glyph?: string; tone?: Tone; defaultOpen?: boolean; children: ReactNode }) {
   const [open, setOpen] = useState(defaultOpen);
-  return <Glass style={s.disclosure}>
+  return <View style={[s.disclosure, depth]}>
     <Pressable accessibilityRole="button" accessibilityLabel={`${title} ${open ? '접기' : '펼치기'}`} accessibilityState={{ expanded: open }} onPress={() => setOpen((old) => !old)} style={s.disclosureHead}>
       {glyph ? <IconBubble glyph={glyph} tone={tone} size={36} /> : null}
       <View style={{ flex: 1, gap: 1 }}><Text style={s.rowTitle}>{title}</Text>{caption ? <Text numberOfLines={2} style={s.caption}>{caption}</Text> : null}</View>
       <Text style={s.chevron}>{open ? '⌃' : '⌄'}</Text>
     </Pressable>
     {open && <View style={s.disclosureBody}>{children}</View>}
-  </Glass>;
+  </View>;
 }
 /** Bullet list for rules and notices. */
 export function Bullets({ items }: { items: readonly string[] }) {
@@ -178,55 +209,70 @@ export function Progress({ value, tone = 'blue' }: { value: number; tone?: Tone 
 }
 export const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: t.color.bg, overflow: 'hidden' }, scroll: { flex: 1, backgroundColor: 'transparent' },
-  pageContent: { padding: t.space.md, gap: 14, paddingBottom: 48 },
-  pageHeader: { flexDirection: 'row', alignItems: 'flex-end', gap: 12, paddingTop: 8, paddingBottom: 4 },
+  pageContent: { padding: t.space.md, gap: onehand.cardGap, paddingBottom: 48 },
+  pageHeader: { flexDirection: 'row', alignItems: 'flex-end', gap: 12, paddingTop: 12, paddingBottom: 2 },
+  bottomBar: { flexShrink: 0, paddingTop: 10, paddingBottom: 10, backgroundColor: 'rgba(255, 255, 255, 0.96)', borderTopWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(20, 42, 68, 0.12)',
+    shadowColor: '#0B1F3A', shadowOpacity: 0.06, shadowRadius: 16, shadowOffset: { width: 0, height: -4 }, elevation: 8 },
   eyebrow: { fontSize: t.type.micro, fontWeight: '800', color: t.color.primary, letterSpacing: 0.4 },
-  title: { fontSize: 28, lineHeight: 34, fontWeight: '800', color: t.color.text, letterSpacing: -0.6 },
+  title: { fontSize: 30, lineHeight: 37, fontWeight: '800', color: t.color.text, letterSpacing: -0.7 },
   subtitle: { fontSize: t.type.small, lineHeight: 19, color: t.color.muted, flexShrink: 1 },
   heading: { fontSize: t.type.heading, lineHeight: 24, fontWeight: '700', color: t.color.text, letterSpacing: -0.2 },
   body: { fontSize: 14, lineHeight: 21, color: t.color.muted, flexShrink: 1 },
   bodyStrong: { color: t.color.text, fontWeight: '600' },
-  caption: { fontSize: t.type.micro, lineHeight: 17, color: t.color.muted, flexShrink: 1 },
-  card: { padding: 18, gap: 10 },
+  caption: { fontSize: t.type.small, lineHeight: 18, color: t.color.muted, flexShrink: 1 },
+  card: { padding: onehand.cardPad, gap: 12, borderRadius: t.radii.card, backgroundColor: t.color.surface },
+  cardFlatEdge: { borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(20, 42, 68, 0.10)' },
+  rowCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  rowCardBody: { flex: 1, minWidth: 0, gap: 6 },
+  rowCardDim: { opacity: 0.72 },
+  rowCardPressed: { backgroundColor: '#F2F5FA' },
+  rowChevron: { fontSize: 28, lineHeight: 30, color: '#A7B2C1', fontWeight: '300', marginRight: -4 },
+  figures: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 20, rowGap: 12, marginTop: 4 },
+  figure: { flexGrow: 1, flexShrink: 1, minWidth: 0, gap: 2 },
+  figureValue: { fontSize: t.type.figure, lineHeight: 34, fontWeight: '800', color: t.color.text, letterSpacing: -0.6 },
+  figureUnit: { fontSize: 15, fontWeight: '700', color: t.color.muted, letterSpacing: 0 },
+  figureLabel: { fontSize: 13, lineHeight: 18, color: t.color.muted },
+  onDark: { color: '#FFFFFF' }, onDarkMuted: { color: t.glass.onHero },
   cardFlat: { borderRadius: t.radii.card, backgroundColor: t.color.surface, padding: 18, gap: 10, borderWidth: 1, borderColor: t.color.border },
   notice: { paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, backgroundColor: t.color.warningBg, borderWidth: 1, borderColor: 'rgba(138, 82, 0, 0.14)' },
   warning: { fontSize: t.type.small, lineHeight: 19, color: t.color.warning },
-  button: { minHeight: 48, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 14, backgroundColor: t.color.primary, alignItems: 'center', justifyContent: 'center', minWidth: 0 },
-  buttonCompact: { minHeight: 44, paddingVertical: 10, paddingHorizontal: 14 },
+  button: { minHeight: onehand.ctaHeight, paddingVertical: 14, paddingHorizontal: 18, borderRadius: t.radii.button, backgroundColor: t.color.primary, alignItems: 'center', justifyContent: 'center', minWidth: 0 },
+  buttonCompact: { minHeight: 44, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 14 },
   buttonPressed: { backgroundColor: t.color.primaryPressed }, disabled: { opacity: 0.4 },
   secondary: { backgroundColor: t.color.soft }, ghost: { backgroundColor: 'rgba(255, 255, 255, 0.7)', borderWidth: 1, borderColor: t.glass.edge }, secondaryPressed: { backgroundColor: '#DCE6FF' },
-  buttonText: { color: 'white', fontSize: t.type.body, fontWeight: '700', textAlign: 'center', flexShrink: 1, lineHeight: 21 },
+  buttonText: { color: 'white', fontSize: 17, fontWeight: '800', textAlign: 'center', flexShrink: 1, lineHeight: 22 },
   link: { color: t.color.primary, fontSize: 14, fontWeight: '700', textAlign: 'center', flexShrink: 1, lineHeight: 20 },
   cellRow: { flex: 1, minWidth: 0 }, cellStacked: { alignSelf: 'stretch' },
   chips: { gap: 8, paddingVertical: 2 },
-  chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, borderRadius: t.radii.pill, borderWidth: 1, borderColor: t.glass.edge, backgroundColor: t.glass.fill },
+  chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, borderRadius: t.radii.pill, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(20, 42, 68, 0.14)', backgroundColor: t.color.surface },
+  chipPressed: { backgroundColor: t.color.soft },
   wrappedChips: { flexDirection: 'row', flexWrap: 'wrap' },
   selected: { backgroundColor: t.color.text, borderColor: t.color.text },
-  chipText: { color: t.color.text, fontSize: 14, fontWeight: '600' }, chipTextSelected: { color: 'white', fontWeight: '700' },
+  chipText: { color: t.color.text, fontSize: 15, fontWeight: '600' }, chipTextSelected: { color: 'white', fontWeight: '800' },
   segTrack: { padding: 4 }, segRow: { flexDirection: 'row', gap: 4 },
   seg: { flex: 1, minHeight: 44, minWidth: 0, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
   segOn: { backgroundColor: t.color.surface, shadowColor: '#0B1F3A', shadowOpacity: 0.1, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
   segText: { fontSize: 14, fontWeight: '600', color: t.color.muted, textAlign: 'center' }, segTextOn: { color: t.color.text, fontWeight: '800' },
-  badge: { alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 3, borderRadius: t.radii.pill, maxWidth: '100%' },
-  badgeText: { fontSize: 11, lineHeight: 15, fontWeight: '800' },
-  section: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingTop: 10 },
-  sectionTitle: { fontSize: 19, lineHeight: 26, fontWeight: '800', color: t.color.text, letterSpacing: -0.3 },
-  hero: { borderRadius: t.radii.hero, backgroundColor: t.color.text, padding: 20, gap: 8, overflow: 'hidden', shadowColor: '#0B1F3A', shadowOpacity: 0.22, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 6 },
+  badge: { alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 3, borderRadius: t.radii.pill, maxWidth: '100%' },
+  badgeText: { fontSize: 12, lineHeight: 16, fontWeight: '800' },
+  section: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingTop: 16 },
+  sectionTitle: { fontSize: 20, lineHeight: 27, fontWeight: '800', color: t.color.text, letterSpacing: -0.4 },
+  hero: { borderRadius: t.radii.hero, backgroundColor: t.color.text, padding: 22, gap: 10, overflow: 'hidden', shadowColor: '#0B1F3A', shadowOpacity: 0.16, shadowRadius: 28, shadowOffset: { width: 0, height: 10 }, elevation: 5 },
   heroGlow: { position: 'absolute', width: 260, height: 260, borderRadius: 130, opacity: 0.55 },
   heroRim: { position: 'absolute', top: 0, left: 24, right: 24, height: 1, backgroundColor: t.glass.heroRim },
-  heroEyebrow: { fontSize: t.type.micro, fontWeight: '800', color: t.glass.onHero, letterSpacing: 0.4 },
+  heroEyebrow: { fontSize: 13, lineHeight: 18, fontWeight: '700', color: t.glass.onHero },
   heroTitle: { fontSize: 24, lineHeight: 31, fontWeight: '800', color: '#FFFFFF', letterSpacing: -0.5 },
   heroSubtitle: { fontSize: 14, lineHeight: 21, color: t.glass.onHero },
-  heroStats: { flexDirection: 'row', gap: 8, marginTop: 6 },
-  heroStat: { flex: 1, minWidth: 0, borderRadius: 16, paddingVertical: 10, paddingHorizontal: 12, backgroundColor: 'rgba(255, 255, 255, 0.1)', borderWidth: 1, borderColor: t.glass.heroRim, gap: 2 },
-  heroStatValue: { fontSize: 17, lineHeight: 23, fontWeight: '800', color: '#FFFFFF' },
-  heroStatLabel: { fontSize: 11, lineHeight: 15, color: t.glass.onHero },
+  heroStats: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 20, rowGap: 12, marginTop: 8 },
+  heroStat: { flex: 1, minWidth: 96, gap: 2 },
+  heroStatValue: { fontSize: 26, lineHeight: 32, fontWeight: '800', color: '#FFFFFF', letterSpacing: -0.6 },
+  heroStatLabel: { fontSize: 13, lineHeight: 18, color: t.glass.onHero },
   banner: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', padding: 14, borderRadius: 18, borderWidth: 1 },
   bannerIcon: { fontSize: 20, lineHeight: 24 }, bannerTitle: { fontSize: 14, lineHeight: 20, fontWeight: '800' }, bannerBody: { fontSize: 13, lineHeight: 19 },
   meta: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
   metaLabel: { width: 64, fontSize: 13, lineHeight: 20, color: t.color.faint, fontWeight: '600' },
   metaValue: { flex: 1, fontSize: 14, lineHeight: 20, color: t.color.text, fontWeight: '600' },
-  searchWrap: { flexDirection: 'row', alignItems: 'center', paddingLeft: 14, minHeight: 50 },
+  searchWrap: { flexDirection: 'row', alignItems: 'center', paddingLeft: 16, minHeight: 52, borderRadius: 16, backgroundColor: t.color.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(20, 42, 68, 0.12)' },
   searchGlyph: { fontSize: 18, color: t.color.faint, marginRight: 6 },
   searchClear: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   searchInput: { flex: 1, minHeight: 48, paddingRight: 14, paddingVertical: 10, fontSize: t.type.body, color: t.color.text, minWidth: 0 },
@@ -237,10 +283,10 @@ export const s = StyleSheet.create({
   tlDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: t.color.primary, borderWidth: 2, borderColor: '#FFFFFF', marginTop: 6, marginLeft: 2 },
   tlLine: { flex: 1, width: 2, marginLeft: 6, marginTop: 4, borderRadius: 1, backgroundColor: 'rgba(31, 94, 255, 0.18)', minHeight: 16 },
   tlBody: { flex: 1, minWidth: 0, gap: 8, paddingBottom: 14 },
-  disclosure: { overflow: 'hidden' },
-  disclosureHead: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 10 },
-  disclosureBody: { paddingHorizontal: 16, paddingBottom: 16, gap: 10 },
-  rowTitle: { fontSize: 15, lineHeight: 21, fontWeight: '700', color: t.color.text },
+  disclosure: { borderRadius: t.radii.card, backgroundColor: t.color.surface },
+  disclosureHead: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingVertical: 12 },
+  disclosureBody: { paddingHorizontal: 20, paddingBottom: 20, gap: 10 },
+  rowTitle: { fontSize: 16, lineHeight: 22, fontWeight: '700', color: t.color.text },
   chevron: { fontSize: 18, color: t.color.faint, width: 20, textAlign: 'center' },
   bullet: { fontSize: 14, lineHeight: 21, color: t.color.primary, fontWeight: '800' },
   divider: { height: 1, backgroundColor: t.color.divider },

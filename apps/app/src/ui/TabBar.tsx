@@ -36,13 +36,13 @@ const TabButton = memo(function TabButton({ name, index, on, short, minHeight, o
   </Pressable>;
 });
 const s = StyleSheet.create({
-  frame: { backgroundColor: t.color.surface, borderTopWidth: 1, borderColor: t.color.divider, flexShrink: 0 },
+  frame: { backgroundColor: t.color.surface, borderTopWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(20, 42, 68, 0.14)', flexShrink: 0 },
   tabs: { flexDirection: 'row', width: '100%', alignSelf: 'center' },
-  tab: { flex: 1, minWidth: 44, alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: 4, paddingTop: 7, paddingBottom: 5 },
-  iconWrap: { minWidth: 44, minHeight: 27, alignItems: 'center', justifyContent: 'center', borderRadius: t.radii.pill },
-  icon: { width: 22, height: 22 },
-  mapIcon: { width: 24, height: 24 },
+  tab: { flex: 1, minWidth: 44, alignItems: 'center', justifyContent: 'center', gap: 3, paddingHorizontal: 4, paddingTop: 8, paddingBottom: 6 },
+  iconWrap: { width: 56, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: t.radii.pill },
+  icon: { width: 25, height: 25 },
+  mapIcon: { width: 27, height: 27 },
   iconOn: { backgroundColor: t.color.soft },
-  label: { color: t.color.muted, fontSize: 11, fontWeight: '600', textAlign: 'center', maxWidth: '100%' },
+  label: { color: t.color.muted, fontSize: 11, lineHeight: 14, fontWeight: '600', textAlign: 'center', maxWidth: '100%' },
   active: { color: t.color.primary, fontWeight: '800' },
 });

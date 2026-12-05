@@ -59,8 +59,8 @@ export function Button({ title, onPress, disabled = false, secondary = false, to
   return <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={({ pressed }) => [s.button, compact && s.buttonCompact, kind === 'secondary' && s.secondary, kind === 'ghost' && s.ghost, pressed && !disabled && (kind === 'primary' ? s.buttonPressed : s.secondaryPressed), disabled && s.disabled]}><Text style={kind === 'primary' ? s.buttonText : s.link}>{title}</Text></Pressable>;
 }
 /** Scrollable filter pills on a glass track. */
-export function Chips<T extends string>({ values, value, onChange, wrap = false }: { values: readonly T[]; value: T; onChange: (value: T) => void; wrap?: boolean }) {
-  const chips = values.map((item) => <Pressable key={item} accessibilityRole="button" accessibilityState={{ selected: value === item }} onPress={() => onChange(item)} style={[s.chip, value === item && s.selected]}><Text style={[s.chipText, value === item && s.chipTextSelected]}>{item}</Text></Pressable>);
+export function Chips<T extends string>({ values, value, onChange, wrap = false, labels }: { values: readonly T[]; value: T; onChange: (value: T) => void; wrap?: boolean; labels?: Partial<Record<T, string>> }) {
+  const chips = values.map((item) => <Pressable key={item} accessibilityRole="button" accessibilityState={{ selected: value === item }} onPress={() => onChange(item)} style={[s.chip, value === item && s.selected]}><Text style={[s.chipText, value === item && s.chipTextSelected]}>{labels?.[item] ?? item}</Text></Pressable>);
   return wrap ? <View style={[s.chips, s.wrappedChips]}>{chips}</View>
     : <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>{chips}</ScrollView>;
 }
@@ -153,7 +153,8 @@ export function Disclosure({ title, caption, glyph, tone = 'navy', defaultOpen =
 }
 /** Bullet list for rules and notices. */
 export function Bullets({ items }: { items: readonly string[] }) {
-  return <View style={{ gap: 6 }}>{items.map((item, index) => <View key={`${index}:${item}`} style={{ flexDirection: 'row', gap: 8 }}><Text style={s.bullet}>•</Text><Text style={[s.body, { flex: 1 }]}>{item}</Text></View>)}</View>;
+  // 불릿은 고정 폭 칸(16)에 두어, 여러 줄로 넘어가는 항목도 본문 시작선이 모두 같다(매달린 들여쓰기).
+  return <View style={{ gap: 6 }}>{items.map((item, index) => <View key={`${index}:${item}`} style={{ flexDirection: 'row', alignItems: 'flex-start' }}><Text style={s.bullet}>•</Text><Text style={[s.body, { flex: 1, minWidth: 0 }]}>{item}</Text></View>)}</View>;
 }
 export function Divider() { return <View style={s.divider} />; }
 export function Empty({ message }: { message: string }) { return <View style={s.empty}><Text style={s.emptyText}>{message}</Text></View>; }
@@ -242,7 +243,7 @@ export const s = StyleSheet.create({
   disclosureBody: { paddingHorizontal: 16, paddingBottom: 16, gap: 10 },
   rowTitle: { fontSize: 15, lineHeight: 21, fontWeight: '700', color: t.color.text },
   chevron: { fontSize: 18, color: t.color.faint, width: 20, textAlign: 'center' },
-  bullet: { fontSize: 14, lineHeight: 21, color: t.color.primary, fontWeight: '800' },
+  bullet: { width: 16, fontSize: 14, lineHeight: 21, color: t.color.primary, fontWeight: '800' },
   divider: { height: 1, backgroundColor: t.color.divider },
   empty: { paddingVertical: 24, paddingHorizontal: 20, borderRadius: t.radii.card, borderWidth: 1, borderStyle: 'dashed', borderColor: '#CBD4E0', backgroundColor: 'rgba(255, 255, 255, 0.5)', alignItems: 'center' },
   emptyText: { fontSize: 14, lineHeight: 21, color: t.color.muted, textAlign: 'center' },

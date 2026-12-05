@@ -27,7 +27,6 @@ export interface FestivalOverlayState {
 export const EMPTY_OVERLAY_STATE: FestivalOverlayState = { overlay: null, draft: false, source: 'none', problems: [] };
 
 export const OVERLAY_NOTICES = {
-  draft: '축제 지도가 아직 확인 전 초안입니다. 편집기에서 확인한 뒤 저장하면 정식 지도로 표시됩니다.',
   unreadable: '축제 게이트·대기열 자료를 읽지 못했습니다. 지도에는 표시하지 않습니다.',
   missing: '축제 게이트·대기열 자료가 아직 없습니다.',
 } as const;
@@ -67,7 +66,8 @@ export function drawnOverlay(state: FestivalOverlayState, showDraft: boolean = F
 /** 화면에 한 줄로 띄울 안내(없으면 null). */
 export function overlayNotice(state: FestivalOverlayState): string | null {
   if (state.overlay === null) return state.problems.length > 0 ? OVERLAY_NOTICES.unreadable : OVERLAY_NOTICES.missing;
-  return state.draft ? OVERLAY_NOTICES.draft : null;
+  // 초안(draft)이어도 시트에 문구를 띄우지 않는다(실기기 피드백: 정보가 아닌 잔소리 문구). 감출지는 drawnOverlay 설정이 정한다.
+  return null;
 }
 
 /* ---------- 저채도(비선택) 색 ---------- */

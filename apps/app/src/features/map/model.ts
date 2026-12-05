@@ -10,6 +10,15 @@ export const TRAVEL_MODES: { value: TravelMode; label: string }[] = [
   { value: 'wheelchair', label: '휠체어' },
   { value: 'elevator_first', label: '엘리베이터 우선' },
 ];
+/**
+ * 경로 옵션 버튼을 2열 그리드의 줄로 나눈다. 칸 수가 홀수면 마지막 버튼 하나가 한 줄 전체 폭을 쓴다
+ * (5개: 2·2·1 — 마지막 '엘리베이터 우선'이 한 줄).
+ */
+export function modeGridRows<T>(items: readonly T[], columns = 2): T[][] {
+  const rows: T[][] = [];
+  for (let i = 0; i < items.length; i += columns) rows.push(items.slice(i, i + columns));
+  return rows;
+}
 export function placeDetail(place: CampusPlace, buildings: readonly CampusBuilding[]): string {
   const building = buildings.find((item) => item.id === place.buildingId)?.name;
   const floor = place.level === null ? null : place.level < 0 ? `지하 ${-place.level}층` : `${place.level}층`;

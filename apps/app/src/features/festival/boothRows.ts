@@ -174,6 +174,15 @@ export function zoneChipLabel(rows: readonly BoothRow[], zone: string): string {
   return `${zone === '전체' ? '전체' : zoneChipName(zone)} (${count})`;
 }
 
+/**
+ * 분류 칩 이름: 「주점 (13)」, 「부스 (0)」. 그날 운영하는 부스만 센다(0곳이면 누를 필요가 없다는 걸 바로 안다).
+ * 「전체」에는 수를 붙이지 않는다 — 구역 칩 「전체 (13)」과 이름이 겹치지 않게(화면 읽기·하네스에서 같은 이름 두 개).
+ */
+export function categoryChipLabel(rows: readonly BoothRow[], category: '전체' | StallCategory): string {
+  if (category === '전체') return '전체';
+  return `${category} (${openRows(rows).filter((row) => row.category === category).length})`;
+}
+
 const fold = (value: string) => value.toLocaleLowerCase('ko-KR').replace(/\s+/g, '');
 
 /** 분류·구역·검색어로 거른 줄. 검색은 이름·분류·구역(짧은 이름 포함)에서 찾는다. */

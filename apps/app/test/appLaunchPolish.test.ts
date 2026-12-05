@@ -69,7 +69,7 @@ describe('축제 탭 안내 전환 줄: 한 줄 · 낮은 높이 · 라벨이 �
     // 이모지·글꼴 기호가 아니라 그린 아이콘.
     expect(SWITCH).toContain("export type ViewGlyph = 'clock' | 'route' | 'booth' | 'info';");
   });
-  it('축제 화면: 전환 줄이 첫 화면에 오고, 공지·소개는 목적지 뒤로 내린다(첫 화면 경로 줄이기)', () => {
+  it('축제 화면: 전환 줄이 첫 화면에 오고, 긴급 공지는 Hero 아래·교통/일반 공지와 소개는 목적지 뒤로 내린다', () => {
     expect(FESTIVAL).toContain('<FestivalViewSwitch label="축제 안내 보기" values={VIEWS} value={view} onChange={setView} labels={VIEW_LABELS} glyphs={VIEW_GLYPHS} />');
     expect(FESTIVAL).not.toContain('<FestivalChoices label="축제 안내 보기"');
     const sw = FESTIVAL.indexOf('<FestivalViewSwitch');
@@ -78,8 +78,16 @@ describe('축제 탭 안내 전환 줄: 한 줄 · 낮은 높이 · 라벨이 �
     expect(timetable).toBeGreaterThan(sw);
     // 전환 줄과 본문 사이에는 접힌 안내·공지가 끼지 않는다(전환하면 바로 본문).
     expect(FESTIVAL.slice(sw, timetable)).not.toContain('Disclosure');
-    // 교통 공지·축제 소개는 목적지 아래로 내려 접힌 채로 남는다(2026-12-05 1라운드: 첫 화면에 목적지가 보이도록).
-    expect(FESTIVAL.indexOf('{noticesForDay(guide')).toBeGreaterThan(FESTIVAL.indexOf("{view === '이용 안내'"));
+    // 긴급(alert) 공지는 놓치면 안 되므로 Hero 바로 아래, 전환 줄보다 위에 펼친 채로 둔다.
+    const hero = FESTIVAL.indexOf('</Hero>') + '</Hero>'.length;
+    const alerts = FESTIVAL.indexOf("{dayNotices.filter((dayNotice) => dayNotice.tone === 'alert')");
+    expect(alerts).toBeGreaterThan(hero);
+    expect(alerts).toBeLessThan(sw);
+    expect(FESTIVAL.slice(hero, alerts).trim().split('\n').every((line) => line.trim().startsWith('{/*'))).toBe(true);
+    // 교통·일반 공지와 축제 소개는 목적지 아래로 내려 접힌 채로 남는다(2026-12-05 1라운드: 첫 화면에 목적지가 보이도록).
+    const services = FESTIVAL.indexOf("{view === '이용 안내'");
+    expect(FESTIVAL.indexOf("{dayNotices.filter((dayNotice) => dayNotice.tone !== 'alert')")).toBeGreaterThan(services);
+    expect(FESTIVAL.indexOf('<Disclosure title="축제 소개"')).toBeGreaterThan(services);
   });
 });
 

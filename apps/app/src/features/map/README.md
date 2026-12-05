@@ -129,4 +129,4 @@ Android 개발 앱에서 확인할 것:
 - 미터 값은 배율에 맞춰 화면 픽셀로 환산합니다(`zoomValue`: `width_m`·`dot_radius_m`). `line-dasharray`는 feature마다 바꿀 수 없어 상수(2, 1.6)입니다.
 - 게이트 하나가 골라지면 그 게이트의 줄만 선명하고 다른 게이트의 줄은 저채도(`color_dim`)·불투명도 0.32·조금 가늘게 그립니다. 고른 게이트는 경로의 출발·도착 지점이 가리키는 게이트 또는 지도에서 누른 게이트이고, 지도에서 누르면 게이트 카드(대기열 색 이름·길이, 출발지로/도착지로)가 뜹니다. 카드에서 고를 때는 `chooseGate`를 씁니다(`choose`는 일반 지도로 돌리기 때문).
 - 지도 검색은 `features/festival/config.ts`의 `FESTIVAL_SEARCH_ENABLED`(기본 false)로 분리해, 축제 시즌이 아니면 게이트·대기열 시작 지점이 검색되지 않습니다.
-- 초안(`draft: true`)은 `FESTIVAL_OVERLAY_SHOW_DRAFT`(기본 true)에 따라 그리고 시트에 "확인 전 초안"을 함께 띄웁니다.
+- 초안(`draft: true`)은 `FESTIVAL_OVERLAY_SHOW_DRAFT`(기본 true)에 따라 그립니다. 시트에 초안 안내 문구는 띄우지 않습니다.

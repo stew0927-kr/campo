@@ -19,7 +19,7 @@ import { BoothBody, BoothDayChips } from './BoothDayParts.tsx';
 import { FestivalViewSwitch, type ViewGlyph } from './FestivalViewSwitch.tsx';
 import { drawnOverlay } from './overlay.ts';
 import {
-  boothDestination, boothDetailModel, boothNodeId, boothRowsForDay, boothZones, filterBoothRows, isFiltered, openRows, zoneChipLabel, zoneChipName,
+  boothDestination, boothDetailModel, boothNodeId, boothRowsForDay, boothZones, categoryChipLabel, filterBoothRows, isFiltered, openRows, zoneChipLabel, zoneChipName,
   type BoothRow, type BoothRowsInput,
 } from './boothRows.ts';
 import { flowDestination, gateDestination, guideFlowDestination, type StallFlow } from './flow.ts';
@@ -83,6 +83,7 @@ export function FestivalScreen({ data, active = true, sourceMode = 'demo', sourc
   useEffect(() => {
     if ((selectedId !== null && !selected) || (boothKey !== null && selectedBooth === null)) closeDetail();
   }, [selectedId, selected, boothKey, selectedBooth, closeDetail]);
+  const dayNotices = noticesForDay(guide, currentDay?.id);
   const firstShow = timetableSlots(performances)[0]?.startsAt;
   const dayHours = festivalHours(currentDay?.opensAt, currentDay?.closesAt);
   const hours = dayHours ?? guide.wristband?.hours ?? null;
@@ -92,13 +93,9 @@ export function FestivalScreen({ data, active = true, sourceMode = 'demo', sourc
     if (!boothZones(boothRowsForDay({ ...boothInput, dayId: id })).includes(area)) setArea('전체');
   };
   const clearFilters = () => { setCategory('전체'); setArea('전체'); setQuery(''); };
-  // 분류 칩에 그날 곳 수를 보인다(0곳이면 누를 필요가 없다는 걸 바로 안다 — 전부 부스인 날 '주점'을 눌러 빈 목록을 보는 일 방지).
-  const categoryLabels = useMemo(() => {
-    const open = openRows(dayRows);
-    // '전체'는 구역 칩의 '전체 (13)'과 이름이 겹치지 않도록 수를 붙이지 않는다.
-    return Object.fromEntries(CATEGORIES.map((item) => [item,
-      item === '전체' ? '전체' : `${item} (${open.filter((row) => row.category === item).length})`])) as Record<(typeof CATEGORIES)[number], string>;
-  }, [dayRows]);
+  // 분류 칩에 그날 곳 수를 보인다(규칙은 boothRows.ts의 categoryChipLabel).
+  const categoryLabels = useMemo(() => Object.fromEntries(CATEGORIES.map((item) => [item, categoryChipLabel(dayRows, item)])) as Record<(typeof CATEGORIES)[number], string>,
+    [dayRows]);
 
   const notice = <SourceNotice sourceMode={sourceMode} sourceNotice={sourceNotice} onReload={onReload}
     reloading={reloading} demoText={CONTENT_NOTICE} />;
@@ -120,6 +117,9 @@ export function FestivalScreen({ data, active = true, sourceMode = 'demo', sourc
           <HeroStat wrap value={hours ?? '공지 전'} label={dayHours ? '운영 시간' : guide.wristband?.hours ? '팔찌 수령 운영 시간' : '운영 시간'} />
         </HeroStats>
       </Hero>
+      {/* 긴급(alert) 공지는 놓치면 안 되므로 Hero 바로 아래에 펼친 채로 둔다. */}
+      {dayNotices.filter((dayNotice) => dayNotice.tone === 'alert').map((dayNotice) =>
+        <Banner key={dayNotice.id} tone={NOTICE_TONE.alert!.tone} icon={NOTICE_TONE.alert!.icon} title={dayNotice.title} body={dayNotice.body ?? null} />)}
       {notice}
       {days.length > 1 && <FestivalChoices label="축제 일차" values={days.map((d) => d.id)} value={currentDay?.id ?? ''} onChange={pickDay}
         labels={Object.fromEntries(days.map((d, i) => [d.id, dayLabel(d, i)]))} stretch />}
@@ -155,11 +155,11 @@ export function FestivalScreen({ data, active = true, sourceMode = 'demo', sourc
         </>}
       </>}
       {view === '이용 안내' && <Services guide={guide} stalls={dayStalls} hasPosition={hasPosition} onOpen={(row) => setSelectedId(row.id)} />}
-      {/* 운영 공지·축제 소개는 목적지(타임테이블·부스) 뒤로 내린다 — 첫 화면에 들어오는 경로를 줄이기 위해서다. */}
-      {noticesForDay(guide, currentDay?.id).map((dayNotice) => {
+      {/* 교통·일반 공지와 축제 소개는 목적지(타임테이블·부스) 뒤로 내린다 — 첫 화면에 들어오는 경로를 줄이기 위해서다. 긴급(alert)은 위에 남는다. */}
+      {dayNotices.filter((dayNotice) => dayNotice.tone !== 'alert').map((dayNotice) => {
         const { tone, icon } = NOTICE_TONE[dayNotice.tone ?? 'info'] ?? NOTICE_TONE.info!;
-        return dayNotice.tone === 'alert' || !dayNotice.body
-          ? <Banner key={dayNotice.id} tone={tone} icon={icon} title={dayNotice.title} body={dayNotice.body ?? null} />
+        return !dayNotice.body
+          ? <Banner key={dayNotice.id} tone={tone} icon={icon} title={dayNotice.title} body={null} />
           : <Disclosure key={dayNotice.id} tone={tone} glyph={icon} title={dayNotice.title} caption={dayNotice.tone === 'traffic' ? '교통 안내' : null}><Body>{dayNotice.body}</Body></Disclosure>;
       })}
       {festival.summary && <Disclosure title="축제 소개" tone="navy"><Body>{festival.summary}</Body></Disclosure>}
@@ -179,7 +179,7 @@ function FestivalChoices<T extends string>({ label, values, value, labels, onCha
       const title = labels?.[item] ?? item;
       return <Pressable key={item} accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ selected }}
         onPress={() => onChange(item)} style={[st.choice, stretch && { flexGrow: 1, minWidth: minimum }, selected && st.choiceSelected]}>
-        <Text style={[st.choiceText, selected && st.choiceTextSelected]}>{selected ? '✓ ' : ''}{title}</Text>
+        <Text style={[st.choiceText, selected && st.choiceTextSelected]}>{title}</Text>
       </Pressable>;
     })}
   </View>;
@@ -266,7 +266,8 @@ const ZONE_TONE: Tone = 'neutral';
  */
 function BoothRowCard({ row, onOpen }: { row: BoothRow; onOpen: () => void }) {
   const tone = t.tone[row.closed ? 'neutral' : CATEGORY_TONE[row.category]];
-  return <Pressable accessibilityRole="button" accessibilityLabel="부스 상세 보기" accessibilityHint={`${row.name} 상세`}
+  // 화면 읽기가 카드마다 같은 이름을 읽지 않도록 이름·분류(휴무)를 넣는다: 「HVC 주점, 주점, 상세 보기」.
+  return <Pressable accessibilityRole="button" accessibilityLabel={`${row.name}, ${row.closed ? '휴무' : row.category}, 상세 보기`}
     onPress={onOpen} style={({ pressed }) => [st.stallCard, row.closed && st.closedCard, pressed && st.pressedCard]}>
     <View style={st.stallHead}>
       <View style={[st.number, { backgroundColor: tone.bg }]}><Text style={[st.numberText, { color: tone.fg }]}>{row.mapNumber ?? '·'}</Text></View>
@@ -283,7 +284,11 @@ function BoothRowCard({ row, onOpen }: { row: BoothRow; onOpen: () => void }) {
   </Pressable>;
 }
 
-/** 축제 탭 부스 상세: 지도 탭 부스 시트와 같은 날짜 칩 · 운영일 · 본문(글·사진), 그리고 길찾기·즐겨찾기와 그 블록만 강조한 미니 지도. */
+/**
+ * 축제 탭 부스 상세. 날짜 칩(Hero 바로 아래) → 소개(글·사진) → 위치(길찾기·즐겨찾기와 그 블록만 강조한 미니 지도) → 운영일.
+ * 지도 탭 부스 시트(BoothSheet)와 날짜 칩·본문 조각(BoothDayParts)과 날짜 고르기 규칙은 같지만, 구성은 다르다:
+ * 시트는 날짜 칩 아래 운영일·위치 두 줄을 먼저 보이고 본문은 펼쳐야 보이며, 길찾기·미니 지도는 없다.
+ */
 function BoothDetail({ input, boothKey, initialDayId, nodes, demo, notice, onBack }: {
   input: Omit<BoothRowsInput, 'dayId' | 'nodes'>; boothKey: string; initialDayId: string | null; nodes: BoothRowsInput['nodes'];
   demo: boolean; notice: ReactNode; onBack: () => void;
@@ -298,22 +303,22 @@ function BoothDetail({ input, boothKey, initialDayId, nodes, demo, notice, onBac
     <Button tone="ghost" title="← 부스 목록으로" onPress={onBack} />
     {notice}
     <Hero eyebrow={model.mapNumber !== null ? `${model.mapNumber}번` : null} title={model.title} subtitle={model.sub} />
-    {/* 상세는 세 블록으로 고정한다: 무엇(소개) · 어디(위치·길찾기) · 언제(운영일). 그 밖의 안내는 아래 접힌 영역. */}
-    <SectionHeader title="무엇" caption="이 부스에서 하는 일" />
+    {/* 날짜 칩은 제목·소개·번호를 모두 바꾸므로 Hero 바로 아래에 둔다. 그 아래 세 블록: 소개 · 위치 · 운영일. */}
+    <BoothDayChips chips={model.chips} dayId={model.dayId} onPick={setDayId} />
+    <SectionHeader title="소개" />
     <Card raised={false}>
       {model.body.length > 0 ? <BoothBody body={model.body} name={name} />
         : <Body>{model.closed ? '이날은 운영하지 않습니다. 다른 날짜를 골라 주세요.' : '부스 소개가 아직 공개되지 않았습니다.'}</Body>}
     </Card>
-    <SectionHeader title="어디" caption="지도에서 이 자리" />
+    <SectionHeader title="위치" />
     <Card raised={false}>
-      <Meta label="위치" value={model.location} />
+      <Body>{model.location}</Body>
       <DestinationActions destination={boothDestination({ boothKey, name, nodeId, zone: booth?.zone ?? null }, demo)} star />
       <BoothMap blocks detail focusBoothIds={[boothKey]} />
     </Card>
-    <SectionHeader title="언제" caption="운영하는 날" />
+    <SectionHeader title="운영일" />
     <Card raised={false}>
-      <BoothDayChips chips={model.chips} dayId={model.dayId} onPick={setDayId} />
-      <View accessibilityLiveRegion="polite"><Meta label="운영일" value={model.openDaysText} /></View>
+      <View accessibilityLiveRegion="polite"><Body>{model.openDaysText}</Body></View>
     </Card>
   </>;
 }
@@ -346,6 +351,19 @@ function StallDetail({ stall, demo, hasPosition, fromServices, notice, onBack, o
   </>;
 }
 
+/**
+ * 팔찌 수령 카드의 한 줄(라벨 · 값). 라벨 칸 폭을 고정해 값의 시작선이 줄마다 같고, 긴 값은 그 시작선에서 줄바꿈된다.
+ * 큰 글씨(글자 크기 1.3배 초과)에서는 라벨을 값 위에 둔다(좁은 라벨 칸에서 라벨이 쪼개지지 않게).
+ */
+function BandFact({ label, value, divider = false }: { label: string; value: string; divider?: boolean }) {
+  const { fontScale } = useWindowDimensions();
+  const stacked = fontScale > 1.3;
+  return <View accessible accessibilityLabel={`${label}, ${value}`} style={[stacked ? st.bandFactStacked : st.bandFact, divider && st.bandFactDivider]}>
+    <Text style={[st.bandFactLabel, !stacked && st.bandFactLabelColumn]}>{label}</Text>
+    <Text style={st.bandFactValue}>{value}</Text>
+  </View>;
+}
+
 function Services({ guide, stalls, hasPosition, onOpen }: { guide: NormalizedGuide; stalls: FestivalStall[]; hasPosition: (stall: FestivalStall) => boolean; onOpen: (stall: FestivalStall) => void }) {
   const wristbandBooth = stalls.find((row) => row.kind?.includes('팔찌'));
   const goodsBooth = stalls.find((row) => row.kind?.includes('굿즈'));
@@ -354,11 +372,18 @@ function Services({ guide, stalls, hasPosition, onOpen }: { guide: NormalizedGui
   const pending = '아직 공지되지 않았습니다. 학교·축제기획단 공식 안내를 확인해 주세요.';
   return <>
     <SectionHeader title="팔찌 수령" caption="무대 입장 전에 받아 두세요." />
-    {band ? <Card>
-      <View style={st.wrap}>{band.audience && <Badge label={band.audience} tone="blue" solid />}{band.magicPass && <Badge label={`매직패스 · ${band.magicPass}`} tone="green" />}</View>
-      {band.locationLabel && <Meta label="수령 위치" value={band.locationLabel} />}
-      {band.hours && <Meta label="운영 시간" value={band.hours} />}
-      {band.steps && band.steps.length > 0 && <Bullets items={band.steps} />}
+    {band ? <Card style={st.bandCard}>
+      {(band.audience || band.magicPass) && <View style={st.wrap}>{band.audience && <Badge label={band.audience} tone="blue" solid />}{band.magicPass && <Badge label={`매직패스 · ${band.magicPass}`} tone="green" />}</View>}
+      {(band.locationLabel || band.hours) && <View style={st.bandFacts}>
+        {band.locationLabel && <BandFact label="수령 위치" value={band.locationLabel} />}
+        {band.hours && <BandFact label="운영 시간" value={band.hours} divider={Boolean(band.locationLabel)} />}
+      </View>}
+      {band.steps && band.steps.length > 0 && <View style={st.bandSteps}>
+        <Text style={st.bandStepsTitle}>수령 방법</Text>
+        {band.steps.map((step, index) => <View key={`${index}:${step}`} style={st.bandStep}>
+          <Text style={st.bandStepMark}>•</Text><Text style={st.bandStepText}>{step}</Text>
+        </View>)}
+      </View>}
       {band.cautions && band.cautions.length > 0 && <Banner tone="red" icon="⚠️" title="부정 수령 주의" body={band.cautions.join('\n')} />}
       {(!wristbandBooth || !hasPosition(wristbandBooth)) && <Caption>팔찌 부스의 지도 위치가 아직 등록되지 않았습니다.</Caption>}
       {wristbandBooth && <Button compact title={hasPosition(wristbandBooth) ? '팔찌 부스 위치 보기' : '팔찌 부스 정보 보기'} onPress={() => onOpen(wristbandBooth)} />}
@@ -401,8 +426,25 @@ const st = StyleSheet.create({
     borderWidth: 1, borderColor: t.color.border, borderRadius: t.radii.button, backgroundColor: t.color.surface },
   choiceSelected: { backgroundColor: t.color.text, borderColor: t.color.text },
   choiceText: { color: t.color.text, fontSize: t.type.small, fontWeight: '700', textAlign: 'center' },
-  choiceTextSelected: { color: t.color.surface, fontWeight: '900' },
+  // 선택은 배경·테두리 색으로만 구분한다(체크 문자·굵기 변화 없음 — 칩 폭이 고를 때마다 흔들리지 않게).
+  choiceTextSelected: { color: t.color.surface },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  // 팔찌 수령 카드: 배지 → 사실(수령 위치·운영 시간) 상자 → 수령 방법 목록 → 주의. 덩어리 사이 간격을 넉넉히 둔다.
+  bandCard: { gap: 14 },
+  bandFacts: { borderRadius: 12, backgroundColor: t.color.sunken, paddingHorizontal: 14 },
+  bandFact: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 12 },
+  bandFactStacked: { gap: 2, paddingVertical: 12 },
+  bandFactDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.color.border },
+  // 라벨은 작고 옅게, 값은 크고 진하게. 둘의 첫 줄이 같은 높이에 오도록 lineHeight를 맞춘다(라벨 13/22, 값 15/22).
+  bandFactLabel: { fontSize: 13, lineHeight: 22, color: t.color.muted, fontWeight: '600' },
+  bandFactLabelColumn: { width: 68, flexShrink: 0 },
+  bandFactValue: { flex: 1, minWidth: 0, fontSize: 15, lineHeight: 22, color: t.color.text, fontWeight: '700' },
+  bandSteps: { gap: 6 },
+  bandStepsTitle: { fontSize: 13, lineHeight: 18, color: t.color.muted, fontWeight: '700', marginBottom: 2 },
+  // 불릿은 고정 폭 칸에 두고 본문은 그 오른쪽 한 시작선에서 줄바꿈(매달린 들여쓰기).
+  bandStep: { flexDirection: 'row', alignItems: 'flex-start' },
+  bandStepMark: { width: 16, fontSize: 14, lineHeight: 22, color: t.color.primary, fontWeight: '800' },
+  bandStepText: { flex: 1, minWidth: 0, fontSize: 14, lineHeight: 22, color: t.color.text },
   perk: { flexDirection: 'row', gap: 10, alignItems: 'center' },
   slotCard: { padding: 14, gap: 8 },
   lineup: { gap: 4 },

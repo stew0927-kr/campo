@@ -13,7 +13,7 @@ import type { ContentData } from '../src/features/content/types.ts';
 import { boothEntriesFromRows } from '../src/features/festival/boothInfo.ts';
 import {
   boothCategory, boothDestination, boothDetailModel, boothNodeId, boothRowsForDay, boothZones, categoryChipLabel, filterBoothRows, isFiltered, openRows,
-  parseBoothDayName, zoneChipLabel, zoneChipName,
+  boothZoneLabel, parseBoothDayName, zoneChipLabel,
 } from '../src/features/festival/boothRows.ts';
 import { festivalInlinePoints, festivalOverlayFrame, nearestOutdoorNodeId } from '../src/features/festival/overlay.ts';
 import { routeBounds } from '../src/features/map/model.ts';
@@ -72,8 +72,8 @@ describe('서버 날짜별 표가 비어 있어도 한마당 주점 13칸이 보
   it('구역 칩: 「전체 (13)」, 「한마당 (13)」(한마당 주점 → 한마당). 날짜 정보가 없는 예시 부스(말랑하냥)는 줄이 없다', () => {
     expect(boothZones(day1)).toEqual(['한마당 주점']);
     expect(['전체', ...boothZones(day1)].map((zone) => zoneChipLabel(day1, zone))).toEqual(['전체 (13)', '한마당 (13)']);
-    expect(zoneChipName('한마당 주점')).toBe('한마당');
-    expect(zoneChipName('애지문·사자상 앞')).toBe('애지문·사자상 앞');
+    expect(boothZoneLabel('한마당 주점')).toBe('한마당');
+    expect(boothZoneLabel('애지문·사자상 앞')).toBe('애지문·사자상 앞');
     expect(day1.some((row) => row.boothKey === 'booth-mallang-slime')).toBe(false);
   });
   it('축제·날짜·오버레이가 없으면 빈 목록', () => {
@@ -91,7 +91,8 @@ describe('분류 칩 이름(categoryChipLabel): 그날 운영하는 곳 수', ()
     expect(categoryChipLabel([], '전체')).toBe('전체');
     expect(zoneChipLabel(day1, '전체')).not.toBe(categoryChipLabel(day1, '전체'));
   });
-  it('분류마다 「이름 (곳 수)」, 0곳도 보인다. 네 분류의 합은 그날 운영하는 곳 수(휴무 제외)', () => {
+  // 라벨 함수는 0곳에도 「이름 (0)」을 만든다. 0곳 칩을 화면에서 숨기는 규칙은 boothCategoryChips(test/boothLabels.test.ts).
+  it('분류마다 「이름 (곳 수)」(라벨 함수는 0곳도 만든다). 네 분류의 합은 그날 운영하는 곳 수(휴무 제외)', () => {
     for (const n of [1, 2]) {
       const rows = boothRowsForDay({ ...EMPTY_TABLE, dayId: dayOf(EMPTY_TABLE, n) });
       const counts = CATS.map((cat) => Number(/^.+ \((\d+)\)$/.exec(categoryChipLabel(rows, cat))![1]));

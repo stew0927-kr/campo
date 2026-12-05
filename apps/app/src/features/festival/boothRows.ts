@@ -49,11 +49,22 @@ export function boothCategory(category: FestivalBooth['category'] | null | undef
   return category ? CATEGORY[category] ?? '부스' : '부스';
 }
 
-/** 구역 칩에 쓰는 짧은 이름: 「한마당 주점」 → 「한마당」. 다른 구역은 그대로. */
-export function zoneChipName(zone: string): string {
+/**
+ * 구역 표시 이름: 「한마당 주점」 → 「한마당」. 다른 구역은 그대로(줄이면 빈 값이 되면 원문).
+ * 구역 칩·부스 카드 배지·구역 제목이 모두 이 함수만 쓴다 — 같은 구역을 두 이름으로 부르지 않게.
+ */
+export function boothZoneLabel(zone: string): string {
   const short = zone.replace(/\s*주점$/, '').trim();
   return short || zone;
 }
+
+/** 분류 표시 이름(주점·부스·공연·편의). 분류 칩과 부스 카드 배지가 같은 함수를 쓴다. */
+export function boothCategoryLabel(category: StallCategory): string {
+  return category;
+}
+
+/** 부스 분류 칩 순서. */
+export const BOOTH_CATEGORIES = ['전체', '주점', '부스', '공연', '편의'] as const satisfies readonly ('전체' | StallCategory)[];
 
 /** 축제 탭 부스 목록의 한 줄(부스 블록 × 고른 날). */
 export interface BoothRow {
@@ -171,16 +182,25 @@ export const inZone = (row: BoothRow, zone: string): boolean => zone === '전체
 /** 구역 칩 이름: 「전체 (13)」, 「한마당 (13)」. 운영하는 부스만 센다. */
 export function zoneChipLabel(rows: readonly BoothRow[], zone: string): string {
   const count = openRows(rows).filter((row) => inZone(row, zone)).length;
-  return `${zone === '전체' ? '전체' : zoneChipName(zone)} (${count})`;
+  return `${zone === '전체' ? '전체' : boothZoneLabel(zone)} (${count})`;
 }
 
 /**
- * 분류 칩 이름: 「주점 (13)」, 「부스 (0)」. 그날 운영하는 부스만 센다(0곳이면 누를 필요가 없다는 걸 바로 안다).
+ * 분류 칩 이름: 「주점 (13)」, 「부스 (0)」. 그날 운영하는 부스만 센다.
  * 「전체」에는 수를 붙이지 않는다 — 구역 칩 「전체 (13)」과 이름이 겹치지 않게(화면 읽기·하네스에서 같은 이름 두 개).
  */
 export function categoryChipLabel(rows: readonly BoothRow[], category: '전체' | StallCategory): string {
   if (category === '전체') return '전체';
-  return `${category} (${openRows(rows).filter((row) => row.category === category).length})`;
+  return `${boothCategoryLabel(category)} (${openRows(rows).filter((row) => row.category === category).length})`;
+}
+
+/**
+ * 화면에 그리는 분류 칩: 「전체」 + 그날 운영(휴무 제외)하는 부스가 1곳 이상인 분류(BOOTH_CATEGORIES 순서).
+ * 0곳인 분류 칩은 숨긴다 — 실제 데이터처럼 모든 부스가 「부스」면 「주점 (0)」 칩이 카드 배지와 다른 이름으로 보이지 않게.
+ */
+export function boothCategoryChips(rows: readonly BoothRow[]): ('전체' | StallCategory)[] {
+  const open = openRows(rows);
+  return BOOTH_CATEGORIES.filter((category) => category === '전체' || open.some((row) => row.category === category));
 }
 
 const fold = (value: string) => value.toLocaleLowerCase('ko-KR').replace(/\s+/g, '');
@@ -189,7 +209,7 @@ const fold = (value: string) => value.toLocaleLowerCase('ko-KR').replace(/\s+/g,
 export function filterBoothRows(rows: readonly BoothRow[], { category = '전체', zone = '전체', query = '' }: { category?: '전체' | StallCategory; zone?: string; query?: string }): BoothRow[] {
   const q = fold(query);
   return rows.filter((row) => (category === '전체' || row.category === category) && inZone(row, zone)
-    && (!q || [row.name, row.category, row.zone, row.zone ? zoneChipName(row.zone) : null, row.mapNumber != null ? `${row.mapNumber}번` : null]
+    && (!q || [row.name, row.category, row.zone, row.zone ? boothZoneLabel(row.zone) : null, row.mapNumber != null ? `${row.mapNumber}번` : null]
       .some((value) => typeof value === 'string' && fold(value).includes(q))));
 }
 

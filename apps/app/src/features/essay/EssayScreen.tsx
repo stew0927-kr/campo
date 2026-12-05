@@ -13,7 +13,7 @@ import { screenLayout } from '../../ui/layout.ts';
 import { theme as t } from '../../ui/theme.ts';
 import { shortDate } from '../festival/guide.ts';
 import { EssayChecklist } from './EssayChecklist.tsx';
-import { checkInSchedule } from './time.ts';
+import { checkInSchedule, essayClock } from './time.ts';
 
 const EMPTY_CHECKS: readonly string[] = [];
 
@@ -70,7 +70,7 @@ export function EssayScreen({ data, active = true, sourceMode = 'demo', sourceNo
         <Caption>{currentDate}{currentDate && currentDate < today ? ' · 지난 시험일' : ''}</Caption>
         <Hero eyebrow={currentDate ? `${shortDate(currentDate)} 시험` : null} title={`${dayItems.length}개 시험이 있습니다`}>
           <HeroStats>
-            <HeroStat value={firstCheckIn ?? '공지 전'} label="가장 이른 입실 마감" />
+            <HeroStat value={firstCheckIn ? essayClock(firstCheckIn) : '공지 전'} label="가장 이른 입실 마감" />
             <HeroStat value={`${dayItems.length}개`} label="이날 시험" />
           </HeroStats>
         </Hero>
@@ -93,8 +93,8 @@ function ExamRow({ exam, onOpen }: { exam: EssaySession; onOpen: () => void }) {
     <Text accessibilityRole="header" style={st.rowTitle}>{exam.trackLabel}</Text>
     <Text style={s.bodyStrong}>{[exam.buildingCode, exam.roomLabel].filter(Boolean).join(' · ') || '고사장 미정'}</Text>
     <View style={st.wrap}>
-      <Text style={s.caption}>시험 시간 {exam.startsAt}–{exam.endsAt}</Text>
-      <Text style={[s.caption, exam.checkInBy && st.redText]}>입실 마감 {exam.checkInBy ?? '미정'}</Text>
+      <Text style={s.caption}>시험 시간 {essayClock(exam.startsAt)}–{essayClock(exam.endsAt)}</Text>
+      <Text style={[s.caption, exam.checkInBy && st.redText]}>입실 마감 {exam.checkInBy ? essayClock(exam.checkInBy) : '미정'}</Text>
     </View>
     {exam.items.length > 0 && <Caption>준비물 {exam.items.slice(0, 2).join(' · ')}{exam.items.length > 2 ? ` 외 ${exam.items.length - 2}개` : ''}</Caption>}
     <Button compact secondary title="고사장 상세 보기" onPress={onOpen} />
@@ -122,15 +122,15 @@ function EssayDetail({ exam, demo, past, travel, checked, onToggle }: {
       </View>
       <Text accessibilityRole="header" style={st.venueTitle}>{[exam.buildingCode, exam.roomLabel].filter(Boolean).join(' · ') || '고사장 미정'}</Text>
       <View style={[st.venueTimes, stack && st.stacked]}>
-        <View style={st.timeCell}><Text style={st.venueMeta}>입실 마감</Text><Text style={[st.venueTime, st.venueDeadline]}>{hasSchedule ? exam.checkInBy : '공지 확인'}</Text></View>
-        <View style={st.timeCell}><Text style={st.venueMeta}>시험 시간</Text><Text style={st.venueTime}>{exam.startsAt}–{exam.endsAt}</Text></View>
+        <View style={st.timeCell}><Text style={st.venueMeta}>입실 마감</Text><Text style={[st.venueTime, st.venueDeadline]}>{hasSchedule && exam.checkInBy ? essayClock(exam.checkInBy) : '공지 확인'}</Text></View>
+        <View style={st.timeCell}><Text style={st.venueMeta}>시험 시간</Text><Text style={st.venueTime}>{essayClock(exam.startsAt)}–{essayClock(exam.endsAt)}</Text></View>
       </View>
       <Text style={st.venueMeta}>{exam.examDate} · {exam.trackLabel}</Text>
     </View>
     <View style={st.warning}>
       <Text accessible={false} importantForAccessibility="no" style={st.redText}>!</Text>
       <Text style={[st.redText, st.warningCopy]}>{hasSchedule
-        ? `${demo ? '예시 · ' : ''}${exam.checkInBy} 이후에는 입실이 제한될 수 있습니다.`
+        ? `${demo ? '예시 · ' : ''}${essayClock(exam.checkInBy ?? '')} 이후에는 입실이 제한될 수 있습니다.`
         : '입실 마감 시각은 공식 공지를 확인해 주세요.'}</Text>
     </View>
     <EssayActions exam={exam} demo={demo} />

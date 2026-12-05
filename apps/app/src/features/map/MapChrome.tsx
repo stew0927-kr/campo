@@ -408,7 +408,7 @@ const SEARCH_HINT: Record<SearchTarget, string> = { place: '장소 검색', from
  * readers the handle is an adjustable control (increment: expand, decrement: shrink, then close).
  * Opening a building in the list calls `onBuilding` so the map can move there while the sheet stays open.
  */
-export function PlaceSearch({ target, query, onQuery, results: allResults, places: allPlaces, buildings, detail, emptyMessage, demoNotice, maxWidth, padding, onClose, onChoose, onCurrent, onMapPick, busy, restroomGender = 'any', onRestroomGender, favoritePlaces = [], favoriteIds, areaHeight = 720, onBuilding, onFloor }: {
+export function PlaceSearch({ target, query, onQuery, results: allResults, places: allPlaces, buildings, detail, emptyMessage, demoNotice, maxWidth, padding, onClose, onChoose, onCurrent, onMapPick, busy, restroomGender = 'any', onRestroomGender, favoritePlaces = [], favoriteIds, areaHeight = 720, onBuilding, onFloor, path: controlledPath, onPath: onControlledPath }: {
   target: SearchTarget | null; query: string; onQuery: (value: string) => void; results: readonly CampusPlace[]; detail: (place: CampusPlace) => string;
   places: readonly CampusPlace[]; buildings: readonly CampusBuilding[];
   emptyMessage: string; demoNotice: boolean; maxWidth: number; padding: number; busy: boolean;
@@ -422,10 +422,15 @@ export function PlaceSearch({ target, query, onQuery, results: allResults, place
   onBuilding?: (buildingId: string) => void;
   /** 건물·층 목록에서 층을 골랐을 때(지도가 그 층의 복도·지점을 보인다). 층 목록·건물 목록으로 돌아가면 null. */
   onFloor?: (buildingId: string | null, level: number | null) => void;
+  /** 건물·층 목록 위치를 부모가 들고 있을 때(돌아올 때 같은 위치를 다시 연다). 없으면 시트가 스스로 들고, 검색 대상이 바뀌면 처음으로. */
+  path?: TreePath; onPath?: (path: TreePath) => void;
 }) {
   const word = target === 'to' ? '도착' : '출발';
-  const [path, setPath] = useState<TreePath>(TREE_ROOT);
-  useEffect(() => setPath(TREE_ROOT), [target]);
+  const [innerPath, setInnerPath] = useState<TreePath>(TREE_ROOT);
+  const controlled = controlledPath !== undefined;
+  const path = controlledPath ?? innerPath;
+  const setPath = (next: TreePath) => { if (controlled) onControlledPath?.(next); else setInnerPath(next); };
+  useEffect(() => { if (!controlled) setInnerPath(TREE_ROOT); }, [target, controlled]);
   const browsing = query.trim() === '';
   const gendered = target === 'restroom' && restroomGender !== 'any';
   const places = useMemo(() => (gendered ? restroomCandidates(allPlaces, restroomGender) : allPlaces), [gendered, allPlaces, restroomGender]);

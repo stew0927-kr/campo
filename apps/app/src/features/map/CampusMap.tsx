@@ -81,16 +81,12 @@ const CampusMapView = memo(function CampusMapView({ center, label, route, altRou
   const compass = useRef<((bearing: number, pitch: number, settled: boolean) => void) | null>(null);
   const [failed, setFailed] = useState(false);
   const line = useMemo(() => routeLine(route?.polyline ?? []), [route]);
-  // 선택되지 않은 후보(회색 선 + 시간 pill). 한 번 나온 후보 id의 소스는 후보가 남아 있는 동안 계속 마운트해 두고(지금 선택된
-  // 후보는 EMPTY), 선택이 바뀌면 소스의 data만 바뀐다. 후보가 모두 사라지면(경로 해제) 소스도 내린다.
-  const altLines = useMemo(() => new globalThis.Map(altRoutes.flatMap((alt) => { const f = routeLine(alt.polyline); return f ? [[alt.id, f] as const] : []; })), [altRoutes]);
-  const altIdsRef = useRef<readonly string[]>([]);
-  const altIds = useMemo(() => {
-    if (altLines.size === 0) return (altIdsRef.current = []);
-    const added = [...altLines.keys()].filter((id) => !altIdsRef.current.includes(id));
-    if (added.length) altIdsRef.current = [...altIdsRef.current, ...added];
-    return altIdsRef.current;
-  }, [altLines]);
+  // 선택되지 않은 후보(회색 선 + 시간 pill). 소스 'app-alt-routes' 하나를 늘 마운트하고 후보마다 LineString 하나를 넣는다.
+  // 선택이 바뀌거나 경로가 해제되면 data만 바뀐다(후보가 없으면 EMPTY).
+  const altLines = useMemo<FeatureCollection>(() => {
+    const features = altRoutes.flatMap((alt) => { const f = routeLine(alt.polyline); return f ? [{ ...f, properties: { id: alt.id } }] : []; });
+    return features.length ? { type: 'FeatureCollection', features } : EMPTY;
+  }, [altRoutes]);
   const altPills = useMemo(() => altRoutePills(altRoutes), [altRoutes]);
   // Only a point picked on the map is snapped onto a way; a campus node is the line's own end.
   const loose = (place: CampusPlace | null) => (place && (place.nodeType === 'point' || place.nodeType === 'gps') ? place : null);
@@ -337,10 +333,10 @@ const CampusMapView = memo(function CampusMapView({ center, label, route, altRou
       <GeoJSONSource id="app-marked-building" data={marked}>
         <Layer id="app-marked-building-line" type="line" paint={P.markedLine} />
       </GeoJSONSource>
-      {/* 회색 후보 경로: 후보가 생길 때 마운트되므로 beforeId로 선택 경로(연결선·app-route) 아래에 고정한다. */}
-      {altIds.map((id) => <GeoJSONSource key={`alt:${id}`} id={`app-alt-route-${id}`} data={buildingId === null ? altLines.get(id) ?? EMPTY : EMPTY}>
-        <Layer id={`app-alt-route-line-${id}`} type="line" paint={P.altRoute} layout={ROUND} beforeId={ALT_ROUTES_BELOW} />
-      </GeoJSONSource>)}
+      {/* 회색 후보 경로: 늘 마운트하고 JSX 순서로 선택 경로(연결선·app-route) 아래에 그린다. */}
+      <GeoJSONSource id="app-alt-routes" data={buildingId === null ? altLines : EMPTY}>
+        <Layer id="app-alt-route-line" type="line" paint={P.altRoute} layout={ROUND} />
+      </GeoJSONSource>
       <GeoJSONSource id="app-route-connectors" data={buildingId === null ? connectors : EMPTY}>
         <Layer id="app-route-connector-line" type="line" paint={P.connector} layout={ROUND} />
       </GeoJSONSource>
@@ -472,8 +468,6 @@ type LinePaint = NonNullable<LineLayerSpecification['paint']>; type FillPaint = 
 const SLAB_HEIGHT = { 'fill-extrusion-base': ['get', 'baseM'], 'fill-extrusion-height': ['get', 'topM'], 'fill-extrusion-vertical-gradient': false } satisfies ExtrusionPaint;
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] };
 const ALT_ROUTE_COLOR = '#8A8F98';
-/** Grey candidate lines sit just below the selected route's first layer (its connectors, then app-route). */
-const ALT_ROUTES_BELOW = 'app-route-connector-line';
 const ROUND: LineLayout = { 'line-cap': 'round', 'line-join': 'round' };
 const ROUND_JOIN: LineLayout = { 'line-join': 'round' };
 /** Layer filters and paints are module constants: the same object every render, so nothing is re-sent to native. */

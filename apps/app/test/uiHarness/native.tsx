@@ -57,7 +57,8 @@ export function TextInput(p: Props) { return <input {...aria(p)} placeholder={p.
 export const ScrollView = forwardRef<any, Props>(function ScrollView(p, ref) {
   const scroll = useRef<HTMLDivElement>(null);
   useImperativeHandle(ref, () => ({ scrollTo: ({ y = 0, x = 0 }: { y?: number; x?: number }) => scroll.current?.scrollTo(x, y) }));
-  return <div ref={scroll} style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflowX: p.horizontal ? 'auto' : 'hidden', overflowY: p.horizontal ? 'hidden' : 'auto', flexShrink: p.horizontal ? 0 : 1, ...css(p.style) }}><div style={{ display: 'flex', flexDirection: p.horizontal ? 'row' : 'column', flexShrink: 0, ...css(p.contentContainerStyle) }}>{p.children}</div></div>;
+  // Same accessibility props as View: a horizontal ScrollView can be a tablist (the festival view switch).
+  return <div ref={scroll} {...aria(p)} style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflowX: p.horizontal ? 'auto' : 'hidden', overflowY: p.horizontal ? 'hidden' : 'auto', flexShrink: p.horizontal ? 0 : 1, ...css(p.style) }}><div style={{ display: 'flex', flexDirection: p.horizontal ? 'row' : 'column', flexShrink: 0, ...css(p.contentContainerStyle) }}>{p.children}</div></div>;
 });
 export function FlatList(p: Props) { return <ScrollView style={{ flex: 1 }}>{p.data.length ? p.data.map((item: any, index: number) => <div key={p.keyExtractor?.(item) ?? index}>{p.renderItem({ item, index })}</div>) : p.ListEmptyComponent}</ScrollView>; }
 export function Modal(p: Props) { return p.visible ? <div role="dialog" aria-modal="true" style={{ position: 'fixed', inset: 0, background: 'white', zIndex: 100, display: 'flex', flexDirection: 'column' }}>{p.children}</div> : null; }

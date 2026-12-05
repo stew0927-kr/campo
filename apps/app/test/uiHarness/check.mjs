@@ -38,6 +38,14 @@ const roundTrip = (page) => page.getByRole('switch', { name: '왕복 보기(돌�
 const roadview = (page) => page.getByRole('dialog');
 /** Exact visible text (route leg titles: '오는 길' is also part of '돌아오는 길'). */
 const exactText = (page, value) => page.getByText(value, { exact: true }).filter({ visible: true });
+/**
+ * The map home sheet starts collapsed (#81) and a collapsed sheet does not render its body. Expand it before reading
+ * what is inside (building list, indoor floor controls, place list, data notices). No-op when it is already open.
+ */
+async function expandHome(page) {
+  const open = button(page, '시트 펼치기');
+  if (await open.count() > 0 && await open.first().isVisible()) { await open.first().click(); await settle(page); }
+}
 const searchBox = (page) => searchSheet(page).getByRole('textbox', { name: '장소 검색어' });
 /** Developer menu: no badge on the map any more; dev builds open it by long-pressing the 3D button. */
 async function openDev(page) {
@@ -123,6 +131,8 @@ async function scenario(name, run, viewport = { width: 390, height: 844 }, sourc
     const params = new URLSearchParams(query); if (source) params.set('source', source);
     await page.goto(params.size ? `${url}?${params}` : url);
     await text(page, params.has('essay-estimate') ? '논술 안내' : '가장 가까운 화장실').waitFor();
+    // 실행 로딩 화면(BootSplash)이 화면 전체를 덮는 동안은 좌표로 누르는 동작(길게 누르기 등)이 그 위에 떨어진다. 사라진 뒤에 시작한다.
+    await page.getByRole('progressbar', { name: /^CAMPO, / }).waitFor({ state: 'detached', timeout: 8000 });
     await run(page);
     assert.deepEqual(errors, []);
     results.push({ name, passed: true }); console.log('PASS', name);
@@ -369,10 +379,12 @@ try {
     await button(p, '부스 상세 보기').click();
     await button(p, '여기까지 길찾기').click();
     await text(p, '검사 축제 오버레이 활성').waitFor();
+    // Since #80 the list opens the booth block, whose destination has a map point: the plan opens without a search sheet.
+    // Back: plan → map home (with the return chip) → the festival booth detail.
+    assert.equal(await searchSheet(p).count(), 0);
     assert.equal(await back(p), true);
     await selected(p, '지도·길찾기');
-    assert.equal(await back(p), true);
-    await selected(p, '지도·길찾기');
+    await button(p, '← 축제 화면으로').waitFor();
     assert.equal(await back(p), true);
     await selected(p, '축제');
     await button(p, '← 부스 목록으로').waitFor();
@@ -383,7 +395,7 @@ try {
     await button(p, '여기까지 길찾기').click();
     await text(p, '검사 축제 오버레이 활성').waitFor();
     await tab(p, '지도·길찾기').click();
-    assert.equal(await back(p), true);
+    // A manual map tab press clears the return origin: plan → map home, then the key goes to the system.
     assert.equal(await back(p), true);
     assert.equal(await back(p), false);
     await selected(p, '지도·길찾기');
@@ -451,7 +463,8 @@ try {
 
     releasePhotos();
     await button(p, '다시 불러오기').click();
-    await text(p, '검사 서버 축제').waitFor();
+    // The block detail does not show the festival name; the page subtitle switches to the server festival's dates.
+    await text(p, '11/21(토) – 11/21(토) · 한양대학교 서울캠퍼스').waitFor();
     await absent(text(p, '예시 정보 안내'));
     // 부스 상세는 오버레이 블록 기준이라 서버 콘텐츠로 바뀌어도 그 블록이 지도에 있으면 그대로 남는다.
     await button(p, '← 부스 목록으로').waitFor();
@@ -775,7 +788,7 @@ try {
     await button(p, '길찾기 닫기').click();
     // The latest bundled campus has mapped buildings. They are entered through the sheet, or by tapping the map.
     assert.equal(await toggle(p).count(), 0);
-    await button(p, '건물 목록').click();
+    await expandHome(p); await button(p, '건물 목록').click();
     await button(p, /^제1공학관, /).waitFor();
   });
   await scenario('Me default mode survives reload and stays separate from an open map route', async (p) => {
@@ -898,7 +911,7 @@ try {
     await back(p); assert.equal(await searchSheet(p).count(), 0);
     await button(p, '장소 검색 열기').waitFor(); assert.equal(await button(p, '선택 취소').count(), 0);
     // The search selection entered A동 4층; go back outdoors for the rest.
-    await button(p, '실외 지도로 나가기').click(); await text(p, '실외 지도').waitFor();
+    await expandHome(p); await button(p, '실외 지도로 나가기').click(); await text(p, '실외 지도').waitFor();
     // A place tapped on the map: ← goes straight back to the map, no search.
     await button(p, /^검사 지점:/).first().click(); await button(p, '선택 취소').click();
     assert.equal(await searchSheet(p).count(), 0); await button(p, '장소 검색 열기').waitFor();
@@ -912,17 +925,17 @@ try {
     // Closed: the camera stays at the building (no reset), nothing is selected and the floor stays on the map.
     await text(p, '검사 카메라 이동 2회').waitFor(); assert.equal(await button(p, '선택 취소').count(), 0);
     await text(p, '검사 실내: bldg_A 4층').waitFor();
-    await button(p, '실외 지도로 나가기').click(); await text(p, '실외 지도').waitFor();
+    await expandHome(p); await button(p, '실외 지도로 나가기').click(); await text(p, '실외 지도').waitFor();
     // 3. No switch: mapped buildings are highlighted on the plain map; a tap opens the floor card, a floor enters it.
     assert.equal(await toggle(p).count(), 0); await text(p, '검사 건물 강조').waitFor();
     await button(p, '검사 건물 누르기: bldg_B').click(); await button(p, '층 선택 닫기').waitFor();
     await back(p); assert.equal(await button(p, '층 선택 닫기').count(), 0);
     await button(p, '검사 건물 누르기: bldg_B').click(); await button(p, 'B동 2층').click();
-    await text(p, 'B동 · 2층').waitFor(); await text(p, '검사 실내: bldg_B 2층').waitFor();
+    await expandHome(p); await text(p, 'B동 · 2층').waitFor(); await text(p, '검사 실내: bldg_B 2층').waitFor();
     // Another highlighted building can be picked from inside; a one-floor building opens at once.
     await button(p, '검사 건물 누르기: bldg_C').click(); await text(p, '검사 실내: bldg_C 5층').waitFor();
     // Leaving the building goes back to the outdoor map, where the buildings stay tappable.
-    await button(p, '실외 지도로 나가기').click(); await text(p, '실외 지도').waitFor();
+    await expandHome(p); await button(p, '실외 지도로 나가기').click(); await text(p, '실외 지도').waitFor();
     await text(p, '검사 건물 강조').waitFor();
   });
   await scenario('manual demo route, map selection cancel and map point start', async (p) => {
@@ -1062,7 +1075,7 @@ try {
     assert.equal(await text(p, '검사 카메라 위치').textContent(), where);
     await text(p, '검사 카메라 이동 1회').waitFor(); await absent(text(p, '검사 카메라 이동 2회'));
     await absent(button(p, '선택 취소')); await absent(text(p, '검사 선택 장소'));
-    await text(p, '검사 검색 건물: bldg_B').waitFor(); await text(p, '실외 지도').waitFor(); await absent(text(p, '검사 실내'));
+    await text(p, '검사 검색 건물: bldg_B').waitFor(); await expandHome(p); await text(p, '실외 지도').waitFor(); await absent(text(p, '검사 실내'));
     await button(p, '장소 검색 열기').waitFor();
   });
   await scenario('search: a building place found by words enters its floor and ← keeps the camera', async (p) => {
@@ -1093,17 +1106,17 @@ try {
     await sheet.getByRole('button', { name: /^A동 4층, 시설/ }).click();
     await button(p, '검색 닫기').click(); await absent(searchSheet(p));
     await text(p, '검사 카메라 이동 2회').waitFor(); await text(p, '검사 실내: bldg_A 4층').waitFor();
-    await absent(button(p, '선택 취소')); await text(p, 'A동 · 4층').waitFor();
+    await absent(button(p, '선택 취소')); await expandHome(p); await text(p, 'A동 · 4층').waitFor();
   });
   await scenario('search: after leaving a floor and visiting another tab the searched building is kept', async (p) => {
     await useDemo(p, '실내·계단·엘리베이터 시험');
     await button(p, '검사 건물 누르기: bldg_B').click(); await button(p, 'B동 2층').click();
-    await text(p, '검사 실내: bldg_B 2층').waitFor(); await button(p, '실외 지도로 나가기').click(); await text(p, '실외 지도').waitFor();
+    await text(p, '검사 실내: bldg_B 2층').waitFor(); await expandHome(p); await button(p, '실외 지도로 나가기').click(); await text(p, '실외 지도').waitFor();
     await button(p, '장소 검색 열기').click(); await searchSheet(p).getByRole('button', { name: /^C동,/ }).click();
     await text(p, '검사 카메라 이동 1회').waitFor(); await button(p, '검색 닫기').click(); await text(p, '검사 검색 건물: bldg_C').waitFor();
     await tab(p, '논술').click(); await selected(p, '논술'); await tab(p, '지도·길찾기').click(); await selected(p, '지도·길찾기');
     await text(p, '검사 검색 건물: bldg_C').waitFor(); await text(p, '검사 카메라 이동 1회').waitFor();
-    await absent(searchSheet(p)); await absent(button(p, '선택 취소')); await text(p, '실외 지도').waitFor();
+    await absent(searchSheet(p)); await absent(button(p, '선택 취소')); await expandHome(p); await text(p, '실외 지도').waitFor();
     // A new search starts empty at the building list.
     await button(p, '장소 검색 열기').click(); assert.equal(await searchBox(p).inputValue(), ''); await searchSheet(p).getByRole('button', { name: /^A동,/ }).waitFor();
   });
@@ -1139,7 +1152,7 @@ try {
     await button(p, '검사 지점: 가상 시험 지점 2').click();
     await button(p, '선택한 장소: 가상 시험 지점 2, 캠퍼스 야외. 눌러서 다시 검색').waitFor(); await absent(button(p, '장소 검색 열기'));
     await button(p, '선택 취소').click(); await absent(searchSheet(p)); await button(p, '장소 검색 열기').waitFor();
-    await button(p, '이 보기의 장소 3곳').click(); await button(p, /^가상 시험 지점 3/).click();
+    await expandHome(p); await button(p, '이 보기의 장소 3곳').click(); await button(p, /^가상 시험 지점 3/).click();
     await text(p, '검사 선택 장소: 가상 시험 지점 3').waitFor(); await text(p, '검사 카메라 이동 1회').waitFor();
     assert.equal(await back(p), true); await absent(searchSheet(p)); await absent(text(p, '검사 선택 장소'));
     await button(p, '검사 지점: 가상 시험 지점 1').click(); await button(p, /^선택한 장소: 가상 시험 지점 1/).click();
@@ -1172,7 +1185,7 @@ try {
   await scenario('buildings: no switch; mapped buildings are tappable on the plain map, not while picking a point or navigating', async (p) => {
     await useDemo(p, '실내·계단·엘리베이터 시험');
     assert.equal(await toggle(p).count(), 0); await text(p, '검사 건물 강조 3곳').waitFor();
-    assert.equal(await button(p, '건물 목록').isEnabled(), true);
+    await expandHome(p); assert.equal(await button(p, '건물 목록').isEnabled(), true);
     assert.equal(await button(p, /^검사 건물 누르기:/).count(), 3);
     // Picking a point on the map: buildings neither highlight nor take taps.
     await button(p, '길찾기').click(); await button(p, /^출발:/).click(); await button(p, '지도에서 출발 선택').click(); await text(p, '지도를 움직여 위치를 지정하세요').waitFor();
@@ -1187,22 +1200,22 @@ try {
     await press(); await button(p, '지도에서 계속 보기').click(); await absent(button(p, '층 선택 닫기'));
     await press(); await text(p, '검사 선택 건물: bldg_B').waitFor(); await back(p); await absent(button(p, '층 선택 닫기')); await absent(text(p, '검사 선택 건물')); await absent(text(p, '검사 실내'));
     await press(); await button(p, 'B동 1층').click(); await absent(button(p, '층 선택 닫기'));
-    await text(p, 'B동 · 1층').waitFor(); await text(p, '검사 실내: bldg_B 1층').waitFor();
+    await expandHome(p); await text(p, 'B동 · 1층').waitFor(); await text(p, '검사 실내: bldg_B 1층').waitFor();
     await isSelected(button(p, 'B동 1층, 지금 보는 층')); await isSelected(button(p, 'B동 2층'), false);
     await press(); await isSelected(button(p, 'B동 1층, 지금 보는 층')); await isSelected(button(p, 'B동 2층'), false);
-    await button(p, 'B동 2층').click(); await text(p, '검사 실내: bldg_B 2층').waitFor(); await isSelected(button(p, 'B동 2층, 지금 보는 층'));
+    await button(p, 'B동 2층').click(); await text(p, '검사 실내: bldg_B 2층').waitFor(); await expandHome(p); await isSelected(button(p, 'B동 2층, 지금 보는 층'));
   });
   await scenario('inside a building: switch to another, a one-floor building enters at once, 실외 지도로 나가기 goes outdoors', async (p) => {
     await useDemo(p, '실내·계단·엘리베이터 시험');
     await button(p, '검사 건물 누르기: bldg_A').click(); await button(p, 'A동 3층').click(); await text(p, '검사 실내: bldg_A 3층').waitFor();
-    await button(p, '검사 건물 누르기: bldg_C').click(); await text(p, '검사 실내: bldg_C 5층').waitFor(); await text(p, 'C동 · 5층').waitFor();
+    await button(p, '검사 건물 누르기: bldg_C').click(); await text(p, '검사 실내: bldg_C 5층').waitFor(); await expandHome(p); await text(p, 'C동 · 5층').waitFor();
     await absent(button(p, '층 선택 닫기'));
     await button(p, '검사 건물 누르기: bldg_A').click(); await absent(button(p, /지금 보는 층$/)); await button(p, 'A동 1층').click();
     await text(p, '검사 실내: bldg_A 1층').waitFor();
-    await button(p, '실외 지도로 나가기').click(); await text(p, '실외 지도').waitFor();
+    await expandHome(p); await button(p, '실외 지도로 나가기').click(); await text(p, '실외 지도').waitFor();
     await absent(text(p, '검사 실내')); await text(p, '검사 건물 강조 3곳').waitFor();
     // The sheet's building list is the screen-reader path: it moves the camera and enters a one-floor building.
-    await button(p, '건물 목록').click(); await button(p, /^C동, 1개 층/).click();
+    await expandHome(p); await button(p, '건물 목록').click(); await button(p, /^C동, 1개 층/).click();
     await text(p, '검사 실내: bldg_C 5층').waitFor(); await text(p, '검사 카메라 이동 1회').waitFor();
   });
   await scenario('buildings without floors and places with an unknown floor (test fixture)', async (p) => {
@@ -1217,7 +1230,7 @@ try {
     await isSelected(button(p, 'B동 1층'), false); await isSelected(button(p, 'B동 2층'), false);
   }, undefined, null, 'fixture=edge');
   await scenario('server campus without indoor buildings explains the missing data and hides the building list', async (p) => {
-    await text(p, '등록된 실내 건물·층 데이터가 없습니다').waitFor(); await text(p, '검사 건물 강조 0곳').waitFor();
+    await expandHome(p); await text(p, '등록된 실내 건물·층 데이터가 없습니다').waitFor(); await text(p, '검사 건물 강조 0곳').waitFor();
     await absent(button(p, '건물 목록')); await absent(button(p, /^검사 건물 누르기:/));
     await absent(text(p, '오프라인 지도 사용 중'));
   }, undefined, 'outdoor-map');
@@ -1578,8 +1591,9 @@ try {
       const routeBox = await route.boundingBox();
       const starBox = await star.boundingBox();
       assert.ok(routeBox.height >= 44 && starBox.height >= 44 && starBox.width >= 44);
-      if (size.width < 380 || size.fontScale) assert.ok(starBox.y >= routeBox.y + routeBox.height);
-      else assert.equal(starBox.y, routeBox.y);
+      // One row on every width since #80: the route button takes the rest, the star keeps a fixed square to its right.
+      assert.equal(starBox.y, routeBox.y);
+      assert.ok(starBox.x >= routeBox.x + routeBox.width && starBox.x + starBox.width <= size.width, JSON.stringify({ routeBox, starBox }));
       const last = p.getByRole('checkbox', { name: /고사실·준비물 확인/ });
       await last.click(); await checked(last, true);
       const geometry = await p.evaluate(() => {

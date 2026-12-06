@@ -1,4 +1,4 @@
-// 실기기 피드백 3차(PR #61): 개발 배지 제거, 사진 핀 → 로드뷰, 조이스틱형 사진 토글, 서버 지도 새로고침.
+// 실기기 피드백 3차(PR #61): 개발 배지 제거, 사진 핀 → 로드뷰, 사진 토글(4차에서 지도 컨트롤 둥근 버튼으로), 서버 지도 새로고침.
 // (3D 아이콘·세로 선분은 appFieldFixes2·appMapFeedback, 사진 목록은 routeAlongPhotos, 화살표·문구는 turnGuide 테스트.)
 // RN·MapLibre 컴포넌트는 import하지 않는다(소스 문자열과 순수 모듈로 확인).
 import { readFileSync } from 'node:fs';
@@ -66,23 +66,34 @@ describe('[4] 사진 핀·말풍선을 누르면 그 사진이 첫 장면인 로
   });
 });
 
-describe('[8] 사진 보기 토글: 위에서 본 조이스틱(알약 트랙 + 둥근 손잡이)', () => {
-  it('트랙 64×32, 손잡이 28, 180ms ease-out으로 좌우 이동(네이티브 드라이버), 동작 줄이기면 바로', () => {
-    expect(EXTRAS).toContain('export const PHOTO_TOGGLE = { trackW: 64, trackH: 32, knob: 28, inset: 2, durationMs: 180 } as const;');
-    expect(EXTRAS).toContain("outputRange: [0, PHOTO_TOGGLE_TRAVEL]");
-    expect(EXTRAS).toContain('duration: reduceMotion ? 0 : PHOTO_TOGGLE.durationMs, easing: Easing.out(Easing.cubic), useNativeDriver: true');
-    expect(EXTRAS).toContain('AccessibilityInfo.isReduceMotionEnabled()');
+describe('[8] 사진 보기 토글: 지도 오른쪽 컨트롤의 둥근 버튼(실기기 피드백 4차, 조이스틱형 대체)', () => {
+  it('조이스틱 토글(PhotoChip·PHOTO_TOGGLE)은 지웠고 시트에도 없다', () => {
+    for (const gone of ['export function PhotoChip', 'PHOTO_TOGGLE', 'useReduceMotion', 'AccessibilityInfo']) expect(EXTRAS).not.toContain(gone);
+    expect(SCREEN).not.toContain('PhotoChip');
+    expect(SCREEN).not.toContain('summaryChip');
   });
-  it('꺼짐: 회색 손잡이·옅은 트랙 / 켜짐: primary 손잡이·파란 트랙(불투명도로 겹쳐 전환)', () => {
-    expect(EXTRAS).toMatch(/knob: \{[^}]*backgroundColor: t\.color\.muted/);
-    expect(EXTRAS).toMatch(/knobOn: \{[^}]*backgroundColor: t\.color\.primary/);
-    expect(EXTRAS).toContain('<Animated.View style={[s.trackOn, { opacity: progress }]} />');
+  it('아이콘: 22×22, 사진 카드 두 장(앞 카드 안 해·언덕), 3D 아이콘과 같은 색 규칙', () => {
+    expect(CHROME).toContain('export function PhotoStackIcon({ on = false }: { on?: boolean })');
+    expect(CHROME).toContain('photoIcon: { width: 22, height: 22 }');
+    expect(CHROME).toMatch(/photoFront: \{[^}]*overflow: 'hidden'/);
+    expect(CHROME).toMatch(/photoHill: \{[^}]*rotate: '45deg'/);
+    const icon = CHROME.slice(CHROME.indexOf('export function PhotoStackIcon'), CHROME.indexOf('export function PhotoToggleButton'));
+    expect(icon).toContain('const color = on ? t.color.primary : t.color.muted;');
+    expect(icon).toContain('const fill = on ? ROUND_ON_BG : t.color.surface;');
   });
-  it('switch 역할·checked 상태·레이블 유지, 사진 장수는 트랙 옆 글자, 누름 영역 높이 44 이상', () => {
-    expect(EXTRAS).toContain('accessibilityRole="switch" accessibilityState={{ checked: on }} accessibilityLabel={`경로 사진 보기, 사진 ${count}장`}');
-    expect(EXTRAS).toContain('사진 {count}장</Text>');
-    expect(EXTRAS).toMatch(/toggle: \{[^}]*minHeight: 44/);
-    expect(SCREEN.match(/<PhotoChip on=\{routePhotosOn\}/g)).toHaveLength(2);
+  it('버튼: 3D와 같은 RoundButton(selected) + 오른쪽 위 장수 배지(누름·낭독 대상 아님)', () => {
+    const button = CHROME.slice(CHROME.indexOf('export function PhotoToggleButton'), CHROME.indexOf('function Diamond('));
+    expect(button).toContain('selected={on} onPress={onPress}><PhotoStackIcon on={on} /></RoundButton>');
+    expect(button).toContain('pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden');
+    expect(CHROME).toMatch(/photoBadge: \{[^}]*minWidth: 18, height: 18[^}]*borderWidth: 1\.5, borderColor: t\.color\.surface[^}]*backgroundColor: t\.color\.muted/);
+    expect(CHROME).toContain('photoBadgeOn: { backgroundColor: t.color.primary }');
+    expect(CHROME).toMatch(/photoBadgeText: \{[^}]*fontSize: 10[^}]*fontWeight: '800', color: t\.color\.onSolid/);
+  });
+  it('라벨·힌트: 장수와 켜짐/꺼짐을 읽고, 누르면 무엇이 되는지 알린다(RoundButton hint → accessibilityHint)', () => {
+    expect(CHROME).toContain("label={`경로 사진 보기, 사진 ${count}장, ${on ? '켜짐' : '꺼짐'}`}");
+    expect(CHROME).toContain("hint={on ? '누르면 지도에서 경로 사진을 숨깁니다' : '누르면 지도에 경로 사진을 표시합니다'}");
+    expect(CHROME).toContain('{...(hint === undefined ? {} : { accessibilityHint: hint })}');
+    expect(SCREEN.match(/<PhotoToggleButton /g)).toHaveLength(1);
   });
 });
 

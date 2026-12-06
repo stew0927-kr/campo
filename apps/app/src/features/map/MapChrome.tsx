@@ -65,8 +65,8 @@ export function EndpointDot({ kind }: { kind: 'from' | 'to' }) {
 }
 
 /* ---------- Floating controls ---------- */
-export function RoundButton({ label, onPress, onLongPress, longPressLabel, children, busy = false, disabled = false, selected }: { label: string; onPress: () => void; onLongPress?: (() => void) | undefined; longPressLabel?: string; children: ReactNode; busy?: boolean; disabled?: boolean; selected?: boolean }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: disabled || busy, busy, ...(selected === undefined ? {} : { selected }) }} disabled={disabled || busy} onPress={onPress}
+export function RoundButton({ label, hint, onPress, onLongPress, longPressLabel, children, busy = false, disabled = false, selected }: { label: string; hint?: string; onPress: () => void; onLongPress?: (() => void) | undefined; longPressLabel?: string; children: ReactNode; busy?: boolean; disabled?: boolean; selected?: boolean }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} {...(hint === undefined ? {} : { accessibilityHint: hint })} accessibilityState={{ disabled: disabled || busy, busy, ...(selected === undefined ? {} : { selected }) }} disabled={disabled || busy} onPress={onPress}
     onLongPress={onLongPress} accessibilityActions={onLongPress ? [{ name: 'longpress', label: longPressLabel ?? label }] : undefined}
     onAccessibilityAction={onLongPress ? (event) => { if (event.nativeEvent.actionName === 'longpress') onLongPress(); } : undefined}
     style={({ pressed }) => [c.round, selected && c.roundOn, pressed && { backgroundColor: t.color.sunken }]}>{busy ? <ActivityIndicator color={t.color.primary} /> : children}</Pressable>;
@@ -84,6 +84,35 @@ export function Stack3DIcon({ on = false }: { on?: boolean }) {
       {plate.haloW > 0 && <Diamond w={plate.haloW} h={plate.haloH} cy={plate.cy} color={gap} />}
       <Diamond w={STACK_PLATE_W} h={STACK_PLATE_H} cy={plate.cy} color={color} opacity={plate.opacity} />
     </View>)}
+  </View>;
+}
+/**
+ * 경로 사진 토글 아이콘: 사진 카드 두 장이 겹친 모양(뒤 카드 = 왼쪽 위, 앞 카드 = 오른쪽 아래).
+ * 앞 카드 안에 작은 해(점)와 언덕(45° 돌린 사각형을 카드 밖으로 잘라 삼각형처럼)을 그린다.
+ * 색 규칙은 3D 아이콘과 같다: 선은 꺼짐 muted / 켜짐 primary, 카드 바탕은 RoundButton 바탕(꺼짐 surface / 켜짐 roundOn).
+ */
+export function PhotoStackIcon({ on = false }: { on?: boolean }) {
+  const color = on ? t.color.primary : t.color.muted;
+  const fill = on ? ROUND_ON_BG : t.color.surface;
+  return <View style={c.photoIcon} accessible={false} pointerEvents="none">
+    <View style={[c.photoBack, { borderColor: color, backgroundColor: fill }]} />
+    <View style={[c.photoFront, { borderColor: color, backgroundColor: fill }]}>
+      <View style={[c.photoSun, { backgroundColor: color }]} />
+      <View style={[c.photoHill, { backgroundColor: color }]} />
+    </View>
+  </View>;
+}
+/**
+ * 지도 오른쪽 컨트롤(3D 버튼 위)의 경로 사진 보기 토글. 3D 버튼과 같은 RoundButton(켜짐 = primary 테두리·soft 바탕)이고,
+ * 오른쪽 위 모서리에 사진 장수 배지를 얹는다. 배지는 누름·화면 낭독 대상이 아니다(장수는 버튼 라벨이 읽는다).
+ */
+export function PhotoToggleButton({ on, count, onPress }: { on: boolean; count: number; onPress: () => void }) {
+  return <View style={c.photoToggle} pointerEvents="box-none">
+    <RoundButton label={`경로 사진 보기, 사진 ${count}장, ${on ? '켜짐' : '꺼짐'}`} hint={on ? '누르면 지도에서 경로 사진을 숨깁니다' : '누르면 지도에 경로 사진을 표시합니다'}
+      selected={on} onPress={onPress}><PhotoStackIcon on={on} /></RoundButton>
+    <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={[c.photoBadge, on && c.photoBadgeOn]}>
+      <Text style={c.photoBadgeText}>{count}</Text>
+    </View>
   </View>;
 }
 function Diamond({ w, h, cy, color, opacity = 1 }: { w: number; h: number; cy: number; color: string; opacity?: number }) {
@@ -307,9 +336,18 @@ export function FacilitiesChip({ open, onPress }: { open: boolean; onPress: () =
 export function QuickChips({ children }: { children: ReactNode }) {
   return <View style={c.mapChipRow} pointerEvents="box-none">{children}</View>;
 }
-/** "휠체어 가능" switch: on → wheelchair travel mode (and wheelchair restrooms only), re-searched at once. */
-export function WheelchairToggle(props: { value: boolean; onChange: (value: boolean) => void; disabled?: boolean }) {
-  return <SwitchRow label="휠체어 가능" {...props} />;
+/**
+ * "휠체어 가능" switch: on → wheelchair travel mode (and wheelchair restrooms only), re-searched at once.
+ * `compact`: 경로 결과 시트에서 경로 선택지·시간 아래에 두는 한 줄짜리 작은 스위치(바탕 없음, 트랙 36×20).
+ */
+export function WheelchairToggle({ compact = false, ...props }: { value: boolean; onChange: (value: boolean) => void; disabled?: boolean; compact?: boolean }) {
+  if (!compact) return <SwitchRow label="휠체어 가능" {...props} />;
+  const { value, onChange, disabled = false } = props;
+  return <Pressable accessibilityRole="switch" accessibilityLabel="휠체어 가능" accessibilityHint="켜면 계단 없는 길만 보여 줍니다" accessibilityState={{ checked: value, disabled }}
+    disabled={disabled} onPress={() => onChange(!value)} hitSlop={4} style={({ pressed }) => [c.wcCompact, (pressed || disabled) && { opacity: 0.6 }]}>
+    <Text style={c.wcCompactText}>휠체어 가능</Text>
+    <View style={[c.wcTrack, value && c.wcTrackOn]}><View style={[c.wcKnob, value && c.wcKnobOn]} /></View>
+  </Pressable>;
 }
 // SwitchRow는 내정보 › 접근성에서도 쓰므로 ui/kit.tsx로 옮겼다. 기존 import 경로를 위해 다시 내보낸다.
 export { SwitchRow } from '../../ui/kit.tsx';
@@ -606,6 +644,17 @@ const c = themedStyles((t) => ({
   round: { width: 48, height: 48, borderRadius: 24, backgroundColor: t.color.surface, alignItems: 'center', justifyContent: 'center', ...floating },
   roundOn: { borderWidth: 2, borderColor: t.color.primary, backgroundColor: ROUND_ON_BG },
   stackIcon: { width: STACK_ICON_SIZE, height: STACK_ICON_SIZE },
+  // 사진 토글: 22×22 아이콘(뒤 카드 왼쪽 위, 앞 카드 오른쪽 아래) + 48×48 버튼 오른쪽 위 장수 배지(꺼짐 muted / 켜짐 primary 바탕, 글자는 onSolid).
+  photoIcon: { width: 22, height: 22 },
+  photoBack: { position: 'absolute', left: 1, top: 2, width: 14, height: 12, borderRadius: 2.5, borderWidth: 1.8 },
+  photoFront: { position: 'absolute', left: 6, top: 7, width: 15, height: 13, borderRadius: 2.5, borderWidth: 1.8, overflow: 'hidden' },
+  photoSun: { position: 'absolute', right: 2, top: 1.5, width: 3, height: 3, borderRadius: 1.5 },
+  photoHill: { position: 'absolute', left: 1, top: 6, width: 8, height: 8, transform: [{ rotate: '45deg' }] },
+  photoToggle: { width: 48, height: 48 },
+  photoBadge: { position: 'absolute', top: -4, right: -4, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, borderWidth: 1.5, borderColor: t.color.surface,
+    backgroundColor: t.color.muted, alignItems: 'center', justifyContent: 'center' },
+  photoBadgeOn: { backgroundColor: t.color.primary },
+  photoBadgeText: { fontSize: 10, lineHeight: 12, fontWeight: '800', color: t.color.onSolid, fontVariant: ['tabular-nums'] },
   selectionPill: { gap: 12, paddingLeft: 14 },
   selectionMark: { width: 26, height: 26, borderRadius: 13, backgroundColor: t.color.soft, alignItems: 'center', justifyContent: 'center' },
   selectionMarkDot: { width: 10, height: 10, borderRadius: 5, borderWidth: 2.5, borderColor: t.color.primary, backgroundColor: t.color.surface },
@@ -668,6 +717,13 @@ const c = themedStyles((t) => ({
   sheetFooter: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 12, borderTopWidth: 1, borderColor: t.color.divider, gap: 8 },
   savedStar: { color: t.tone.amber.fg, fontSize: t.type.heading, width: 32, textAlign: 'center' },
   choices: { gap: t.space.sm },
+  // 작은 휠체어 스위치(경로 결과 시트): 바탕 없는 한 줄, 트랙 36×20 · 손잡이 16.
+  wcCompact: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 36 },
+  wcCompactText: { fontSize: 13, fontWeight: '700', color: t.color.muted },
+  wcTrack: { width: 36, height: 20, borderRadius: 10, padding: 2, backgroundColor: t.color.control, justifyContent: 'center' },
+  wcTrackOn: { backgroundColor: t.color.primary },
+  wcKnob: { width: 16, height: 16, borderRadius: 8, backgroundColor: t.color.onSolid },
+  wcKnobOn: { alignSelf: 'flex-end' },
   singleText: { fontSize: t.type.small, fontWeight: '700', color: t.color.muted },
   optionScroll: { flexGrow: 0 },
   optionRow: { flexDirection: 'row', gap: t.space.sm, paddingVertical: 2, paddingRight: 8 },

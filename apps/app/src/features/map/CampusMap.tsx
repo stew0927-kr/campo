@@ -13,7 +13,7 @@ import { festivalLayerPaints, festivalPressTarget, FESTIVAL_FILTERS, NO_FESTIVAL
 import { festivalInlinePoints, festivalOverlayFrame } from '../festival/overlay.ts';
 import { Image } from 'expo-image';
 import type { MapProps, RoadviewPreview } from './mapTypes.ts';
-import { altRoutePills, type AltRoute } from './altRoutePills.ts';
+import { altRoutePills, routePill, type AltRoute } from './altRoutePills.ts';
 import { buildMarkers, DECLUTTER_THROTTLE_MS, DeclutterScheduler, floorFacilityNodes, labelLift, MARKER_KIND_LABEL, type MapMarker, type MapView, type PlacedMarker } from './mapLabels.ts';
 import type { CampusPlace, RoutePoint } from '../../contracts.ts';
 import type { MarkerGroup, PhotoSpot } from '../../photos/roadviewModel.ts';
@@ -89,6 +89,8 @@ const CampusMapView = memo(function CampusMapView({ center, label, route, altRou
     return features.length ? { type: 'FeatureCollection', features } : EMPTY;
   }, [altRoutes]);
   const altPills = useMemo(() => altRoutePills(altRoutes), [altRoutes]);
+  // 선택된(파란) 경로에도 시간 말풍선(실기기 피드백 4차). 회색 후보 말풍선과 겹치지 않는 자리를 고른다.
+  const selectedPill = useMemo(() => routePill(route?.polyline ?? [], (route?.timeSec ?? 0) / 60, '선택한 경로', altPills.map((p) => p.lngLat)), [route, altPills]);
   // Only a point picked on the map is snapped onto a way; a campus node is the line's own end.
   const loose = (place: CampusPlace | null) => (place && (place.nodeType === 'point' || place.nodeType === 'gps') ? place : null);
   const fromPoint = loose(from), toPoint = loose(to);
@@ -391,6 +393,9 @@ const CampusMapView = memo(function CampusMapView({ center, label, route, altRou
       {buildingId === null && altPills.map((pill) => <SafeMarker key={`alt-pill:${pill.id}`} id={`alt-route-pill:${pill.id}`} lngLat={pill.lngLat}>
         <View pointerEvents="none" accessible accessibilityLabel={pill.label} style={styles.altPill}><Text style={styles.altPillText}>{pill.text}</Text></View>
       </SafeMarker>)}
+      {buildingId === null && selectedPill && <SafeMarker id="route-time-pill" lngLat={selectedPill.lngLat}>
+        <View pointerEvents="none" accessible accessibilityLabel={selectedPill.label} style={styles.chosenPill}><Text style={styles.chosenPillText}>{selectedPill.text}</Text></View>
+      </SafeMarker>}
       {visible(from) && from && <EndpointPin id="route-start" kind="from" lng={from.lng} lat={from.lat} />}
       {visible(to) && to && <EndpointPin id="route-end" kind="to" lng={to.lng} lat={to.lat} />}
       {preview && <PreviewBubble key={preview.key} preview={preview} onOpen={onOpenPreview} onTouch={markPinTouch} />}
@@ -678,6 +683,9 @@ const styles = themedStyles((t) => ({
   gateChip: { width: 8, height: 8, borderRadius: 4 },
   altPill: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 10, backgroundColor: t.color.surface, borderWidth: 1, borderColor: ALT_ROUTE_COLOR, elevation: 3 },
   altPillText: { fontSize: 12, lineHeight: 16, fontWeight: '800', color: t.color.altRouteText },
+  // 선택 경로 말풍선: primary 바탕·흰 글자로 회색 후보 말풍선(흰 바탕·회색 테두리)과 확실히 구분한다.
+  chosenPill: { paddingHorizontal: 8, paddingVertical: 2.5, borderRadius: 10, backgroundColor: t.color.primary, borderWidth: 1, borderColor: t.color.primary, elevation: 4 },
+  chosenPillText: { fontSize: 12, lineHeight: 16, fontWeight: '800', color: t.color.onSolid },
   gateText: { fontSize: 11, lineHeight: 15, fontWeight: '800', color: t.color.text },
   gateTextDim: { color: t.color.disabled, fontWeight: '600' },
   pinTouch: { width: PIN_TOUCH, height: PIN_TOUCH, alignItems: 'center', justifyContent: 'center' },

@@ -37,7 +37,7 @@ import { endpointFor, insideOutline, pickedRouteOption, placeDescriptions, place
 import { slopeSections } from '../../route/slopeSections.ts';
 import { getBuildingOutlineForLevel } from '@campo/core';
 import { useSensorFixes } from './useSensorFixes.ts';
-import { BackIcon, EndpointCard, Stack3DIcon, EndpointDot, FacilitiesChip, FestivalChip, FloorChips, FloorPicker, GenderChips, LocateIcon, PlaceSearch, QuickChips, RestroomChip, RoundButton, RouteChoices, RoutePill, SearchBar, SelectionBar, Sheet, Stat, StatusLine, SwitchRow, TextButton, WheelchairToggle, type SearchTarget } from './MapChrome.tsx';
+import { BackIcon, EndpointCard, Stack3DIcon, EndpointDot, FacilitiesChip, FestivalChip, FloorChips, FloorPicker, GenderChips, LocateIcon, PlaceSearch, QuickChips, RestroomChip, PhotoToggleButton, RoundButton, RouteChoices, RoutePill, SearchBar, SelectionBar, Sheet, Stat, StatusLine, SwitchRow, TextButton, WheelchairToggle, type SearchTarget } from './MapChrome.tsx';
 import { buildingCenter, floorChoice, mappedBuildings } from './buildings.ts';
 import { RoadviewScreen } from './RoadviewScreen.tsx';
 import { ROADVIEW_DEMO_CAMPUS, ROADVIEW_DEMO_CATALOG, RV } from './roadviewDemo.ts';
@@ -50,7 +50,7 @@ import { pathForLevel, popLevel, pushLevel, sheetLevel, stackForPath, type Sheet
 import { TREE_ROOT, type TreePath } from './placeTree.ts';
 import { PHOTOS_OFF, photoLayers, photosOn, showPhotos, togglePhotos, type PhotoToggle } from './routePhotos.ts';
 import { addFix, startTrack, summarize, type NavSummary, type NavTrack } from './navSummary.ts';
-import { NavClock, NavSummaryCard, PhotoChip } from './NavExtras.tsx';
+import { NavClock, NavSummaryCard } from './NavExtras.tsx';
 import type { SensorFix } from '@campo/core';
 
 type Field = 'from' | 'to';
@@ -819,18 +819,18 @@ export function MapScreen({ active = true, photoCatalog = EMPTY_PHOTO_CATALOG, f
     {hasPhotos && <ActionCell><Button secondary title="로드뷰로 보기" onPress={() => openRoadview(0)} /></ActionCell>}
   </ActionRow> : null;
   const routeSheet = <Sheet key={sheetKey} maxHeight={sheetMax(0.8)} defaultHeight={sheetMax(0.46)} peek={routePeek} footer={routeActions}>
+    {/* 실기기 피드백 4차: 경로 후보 카드가 시트 맨 위에서 잘리지 않게, 휠체어 스위치는 선택지·시간 아래의 작은 한 줄로 내린다.
+        사진 토글은 시트에서 빼 지도 오른쪽 컨트롤(3D 버튼 위)로 옮겼다. */}
     {restroom && <Text accessibilityRole="header" style={st.sectionTitle}>{nearestRestroomTitle(restroom.gender)}{to ? ` · ${to.name}` : ''}</Text>}
-    {shownRoute && (visibleOptions.length < 2 || routePhotoCount > 0) && <View style={st.summary}>
-      {/* 후보 카드가 2장 이상이면 시간·거리는 카드가 이미 크게 보여 준다 — 같은 숫자를 위에 또 쓰지 않는다. */}
-      {visibleOptions.length < 2 && <>
-        <View style={st.timeRow} accessible accessibilityLabel={`${minutes(shownRoute.timeSec)}분`}><Text style={st.bigTime}>{minutes(shownRoute.timeSec)}</Text><Text style={st.bigUnit}>분</Text></View>
-        <Text style={st.distance}>{Math.round(shownRoute.distanceM)}m{trip ? ' · 왕복' : ''}</Text>
-      </>}
-      {routePhotoCount > 0 && <View style={st.summaryChip}><PhotoChip on={routePhotosOn} count={routePhotoCount} onPress={togglePhotoPins} /></View>}
-    </View>}
-    <WheelchairToggle value={restroom ? restroom.wheelchair : mode === 'wheelchair'} onChange={setWheelchair} />
+    {restroom && <WheelchairToggle value={restroom.wheelchair} onChange={setWheelchair} />}
     {restroom && <GenderChips value={restroom.gender} onChange={changeRestroomGender} />}
     {!restroom && <RouteChoices state={options} wheelchair={mode === 'wheelchair'} selectedId={picked?.id ?? optionId} custom={customMode} mode={mode} onSelect={pickOption} onMode={pickMode} onWheelchairOff={() => setWheelchair(false)} sheetWidth={window.width} />}
+    {/* 후보 카드가 2장 이상이면 시간·거리는 카드가 이미 크게 보여 준다 — 같은 숫자를 위에 또 쓰지 않는다. */}
+    {!restroom && shownRoute && visibleOptions.length < 2 && <View style={st.summary}>
+      <View style={st.timeRow} accessible accessibilityLabel={`${minutes(shownRoute.timeSec)}분`}><Text style={st.bigTime}>{minutes(shownRoute.timeSec)}</Text><Text style={st.bigUnit}>분</Text></View>
+      <Text style={st.distance}>{Math.round(shownRoute.distanceM)}m{trip ? ' · 왕복' : ''}</Text>
+    </View>}
+    {!restroom && <WheelchairToggle compact value={mode === 'wheelchair'} onChange={setWheelchair} />}
     {messageBlock}
     {routeError && <Notice>{routeError}</Notice>}
     {route && shownRoute ? <>
@@ -905,9 +905,8 @@ export function MapScreen({ active = true, photoCatalog = EMPTY_PHOTO_CATALOG, f
     : sensors.running ? `위치 수신 중 · ${GPS_MODE_LABEL[gps.mode]}${gps.level === null ? '' : ` · ${gps.level}층`}` : sensors.message ? null : '현재 위치를 확인하고 있습니다…';
   const navPanel = card ? <View style={[st.navPanel, { paddingHorizontal: layout.padding }]} accessibilityLabel="단계별 위치 안내">
     <View style={[st.navInner, { maxWidth: layout.modalMaxWidth }]}>
-      {(navStartMs !== null || routePhotoCount > 0) && <View style={st.navHead}>
-        {navStartMs !== null ? <NavClock startMs={navStartMs} /> : <View />}
-        {routePhotoCount > 0 && <PhotoChip on={routePhotosOn} count={routePhotoCount} onPress={togglePhotoPins} />}
+      {navStartMs !== null && <View style={st.navHead}>
+        <NavClock startMs={navStartMs} />
       </View>}
       <View style={st.navCard}>
         <Pressable accessibilityRole="button" accessibilityLabel="이전 안내" accessibilityState={{ disabled: navIndex === 0 }} disabled={navIndex === 0} onPress={() => moveStep(-1)} hitSlop={6} style={({ pressed }) => [st.navArrow, navIndex === 0 && st.navArrowOff, pressed && st.navArrowPressed]}>
@@ -1082,6 +1081,7 @@ export function MapScreen({ active = true, photoCatalog = EMPTY_PHOTO_CATALOG, f
       </View>}
       {screen !== 'pick' && search === null && <View style={st.bottomStack} pointerEvents="box-none">
         <View style={[st.fabs, compactMapControls && st.fabsRow]} pointerEvents="box-none">
+          {routePhotoCount > 0 && <PhotoToggleButton on={routePhotosOn} count={routePhotoCount} onPress={togglePhotoPins} />}
           <RoundButton label={threeD ? '3D 보기 끄기' : '3D 보기, 건물 층을 세워서 보기'} selected={threeD} onPress={() => setThreeD((value) => !value)}
             onLongPress={__DEV__ ? () => setDevOpen((value) => !value) : undefined} longPressLabel={DEV_MENU_HINT}><Stack3DIcon on={threeD} /></RoundButton>
           {demo === 'none' && <RoundButton label="내 위치로 이동" busy={gpsBusy} onPress={() => void locateMe()}><LocateIcon color={myLocation ? t.color.primary : t.color.text} /></RoundButton>}
@@ -1154,7 +1154,6 @@ const st = themedStyles((t) => ({
   navPanel: { flexShrink: 0, marginTop: -18, paddingTop: 14, paddingBottom: 12, borderTopLeftRadius: t.radii.sheet, borderTopRightRadius: t.radii.sheet, backgroundColor: t.color.surface, ...floating },
   navInner: { width: '100%', alignSelf: 'center', gap: 10 },
   navHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.space.sm },
-  summaryChip: { marginLeft: 'auto', alignSelf: 'center' },
   navCard: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 96, padding: 10, borderRadius: 16, backgroundColor: t.color.soft },
   navArrow: { width: 44, height: 44, borderRadius: 22, backgroundColor: t.color.surface, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: t.color.border },
   navArrowOff: { opacity: 0.35 },

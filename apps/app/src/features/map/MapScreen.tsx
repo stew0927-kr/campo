@@ -25,7 +25,6 @@ import { placeDestination, planIntent, type DefaultMode } from '../../state/mode
 import { useScreenBack } from '../../ui/useScreenBack.ts';
 import { screenLayout } from '../../ui/layout.ts';
 import { floating, theme as t } from '../../ui/theme.ts';
-import { TAB_BAR_EXTRA } from '../../ui/TabBar.tsx';
 import { themedStyles } from '../../ui/themedStyles.ts';
 import { ActionCell, ActionRow, Button, Notice } from '../../ui/kit.tsx';
 import { MapCanvas } from './MapCanvas.tsx';
@@ -713,7 +712,7 @@ export function MapScreen({ active = true, photoCatalog = EMPTY_PHOTO_CATALOG, f
     findRoute(start, end);
   }
 
-  const sheetMax = (share: number) => Math.round(Math.max(220, (window.height - layout.tabMinHeight - TAB_BAR_EXTRA) * share));
+  const sheetMax = (share: number) => Math.round(Math.max(220, (window.height - layout.tabMinHeight - layout.tabBarExtra) * share));
   const notices = [
     demo !== 'none' ? '개발용 가상 경로입니다. 실제 한양대 길이나 건물이 아닙니다.' : null,
     data.status === 'ready' && data.counts.edges === 0 ? '길찾기 데이터를 준비하고 있습니다.' : null,
@@ -936,7 +935,7 @@ export function MapScreen({ active = true, photoCatalog = EMPTY_PHOTO_CATALOG, f
   const searchSheet = <PlaceSearch target={search} query={query} onQuery={setQuery} results={matches} places={data.places} buildings={data.buildings} detail={describePlace} favoritePlaces={favoritePlaces} favoriteIds={favoriteIds}
     emptyMessage={data.places.length ? '검색 결과가 없습니다. 다른 이름으로 찾아 주세요.' : '등록된 장소가 아직 없습니다.'}
     demoNotice={demo !== 'none'} maxWidth={layout.modalMaxWidth} padding={layout.padding} busy={gpsBusy}
-    restroomGender={restroomGender} onRestroomGender={setRestroomGender} areaHeight={areaHeight || window.height - layout.tabMinHeight - TAB_BAR_EXTRA} onBuilding={searchedBuilding}
+    restroomGender={restroomGender} onRestroomGender={setRestroomGender} areaHeight={areaHeight || window.height - layout.tabMinHeight - layout.tabBarExtra} onBuilding={searchedBuilding}
     path={searchPath} onPath={setSearchPath}
     onClose={() => setSearch(null)} onChoose={(place) => search === 'place' ? showPlace(place, query.trim() || null) : pickFor(search ?? 'to', place)}
     onCurrent={demo === 'none' ? () => { if (search && search !== 'place') void pickCurrentAs(search); } : null}

@@ -5,6 +5,7 @@ const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), 'utf8'
 const TAB_BAR = read('../src/ui/TabBar.tsx');
 const MAP_SCREEN = read('../src/features/map/MapScreen.tsx');
 const APP = read('../App.tsx');
+const LAYOUT = read('../src/ui/layout.ts');
 const styles = TAB_BAR.slice(TAB_BAR.indexOf('const s = themedStyles'));
 
 describe('floating pill tab bar', () => {
@@ -52,11 +53,14 @@ describe('floating pill tab bar', () => {
     expect(TAB_BAR).not.toContain('minHeight={layout.tabMinHeight}');
   });
 
-  it('lowers the map sheet by TAB_BAR_EXTRA so it never runs under the bar', () => {
-    expect(TAB_BAR).toContain('export const TAB_BAR_EXTRA = 16;');
-    expect(MAP_SCREEN).toContain("import { TAB_BAR_EXTRA } from '../../ui/TabBar.tsx'");
-    expect(MAP_SCREEN).toContain('(window.height - layout.tabMinHeight - TAB_BAR_EXTRA) * share');
-    expect(MAP_SCREEN).toContain('areaHeight || window.height - layout.tabMinHeight - TAB_BAR_EXTRA');
+  it('lowers the map sheet by layout.tabBarExtra so it never runs under the bar', () => {
+    expect(LAYOUT).toContain('tabBarExtra: 16,');
+    expect(TAB_BAR).not.toContain('TAB_BAR_EXTRA');
+    expect(MAP_SCREEN).toContain('(window.height - layout.tabMinHeight - layout.tabBarExtra) * share');
+    expect(MAP_SCREEN).toContain('areaHeight || window.height - layout.tabMinHeight - layout.tabBarExtra');
+    // MapScreen is rendered in Node tests; importing TabBar would pull in PNG require()s.
+    expect(MAP_SCREEN).not.toMatch(/from '\.\.\/\.\.\/ui\/TabBar(\.tsx)?'/);
+    expect(MAP_SCREEN).not.toContain('TAB_BAR_EXTRA');
   });
 
   it('uses theme tokens only, no hex colours', () => {

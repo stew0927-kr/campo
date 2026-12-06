@@ -15,8 +15,6 @@ const ICONS = [
   { on: require('../../assets/tabs/events_active.png'), off: require('../../assets/tabs/events_inactive.png') },
   { on: require('../../assets/tabs/me_active.png'), off: require('../../assets/tabs/me_inactive.png') },
 ] as const;
-/** Extra height of the floating pill bar over `layout.tabMinHeight` (frame top 6 + bottom 8 + border slack); MapScreen subtracts it. */
-export const TAB_BAR_EXTRA = 16;
 /**
  * Bottom tabs: a floating pill bar inset from the screen edges, with a capsule highlight behind the selected tab. It stays
  * in the layout flow (never absolutely positioned), so map sheets and buttons end above it. Memoised with stable buttons:

@@ -17,7 +17,7 @@ import { EssayScreen } from './src/features/essay/EssayScreen.tsx';
 import { useAppContent } from './src/features/content/useAppContent.ts';
 import { Loading } from './src/ui/kit.tsx';
 import { BootSplash } from './src/ui/BootSplash.tsx';
-import { setLargeText, setThemeMode, type ThemeMode } from './src/ui/theme.ts';
+import { setLargeText, setThemeMode, theme, type ThemeMode } from './src/ui/theme.ts';
 import { SCREEN_MS, isReduceMotionSetting, motionMs, setReduceMotionSetting, useReducedMotion } from './src/ui/motion.ts';
 // Memoised screens: a tab switch re-renders only the two screens whose `active` flips (their other props are stable).
 const MapTab = memo(MapScreen);
@@ -80,7 +80,7 @@ function AppContent({ content }: { content: ReturnType<typeof useAppContent> }) 
     return <Pane active={active}>{visited.has(name) ? screen(active) : <Loading />}</Pane>;
   };
   // BootSplash(Appearance에서 그린다)는 화면 전체(상태 표시줄 포함)를 덮고, 그 아래에서 지도 탭이 먼저 그려진다. 콘텐츠가 준비되면 사라진다.
-  return <SafeAreaView style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+  return <SafeAreaView style={{ flex: 1, backgroundColor: theme.color.bg }}>
     {page(MAP_TAB, (active) => <MapTab active={active} photoCatalog={content.catalog} festivalContent={content.data} />)}
     {page('논술', (active) => (content.data ? <Essay data={content.data} active={active} {...source} /> : <Loading />))}
     {page('축제', (active) => (content.data ? <Festival data={content.data} active={active} {...source} /> : <Loading />))}

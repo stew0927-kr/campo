@@ -65,7 +65,9 @@ describe('[2] 휠체어 스위치: 경로 선택지·시간 아래의 작은 한
     expect(time).toBeLessThan(wheelchair);
     expect(wheelchair).toBeLessThan(rest);
     // 시간·거리 요약은 후보 카드가 1장 이하일 때만, 사진 조건 없이.
-    expect(ROUTE_SHEET).toContain('{!restroom && shownRoute && visibleOptions.length < 2 && <View style={st.summary}>');
+    expect(ROUTE_SHEET).toContain('{shownRoute && visibleOptions.length < 2 && <View style={st.summary}>');
+    // 화장실 찾기 경로에서도 시간·거리가 보여야 한다(요약을 !restroom으로 막지 않는다).
+    expect(ROUTE_SHEET).not.toContain('{!restroom && shownRoute && visibleOptions.length < 2');
     expect(SCREEN).not.toContain('summaryChip');
   });
   it('화장실 흐름은 제목 + 기본형 스위치 + 성별 칩을 맨 위에', () => {
@@ -76,6 +78,8 @@ describe('[2] 휠체어 스위치: 경로 선택지·시간 아래의 작은 한
     expect(title).toBeLessThan(toggle);
     expect(toggle).toBeLessThan(gender);
     expect(gender).toBeLessThan(ROUTE_SHEET.indexOf('<RouteChoices'));
+    // 성별 칩 다음에 큰 시간·거리가 온다(화장실 흐름에서도 시간이 보인다).
+    expect(gender).toBeLessThan(ROUTE_SHEET.indexOf('st.bigTime'));
     expect(ROUTE_SHEET.match(/<WheelchairToggle /g)).toHaveLength(2);
   });
   it('시트 높이는 그대로', () => {

@@ -826,7 +826,7 @@ export function MapScreen({ active = true, photoCatalog = EMPTY_PHOTO_CATALOG, f
     {restroom && <GenderChips value={restroom.gender} onChange={changeRestroomGender} />}
     {!restroom && <RouteChoices state={options} wheelchair={mode === 'wheelchair'} selectedId={picked?.id ?? optionId} custom={customMode} mode={mode} onSelect={pickOption} onMode={pickMode} onWheelchairOff={() => setWheelchair(false)} sheetWidth={window.width} />}
     {/* 후보 카드가 2장 이상이면 시간·거리는 카드가 이미 크게 보여 준다 — 같은 숫자를 위에 또 쓰지 않는다. */}
-    {!restroom && shownRoute && visibleOptions.length < 2 && <View style={st.summary}>
+    {shownRoute && visibleOptions.length < 2 && <View style={st.summary}>
       <View style={st.timeRow} accessible accessibilityLabel={`${minutes(shownRoute.timeSec)}분`}><Text style={st.bigTime}>{minutes(shownRoute.timeSec)}</Text><Text style={st.bigUnit}>분</Text></View>
       <Text style={st.distance}>{Math.round(shownRoute.distanceM)}m{trip ? ' · 왕복' : ''}</Text>
     </View>}

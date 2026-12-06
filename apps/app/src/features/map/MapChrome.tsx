@@ -1,13 +1,14 @@
 /* Presentational pieces of the full-screen map: floating controls over the map, the bottom sheet,
  * the start/end card, the building floor picker and the half-screen place search sheet. No routing or GPS logic lives here. */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Animated, FlatList, KeyboardAvoidingView, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Animated, Easing, FlatList, KeyboardAvoidingView, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import type { CampusBuilding, CampusPlace, TravelMode } from '../../contracts.ts';
 import { floating, theme as t } from '../../ui/theme.ts';
+import { themedStyles } from '../../ui/themedStyles.ts';
 import { FESTIVAL_ICON_OFF } from '../../ui/festivalIcon.ts';
 import { STACK_CORNER, STACK_ICON_SIZE, STACK_PLATE_H, STACK_PLATE_W, diamond, stackPlates } from './stackIcon.ts';
-import { Button, Empty, Notice } from '../../ui/kit.tsx';
+import { Button, Empty, Notice, SwitchRow } from '../../ui/kit.tsx';
 import type { WeightSetId } from '@campo/core';
 import type { RouteOptionView, RouteOptionsState } from '../../route/routeOptions.ts';
 import { TRAVEL_MODES, pickedRouteOption, visibleRouteOptions } from './model.ts';
@@ -16,6 +17,15 @@ import { RESTROOM_WANTED, genderLabel, restroomCandidates, type RestroomWanted }
 import { SHEET_COLLAPSED_HEIGHT, SHEET_TAP_SLOP, attentionOpens, dragHeight, releaseSnap, searchSheetHeights, tapSnap, toggleLabel, type SheetHeights, type SheetSnap } from './sheetModel.ts';
 import { BuildingIcon } from './MapGlyphs.tsx';
 import { levelChip, levelName } from './buildings.ts';
+import { SHEET_MS, isReduceMotionSetting, motionMs, useReducedMotion } from '../../ui/motion.ts';
+
+/**
+ * Sheet open/close/snap move: a 240ms ease-out timing (0ms when the device or app 「동작 줄이기」 is on).
+ * The app setting is checked again here because gesture handlers start animations long after the last render.
+ */
+function sheetTo(value: Animated.Value, toValue: number, reduced: boolean): Animated.CompositeAnimation {
+  return Animated.timing(value, { toValue, duration: motionMs(SHEET_MS, reduced || isReduceMotionSetting()), easing: Easing.out(Easing.cubic), useNativeDriver: false });
+}
 
 export const SEARCH_PLACEHOLDER = '건물 이름, 동 번호, 강의실 검색';
 
@@ -203,13 +213,14 @@ export function Sheet({ children, maxHeight, defaultHeight, footer, peek, initia
   const [snap, setSnap] = useState<SheetSnap>(initialSnap);
   const [showBody, setShowBody] = useState(initialSnap !== 'collapsed');
   const limit = useRef(new Animated.Value(heights[initialSnap])).current;
-  const state = useRef({ snap, heights });
-  state.current = { snap, heights };
+  const reduced = useReducedMotion();
+  const state = useRef({ snap, heights, reduced });
+  state.current = { snap, heights, reduced };
 
   const go = (next: SheetSnap) => {
     if (next !== 'collapsed') setShowBody(true);
     setSnap(next);
-    Animated.spring(limit, { toValue: state.current.heights[next], useNativeDriver: false, bounciness: 0, speed: 18 })
+    sheetTo(limit, state.current.heights[next], state.current.reduced)
       .start(({ finished }) => { if (finished && next === 'collapsed') setShowBody(false); });
   };
   // Heights change with the window or the screen: keep the current state at its new height.
@@ -300,13 +311,8 @@ export function QuickChips({ children }: { children: ReactNode }) {
 export function WheelchairToggle(props: { value: boolean; onChange: (value: boolean) => void; disabled?: boolean }) {
   return <SwitchRow label="휠체어 가능" {...props} />;
 }
-export function SwitchRow({ label, value, onChange, disabled = false }: { label: string; value: boolean; onChange: (value: boolean) => void; disabled?: boolean }) {
-  return <Pressable accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{ checked: value, disabled }} disabled={disabled} onPress={() => onChange(!value)}
-    style={[c.toggleRow, disabled && { opacity: 0.5 }]}>
-    <Text style={c.toggleText}>{label}</Text>
-    <View style={[c.track, value && c.trackOn]}><View style={[c.knob, value && c.knobOn]} /></View>
-  </Pressable>;
-}
+// SwitchRow는 내정보 › 접근성에서도 쓰므로 ui/kit.tsx로 옮겼다. 기존 import 경로를 위해 다시 내보낸다.
+export { SwitchRow } from '../../ui/kit.tsx';
 
 /** 카드 폭 = 시트 폭의 0.4(첫 화면에 약 2.5장). */
 export const ROUTE_CARD_WIDTH_RATIO = 0.4;
@@ -447,17 +453,18 @@ export function PlaceSearch({ target, query, onQuery, results: allResults, place
   const heights = useMemo(() => searchSheetHeights(areaHeight, compact ? extra : null), [areaHeight, compact, extra]);
   const [snap, setSnap] = useState<SheetSnap>('default');
   const height = useRef(new Animated.Value(heights.default)).current;
-  const state = useRef({ snap, heights, onClose });
-  state.current = { snap, heights, onClose };
+  const reduced = useReducedMotion();
+  const state = useRef({ snap, heights, onClose, reduced });
+  state.current = { snap, heights, onClose, reduced };
   const go = (next: SheetSnap) => {
     if (next === 'collapsed') { state.current.onClose(); return; }
     setSnap(next);
-    Animated.spring(height, { toValue: state.current.heights[next], useNativeDriver: false, bounciness: 0, speed: 18 }).start();
+    sheetTo(height, state.current.heights[next], state.current.reduced).start();
   };
   // A new search always opens at the default height; window or keyboard changes keep the current state.
   useEffect(() => { if (target !== null) { setSnap('default'); height.setValue(state.current.heights.default); } }, [target, height]);
   useEffect(() => {
-    Animated.spring(height, { toValue: heights[state.current.snap], useNativeDriver: false, bounciness: 0, speed: 18 }).start();
+    sheetTo(height, heights[state.current.snap], state.current.reduced).start();
   }, [heights, height]);
   const pan = useMemo(() => PanResponder.create({
     onStartShouldSetPanResponder: () => true,
@@ -594,7 +601,7 @@ export function PlaceTree({ places, buildings, path, onPath, onChoose, detail, f
 /** 켜진 RoundButton 바탕(3D 아이콘의 틈 판도 같은 색). */
 const ROUND_ON_BG = t.color.soft;
 const QUICK_SLOP = { top: 4, bottom: 4, left: 2, right: 2 };
-const c = StyleSheet.create({
+const c = themedStyles((t) => ({
   dot: { width: 12, height: 12, borderRadius: 6, borderWidth: 3.5, backgroundColor: 'white' },
   round: { width: 48, height: 48, borderRadius: 24, backgroundColor: t.color.surface, alignItems: 'center', justifyContent: 'center', ...floating },
   roundOn: { borderWidth: 2, borderColor: t.color.primary, backgroundColor: ROUND_ON_BG },
@@ -652,12 +659,6 @@ const c = StyleSheet.create({
   // 탭바 `축제` 아이콘(폭죽)을 한 가지 색으로 칠해 쓴다. 글리프의 무게 중심이 왼쪽 아래로 쏠려 있어(96px 원본에서
   // 중심 대비 x −4.7, y +5.4) 오른쪽 위로 살짝 옮겨 원 안에서 광학적으로 가운데에 오게 한다.
   festivalGlyph: { width: 20, height: 20, transform: [{ translateX: 0.8 }, { translateY: -0.8 }] },
-  toggleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 44 },
-  toggleText: { fontSize: 15, fontWeight: '800', color: t.color.text },
-  track: { width: 48, height: 28, borderRadius: 14, backgroundColor: t.color.control, padding: 3, justifyContent: 'center' },
-  trackOn: { backgroundColor: t.color.primary },
-  knob: { width: 22, height: 22, borderRadius: 11, backgroundColor: 'white' },
-  knobOn: { alignSelf: 'flex-end' },
   treeHeader: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44 },
   treeTitle: { fontSize: 15, fontWeight: '800', color: t.color.muted, flexShrink: 1 },
   treeHint: { marginLeft: 'auto', fontSize: 12, fontWeight: '700', color: t.color.faint },
@@ -712,4 +713,4 @@ const c = StyleSheet.create({
   resultPinDot: { width: 10, height: 10, borderRadius: 5, borderWidth: 2.5, borderColor: t.color.faint },
   resultName: { fontSize: 16, fontWeight: '700', color: t.color.text },
   resultDetail: { fontSize: 13, color: t.color.muted },
-});
+}));

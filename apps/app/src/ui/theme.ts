@@ -7,7 +7,7 @@
  * Shadows are reserved for elements that float above the map; page cards stay flat.
  * Every UI color lives here — screens reference these tokens instead of writing hex values.
  */
-export const theme = {
+export const N2_THEME = {
   color: {
     bg: '#F6F7F6', surface: '#FFFFFF', sunken: '#EFF2F0',
     text: '#14202B', muted: '#6C7A78', faint: '#8C9896', disabled: '#A5AEAC',
@@ -91,13 +91,81 @@ export const theme = {
   type: { display: 30, title: 24, heading: 17, body: 15, small: 13, micro: 12 },
 } as const;
 
+/** Deep-widened token shape: same keys as N2, any string/number values (so other palettes can fill it). */
+type Widen<T> = T extends string ? string : T extends number ? number : { readonly [K in keyof T]: Widen<T[K]> };
+export type Theme = Widen<typeof N2_THEME>;
+
+/**
+ * High-contrast palette (고대비). Same keys as N2; text is pure black, borders and status foregrounds are darker so
+ * every pairing clears WCAG AA with room to spare, and glass fills are near-opaque white. Map art and photo overlays
+ * only get darker where a line or label must stand out.
+ */
+export const HC_THEME: Theme = {
+  color: {
+    ...N2_THEME.color,
+    bg: '#FFFFFF', surface: '#FFFFFF', sunken: '#EEF1F0',
+    text: '#000000', muted: '#333D3B', faint: '#4A5452', disabled: '#6E7A78',
+    primary: '#0046B8', primaryPressed: '#00378F', soft: '#DDE8FA', softStrong: '#C6D8F6', primaryLight: '#4F86DB',
+    sage: '#1B6B4E', sageSoft: 'rgba(27, 107, 78, 0.16)',
+    border: '#6E7A78', borderStrong: '#4A5452', divider: '#B9C2C0',
+    field: '#E3E8E6', control: '#6E7A78',
+    start: '#0A7A43', end: '#C01810',
+    warning: '#5C4206', warningBg: '#F6E9CE', warningBorder: 'rgba(92, 66, 6, 0.4)',
+    warningStrong: '#7A5A12', warningMild: '#A8781C', warningBgOn: '#EFD9A8',
+    scrim: 'rgba(0, 0, 0, 0.45)', inkOverlay: 'rgba(0, 0, 0, 0.92)', primaryHalo: 'rgba(0, 70, 184, 0.4)',
+    shadow: '#000000',
+    altRoute: '#5F646C', altRouteText: '#2B2F35',
+    attributionBg: 'rgba(255, 255, 255, 0.95)', labelBg: 'rgba(255, 255, 255, 0.96)', labelDimBg: 'rgba(241, 243, 242, 0.9)',
+  },
+  facility: {
+    door: '#333D3B', elevator: '#0A5566', stairs: '#5C4206', restroom: '#0046B8', entrance: '#1B6B4E', place: '#333D3B', building: '#000000',
+  },
+  mapArt: { ...N2_THEME.mapArt, buildingBorder: '#3E4F60', floorNetwork: '#4A5A6B', label: '#2B333C' },
+  photo: { ...N2_THEME.photo, pill: 'rgba(0, 0, 0, 0.88)', pillStrong: 'rgba(0, 0, 0, 0.92)', control: 'rgba(0, 0, 0, 0.82)' },
+  glass: {
+    ...N2_THEME.glass,
+    fill: 'rgba(255, 255, 255, 0.92)', fillStrong: 'rgba(255, 255, 255, 0.97)', fillSoft: 'rgba(255, 255, 255, 0.92)',
+    blurFill: 'rgba(255, 255, 255, 0.92)', ghost: 'rgba(255, 255, 255, 0.92)', control: 'rgba(255, 255, 255, 0.95)',
+    edge: 'rgba(0, 0, 0, 0.35)', track: 'rgba(0, 0, 0, 0.1)', tint: 'rgba(0, 70, 184, 0.1)', line: 'rgba(0, 70, 184, 0.35)',
+    auraBlue: 'rgba(0, 70, 184, 0.08)', auraGreen: 'rgba(27, 107, 78, 0.06)', auraNavy: 'rgba(0, 0, 0, 0.04)',
+  },
+  tone: {
+    blue: { fg: '#0046B8', bg: '#DDE8FA' }, green: { fg: '#14603F', bg: '#DDEFE6' }, red: { fg: '#8E1A13', bg: '#F7DFDC' },
+    amber: { fg: '#5C4206', bg: '#F6E9CE' }, navy: { fg: '#000000', bg: '#E3E8E6' }, neutral: { fg: '#333D3B', bg: '#E9EDEC' },
+  },
+  space: N2_THEME.space,
+  radius: N2_THEME.radius,
+  radii: N2_THEME.radii,
+  type: N2_THEME.type,
+};
+
+export type ThemeMode = 'n2' | 'hc';
+let currentMode: ThemeMode = 'n2';
+let largeText = false;
+
+export function themeFor(mode: ThemeMode): Theme { return mode === 'hc' ? HC_THEME : N2_THEME; }
+export function getThemeMode(): ThemeMode { return currentMode; }
+export function setThemeMode(mode: ThemeMode): void { currentMode = mode; }
+/** 큰 글씨 모드. `themedStyles`가 켜져 있을 때 fontSize·lineHeight를 1.15배로 키운다. */
+export function isLargeText(): boolean { return largeText; }
+export function setLargeText(on: boolean): void { largeText = on; }
+
+/**
+ * The current mode's tokens. Each top-level group is an enumerable getter, so `theme.color.primary`,
+ * `Object.keys(theme.color)` and `JSON.stringify(theme)` read whatever mode is active at that moment.
+ * Read it while drawing (inline styles, or inside a `themedStyles` factory) for a mode switch to take effect.
+ */
+export const theme: Theme = Object.defineProperties({} as Theme, Object.fromEntries(
+  (Object.keys(N2_THEME) as (keyof Theme)[]).map((key) => [key, { enumerable: true, get: () => themeFor(currentMode)[key] }]),
+));
+
 /** Floating elevation for map overlays only (search pill, FABs, sheets). */
 /** Soft depth for glass cards in the content tabs (smaller than map overlays). */
 export const depth = {
-  shadowColor: theme.color.shadow, shadowOpacity: 0.08, shadowRadius: 18, shadowOffset: { width: 0, height: 6 }, elevation: 2,
+  get shadowColor() { return theme.color.shadow; }, shadowOpacity: 0.08, shadowRadius: 18, shadowOffset: { width: 0, height: 6 }, elevation: 2,
 } as const;
 export type Tone = keyof typeof theme.tone;
 
 export const floating = {
-  shadowColor: theme.color.shadow, shadowOpacity: 0.14, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 6,
+  get shadowColor() { return theme.color.shadow; }, shadowOpacity: 0.14, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 6,
 } as const;

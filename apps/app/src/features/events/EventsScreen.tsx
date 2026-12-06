@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, Text, View } from 'react-native';
 import { SourceNotice, type SourceProps } from '../content/SourceNotice.tsx';
 import { openPublicLink, publicLink } from '../../ui/external.ts';
 import { eventSections, selectEvents } from '../content/selectors.ts';
@@ -10,6 +10,7 @@ import { eventDestination } from '../content/destinations.ts';
 import { DestinationActions } from '../content/DestinationActions.tsx';
 import { Badge, Body, Button, Card, Chips, Empty, Hero, Loading, Meta, Notice, Page, SearchField, SectionHeader, Segmented, TimelineSlot } from '../../ui/kit.tsx';
 import { theme as t, type Tone } from '../../ui/theme.ts';
+import { themedStyles } from '../../ui/themedStyles.ts';
 import { eventClock, eventDate, eventStatus, eventTiming } from './eventTime.ts';
 import { EVENT_CATEGORIES, eventCategoryChipLabels } from './eventCategories.ts';
 
@@ -141,7 +142,7 @@ function PinnedCard({ event, onOpen }: { event: SchoolEvent; onOpen: () => void 
   </Pressable>;
 }
 
-const st = StyleSheet.create({
+const st = themedStyles((t) => ({
   pane: { flex: 1 },
   hidden: { display: 'none' },
   back: { alignSelf: 'flex-start' },
@@ -165,4 +166,4 @@ const st = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: t.space.xs },
   title: { fontSize: t.type.heading, lineHeight: 24, fontWeight: '800', color: t.color.text },
   summary: { fontSize: t.type.small, lineHeight: 19, color: t.color.muted },
-});
+}));

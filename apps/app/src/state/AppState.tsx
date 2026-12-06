@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type Dispatch, type ReactNode } from 'react';
+import type { A11yStorage } from './deviceA11y.ts';
 import type { DefaultModeStorage } from './deviceDefaultMode.ts';
 import type { FavoritesStorage } from './favoritesStorage.ts';
 import { appReducer, INITIAL_STATE, type Action, type AppState, type Tab } from './model.ts';
@@ -7,11 +8,14 @@ import { appReducer, INITIAL_STATE, type Action, type AppState, type Tab } from 
  * re-renders only when the selected value changes, so switching tabs does not re-render screens that never read `tab`.
  * `useAppState()` keeps its old shape (whole state + actions) for screens that read several fields.
  */
-interface Store {
+export interface AppStore {
   get: () => AppState;
   dispatch: Dispatch<Action>;
   subscribe: (listener: () => void) => () => void;
 }
+type Store = AppStore;
+/** A store outside React (tests pass one to `AppStateProvider` to read state after a press). */
+export function createAppStore(initial: AppState = INITIAL_STATE): AppStore { return createStore(initial); }
 function createStore(initial: AppState): Store {
   let state = initial;
   const listeners = new Set<() => void>();
@@ -36,10 +40,43 @@ interface StateContext extends Omit<Actions, 'store'> {
   state: AppState;
 }
 const Context = createContext<Actions | null>(null);
-export function AppStateProvider({ children, initialState = INITIAL_STATE, favoritesStorage, defaultModeStorage }: {
-  children: ReactNode; initialState?: AppState; favoritesStorage?: FavoritesStorage; defaultModeStorage?: DefaultModeStorage;
+const sameA11y = (a: AppState['a11y'], b: AppState['a11y']) =>
+  a.largeText === b.largeText && a.highContrast === b.highContrast && a.reduceMotion === b.reduceMotion;
+/**
+ * Accessibility settings ↔ device storage, the same pattern as the default mode: restore once (unless the user already
+ * toggled before the read finished), then write every change in order. Returns `{ stop, settled }`; `settled` resolves
+ * when the queued read/writes so far are done (tests await it).
+ */
+export function syncA11yStorage(store: AppStore, storage: A11yStorage): { stop: () => void; settled: () => Promise<void> } {
+  let active = true;
+  let changed = false;
+  let last = store.get().a11y;
+  let pending = storage.read().then((saved) => {
+    if (!active || changed || saved === null || sameA11y(saved, last)) return;
+    last = saved; // the restore itself is not written back
+    store.dispatch({ type: 'a11y', a11y: saved });
+  }).catch(() => {
+    if (__DEV__) console.warn('기기에 저장된 접근성 설정을 읽지 못했습니다.');
+  });
+  const unsubscribe = store.subscribe(() => {
+    const settings = store.get().a11y;
+    if (sameA11y(settings, last)) return;
+    last = settings;
+    changed = true;
+    pending = pending.then(() => storage.write(settings)).catch(() => {
+      if (__DEV__) console.warn('접근성 설정을 기기에 저장하지 못했습니다.');
+    });
+  });
+  return { stop: () => { active = false; unsubscribe(); }, settled: () => pending };
+}
+export function AppStateProvider({ children, initialState = INITIAL_STATE, store: givenStore, favoritesStorage, defaultModeStorage, a11yStorage }: {
+  children: ReactNode; initialState?: AppState; store?: AppStore; favoritesStorage?: FavoritesStorage; defaultModeStorage?: DefaultModeStorage; a11yStorage?: A11yStorage;
 }) {
-  const [store] = useState(() => createStore(initialState));
+  const [store] = useState(() => givenStore ?? createStore(initialState));
+  useEffect(() => {
+    if (!a11yStorage) return;
+    return syncA11yStorage(store, a11yStorage).stop;
+  }, [a11yStorage, store]);
   useEffect(() => {
     if (!defaultModeStorage) return;
     let active = true;

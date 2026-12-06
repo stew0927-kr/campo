@@ -1,7 +1,7 @@
 import { getBuildingOutlineForLevel } from '@campo/core';
 import { Camera, GeoJSONSource, Layer, Map, Marker as RnMarker, type CameraRef, type CircleLayerSpecification, type FillExtrusionLayerSpecification, type FillLayerSpecification, type FilterSpecification, type LineLayerSpecification } from '@maplibre/maplibre-react-native';
 import { memo, startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Animated, Pressable, Text, View, type LayoutChangeEvent } from 'react-native';
 import type { Feature, FeatureCollection, LineString, Point } from 'geojson';
 import { OSM_ATTRIBUTION, OSM_RASTER_STYLE } from '../../map/style.ts';
 import { CAMPUS_MAX_BOUNDS, CAMPUS_MAX_ZOOM, CAMPUS_MIN_ZOOM } from '../../map/campusCamera.ts';
@@ -23,6 +23,7 @@ import { navCamera, NAV_PITCH_DEG } from './navModel.ts';
 import { stack3d, STACK_EDGE_COLOR, STACK_FLOOR_COLOR, STACK_PITCH_DEG } from './stack3d.ts';
 import { FacilityIcon, MapLabel } from './MapGlyphs.tsx';
 import { floating, theme as t } from '../../ui/theme.ts';
+import { themedStyles } from '../../ui/themedStyles.ts';
 import { WAY_WIDTH } from '../../map/wayWidth.ts';
 export { WAY_WIDTH };
 /** 건물 이름 레이어(줌 단계마다 하나, 데이터에 따라 생기고 없어진다)는 늘 마운트된 장소 점 레이어 바로 아래에 끼운다. */
@@ -650,7 +651,7 @@ const PreviewBubble = memo(function PreviewBubble({ preview, onOpen, onTouch }: 
     </View>
   </SafeMarker>;
 });
-const styles = StyleSheet.create({
+const styles = themedStyles((t) => ({
   frame: { flex: 1, backgroundColor: t.color.mapFrame }, map: { flex: 1 },
   // Bottom offsets leave room for the sheet that overlaps the map edge.
   attribution: { position: 'absolute', bottom: ATTRIBUTION_BOTTOM, left: 8, fontSize: 10, color: t.color.text, backgroundColor: t.color.attributionBg, paddingHorizontal: 4, paddingVertical: 2, borderRadius: 4 },
@@ -702,6 +703,6 @@ const styles = StyleSheet.create({
   needleNorth: { width: 0, height: 0, borderLeftWidth: 5, borderRightWidth: 5, borderBottomWidth: 12, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderBottomColor: t.color.end },
   needleSouth: { width: 0, height: 0, borderLeftWidth: 5, borderRightWidth: 5, borderTopWidth: 12, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderTopColor: t.color.faint },
   error: { position: 'absolute', bottom: 48, left: 60, right: 72, padding: 10, backgroundColor: t.color.warningBg, color: t.color.warning, borderRadius: 10, fontSize: 13 },
-});
+}));
 const compassNRotated = [styles.compassN, { color: t.color.end }];
 const pinTouchStyle = ({ pressed }: { pressed: boolean }) => [styles.pinTouch, pressed && styles.pinTouchPressed];

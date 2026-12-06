@@ -1,9 +1,10 @@
 // 위치 안내 화면의 작은 부품: 경과 시간 시계, 경로 '사진 보기' 토글(조이스틱형), 안내 종료 요약 카드.
 // 값 계산은 navSummary.ts / routePhotos.ts(순수 모듈)에 있고, 여기서는 그리기만 한다.
 import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Pressable, Text, View } from 'react-native';
 import { Button } from '../../ui/kit.tsx';
 import { theme as t } from '../../ui/theme.ts';
+import { themedStyles } from '../../ui/themedStyles.ts';
 import { elapsedSec, formatClimb, formatClock, formatDistance, formatDuration, NOT_MEASURED, type Measure, type NavSummary } from './navSummary.ts';
 
 /**
@@ -130,7 +131,7 @@ function ClimbGlyph() {
   </View>;
 }
 
-const s = StyleSheet.create({
+const s = themedStyles((t) => ({
   clock: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingHorizontal: 10, height: 32, borderRadius: t.radii.pill, backgroundColor: t.color.soft },
   clockText: { fontSize: t.type.small, fontWeight: '800', color: t.color.primary, fontVariant: ['tabular-nums'], letterSpacing: 0.2 },
   toggle: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingVertical: 6 },
@@ -164,4 +165,4 @@ const s = StyleSheet.create({
   distStop: { position: 'absolute', width: 6, height: 6, borderRadius: 3, borderWidth: 1.8, borderColor: t.color.muted, backgroundColor: t.color.surface },
   climbChevron: { position: 'absolute', left: 3.5, top: 3.5, width: 9, height: 9, borderLeftWidth: 1.8, borderTopWidth: 1.8, borderColor: t.color.muted, transform: [{ rotate: '45deg' }] },
   climbBase: { position: 'absolute', left: 1, right: 1, bottom: 0.5, height: 1.8, borderRadius: 1, backgroundColor: t.color.muted },
-});
+}));

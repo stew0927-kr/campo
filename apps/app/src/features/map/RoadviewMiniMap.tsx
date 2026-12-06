@@ -2,10 +2,11 @@
 // Expo Go and the web show a compass drawing with the same field-of-view cone.
 import Constants from 'expo-constants';
 import type { ComponentType } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 import { headingLabel } from '../../photos/demoPhotoArt.ts';
 import type { RoadviewMiniMapProps } from './roadviewTypes.ts';
 import { theme as t } from '../../ui/theme.ts';
+import { themedStyles } from '../../ui/themedStyles.ts';
 
 export function RoadviewMiniMap(props: RoadviewMiniMapProps) {
   if (Platform.OS === 'web' || Constants.executionEnvironment === 'storeClient') return <CompassMiniMap {...props} />;
@@ -30,11 +31,11 @@ export function CompassMiniMap({ headingDeg, hfovDeg = 65, label }: RoadviewMini
     <Text style={s.caption}>지도 대신 방향만 표시합니다 · {headingLabel(headingDeg)}</Text>
   </View>;
 }
-const s = StyleSheet.create({
+const s = themedStyles((t) => ({
   root: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: t.color.mapFrame, gap: 8 },
   ring: { width: 170, height: 170, borderRadius: 85, borderWidth: 2, borderColor: t.color.faint, alignItems: 'center', justifyContent: 'center', backgroundColor: t.color.bg },
   dir: { position: 'absolute', fontSize: 12, fontWeight: '800', color: t.color.muted },
   coneWrap: { position: 'absolute', width: 140, height: 140, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 16, height: 16, borderRadius: 8, backgroundColor: t.color.primary, borderWidth: 3, borderColor: 'white' },
   caption: { fontSize: 12, color: t.color.muted },
-});
+}));

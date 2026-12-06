@@ -11,10 +11,11 @@
 import { GeoJSONSource, Images, Layer, Marker } from '@maplibre/maplibre-react-native';
 import { Image } from 'expo-image';
 import { useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import type { RouteStepPhoto } from '../contracts.ts';
 import { markerIndexOf, photoMarkerFeatures, thumbImages } from './viewerModel.ts';
 import { theme } from '../ui/theme.ts';
+import { themedStyles } from '../ui/themedStyles.ts';
 
 /** Photo marker colors (theme.photo): yellow with a black edge reads on any map or photo. */
 const p = theme.photo;
@@ -103,7 +104,7 @@ export function RoutePhotoMarkers({ stepPhotos, currentIndex = null, onOpen }: R
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(({ photo: p }) => ({
   current: { width: 72, height: 72, borderRadius: 10, borderWidth: 3, borderColor: p.white, backgroundColor: p.black, overflow: 'visible' },
   thumb: { width: '100%', height: '100%', borderRadius: 8 },
   badge: {
@@ -111,4 +112,4 @@ const styles = StyleSheet.create({
     backgroundColor: p.marker, borderWidth: 2, borderColor: p.black, alignItems: 'center', justifyContent: 'center',
   },
   badgeText: { color: p.black, fontSize: 14, fontWeight: '800' },
-});
+}));

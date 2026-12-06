@@ -1,6 +1,7 @@
 /* 지도 위 시설 아이콘·이름표·건물 아이콘(건물 이름 글자는 네이티브 SymbolLayer, buildingNames.ts). 아이콘 폰트나 SVG 없이 View/Text로만 그린다. MapLibre는 import하지 않는다. */
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { floating, theme as t } from '../../ui/theme.ts';
+import { themedStyles } from '../../ui/themedStyles.ts';
 import type { MarkerKind, MarkerTone } from './mapLabels.ts';
 import { ICON_SIZE_PX, LABEL_MAX_WIDTH_PX } from './mapLabels.ts';
 
@@ -62,7 +63,7 @@ export function BuildingIcon({ color = t.color.text }: { color?: string }) {
   </View>;
 }
 
-const g = StyleSheet.create({
+const g = themedStyles((t) => ({
   icon: { width: ICON_SIZE_PX - 2, height: ICON_SIZE_PX - 2, borderRadius: (ICON_SIZE_PX - 2) / 2, borderWidth: 1.5, backgroundColor: t.color.surface, alignItems: 'center', justifyContent: 'center', shadowColor: floating.shadowColor, shadowOpacity: 0.12, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, elevation: 2 },
   door: { width: 7, height: 10, borderWidth: 1.5, borderRadius: 1, justifyContent: 'center', alignItems: 'flex-end', paddingRight: 0.5 },
   knob: { width: 1.5, height: 1.5, borderRadius: 1 },
@@ -85,4 +86,4 @@ const g = StyleSheet.create({
   windowRow: { flexDirection: 'row', gap: 2.5 },
   window: { width: 2.5, height: 2.5, borderRadius: 0.5 },
   ground: { width: 18, height: 2, borderRadius: 1 },
-});
+}));

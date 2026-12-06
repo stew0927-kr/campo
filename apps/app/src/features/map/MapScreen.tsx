@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import * as Location from 'expo-location';
 import { NOTICE as MAP_NOTICE } from '../../campus/remote.ts';
 import type { BundledCampus } from '../../campus/types.ts';
@@ -25,6 +25,7 @@ import { placeDestination, planIntent, type DefaultMode } from '../../state/mode
 import { useScreenBack } from '../../ui/useScreenBack.ts';
 import { screenLayout } from '../../ui/layout.ts';
 import { floating, theme as t } from '../../ui/theme.ts';
+import { themedStyles } from '../../ui/themedStyles.ts';
 import { ActionCell, ActionRow, Button, Notice } from '../../ui/kit.tsx';
 import { MapCanvas } from './MapCanvas.tsx';
 import { DEMO_CAMPUS } from './demoCampus.ts';
@@ -819,9 +820,12 @@ export function MapScreen({ active = true, photoCatalog = EMPTY_PHOTO_CATALOG, f
   </ActionRow> : null;
   const routeSheet = <Sheet key={sheetKey} maxHeight={sheetMax(0.8)} defaultHeight={sheetMax(0.46)} peek={routePeek} footer={routeActions}>
     {restroom && <Text accessibilityRole="header" style={st.sectionTitle}>{nearestRestroomTitle(restroom.gender)}{to ? ` · ${to.name}` : ''}</Text>}
-    {shownRoute && <View style={st.summary}>
-      <View style={st.timeRow} accessible accessibilityLabel={`${minutes(shownRoute.timeSec)}분`}><Text style={st.bigTime}>{minutes(shownRoute.timeSec)}</Text><Text style={st.bigUnit}>분</Text></View>
-      <Text style={st.distance}>{Math.round(shownRoute.distanceM)}m{trip ? ' · 왕복' : ''}</Text>
+    {shownRoute && (visibleOptions.length < 2 || routePhotoCount > 0) && <View style={st.summary}>
+      {/* 후보 카드가 2장 이상이면 시간·거리는 카드가 이미 크게 보여 준다 — 같은 숫자를 위에 또 쓰지 않는다. */}
+      {visibleOptions.length < 2 && <>
+        <View style={st.timeRow} accessible accessibilityLabel={`${minutes(shownRoute.timeSec)}분`}><Text style={st.bigTime}>{minutes(shownRoute.timeSec)}</Text><Text style={st.bigUnit}>분</Text></View>
+        <Text style={st.distance}>{Math.round(shownRoute.distanceM)}m{trip ? ' · 왕복' : ''}</Text>
+      </>}
       {routePhotoCount > 0 && <View style={st.summaryChip}><PhotoChip on={routePhotosOn} count={routePhotoCount} onPress={togglePhotoPins} /></View>}
     </View>}
     <WheelchairToggle value={restroom ? restroom.wheelchair : mode === 'wheelchair'} onChange={setWheelchair} />
@@ -1105,7 +1109,7 @@ function SlopeCard({ message, steep, on, onPress }: { message: string; steep: bo
   </Pressable>;
 }
 
-const st = StyleSheet.create({
+const st = themedStyles((t) => ({
   facilitiesRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center', alignSelf: 'flex-start' },
   root: { flex: 1, backgroundColor: t.color.bg, overflow: 'hidden' },
   pressCard: { width: '100%', alignSelf: 'center', gap: t.space.md },
@@ -1194,4 +1198,4 @@ const st = StyleSheet.create({
   slopeBar: { width: 4, alignSelf: 'stretch', borderRadius: 2 },
   slopeText: { flex: 1, fontSize: 13, lineHeight: 19, color: t.color.warning, fontWeight: '600' },
   slopeAction: { fontSize: 12, fontWeight: '800', color: t.color.warning },
-});
+}));

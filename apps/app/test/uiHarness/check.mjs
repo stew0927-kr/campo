@@ -232,6 +232,43 @@ async function handoffSearch(page, expected, action = '여기까지 길찾기') 
   assert.equal(await dialog.getByRole('textbox', { name: '장소 검색어' }).inputValue(), expected);
   await button(page, '검색 닫기').click();
 }
+/**
+ * 정보 겹침 금지: 한 화면에 같은 문구가 두 번 보이면 실패한다. 화면에 보이는 글자 덩어리(자식 요소가 없는 요소)를 모아
+ * 정규화(공백·끝 문장부호)한 뒤, 여러 번 나온 것을 찾는다. 한 글자·단위·개발용 검사 버튼은 문구가 아니므로 뺀다.
+ * 목록에서 같은 라벨이 반복되는 것은 데이터(장소·부스 이름)라 `allow`로 설명과 함께 뺀다.
+ */
+async function repeatedPhrases(page, allow = []) {
+  const lines = await page.evaluate(() => {
+    const out = [];
+    for (const el of document.querySelectorAll('*')) {
+      if (el.children.length > 0) continue;
+      // 하단 탭은 화면이 아니라 이동 수단이라 뺀다.
+      if (el.closest('[role="tab"],[role="tablist"],nav')) continue;
+      // 단계별 안내의 한 줄은 같은 말이 다른 건물에서 다시 나올 수 있는 길 안내다(같은 안내 문구가 두 번 나오는 것과 다르다).
+      const step = el.closest('[aria-label]');
+      if (/^\d+단계\./.test(step?.getAttribute('aria-label') ?? '')) continue;
+      const value = (el.textContent ?? '').replace(/\s+/g, ' ').trim();
+      if (!value) continue;
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) continue;
+      out.push(value);
+    }
+    return out;
+  });
+  const counts = new Map();
+  for (const raw of lines) {
+    const value = raw.replace(/\s*[·•,.]$/, '').trim();
+    const korean = (value.match(/[가-힣]/g) ?? []).length;
+    const counted = korean >= 2 || /^\d+(?:\.\d+)? ?(?:분|m|km|곳|번)$/.test(value);
+    if (!counted || allow.some((pattern) => pattern.test(value))) continue;
+    counts.set(value, (counts.get(value) ?? 0) + 1);
+  }
+  return [...counts].filter(([, n]) => n > 1).map(([value, n]) => `${value} ×${n}`);
+}
+async function assertNoRepeats(page, screen, allow = []) {
+  const repeats = await repeatedPhrases(page, allow);
+  assert.deepEqual(repeats, [], `${screen}: 같은 문구가 두 번 보입니다\n${repeats.join('\n')}`);
+}
 try {
   for (let i = 0; i < 80; i++) {
     try { if ((await fetch(url)).ok) break; } catch {}
@@ -960,6 +997,33 @@ try {
     await button(p, '검사: 지도 임의 점 선택').click(); await button(p, '지도 선택 취소').waitFor();
     await button(p, '검사: 지도를 움직여 가운데 맞추기').click(); await button(p, '이 위치로 설정').click();
     await absent(button(p, '지도 선택 취소')); await button(p, /^출발: (?!검색해서)/).waitFor();
+  });
+  await scenario('no repeated phrase on the map home sheet and the route result', async (p) => {
+    // 개발용 검사 버튼은 실제 앱에 없으므로 문구 검사에서 뺀다.
+    const dev = [/^검사/];
+    await button(p, '시트 펼치기').click(); await settle(p);
+    await text(p, '실외 지도').waitFor();
+    await assertNoRepeats(p, '지도 홈 시트', dev);
+    const collapse = button(p, '시트 접기'); if (await collapse.count()) await collapse.click();
+    await button(p, '장소 검색 열기').click();
+    await searchSheet(p).getByRole('textbox', { name: '장소 검색어' }).fill('401');
+    await searchSheet(p).getByRole('button', { name: /401/ }).first().click();
+    await button(p, '도착지로').click();
+    await button(p, /^출발:/).click();
+    await searchSheet(p).getByRole('textbox', { name: '장소 검색어' }).fill('공업센터');
+    await searchSheet(p).getByRole('button', { name: /공업센터/ }).first().click();
+    // 출발지가 정해지면 길찾기를 바로 시작한다(그 화면에서는 「길찾기」 버튼이 없다).
+    const find = button(p, '길찾기'); if (await find.count()) await find.click();
+    await text(p, '검사 경로 좌표').waitFor();
+    const expand = button(p, '시트 크게 펼치기'); if (await expand.count()) await expand.click();
+    await p.getByRole("button", { name: /^경로 후보 / }).first().waitFor();
+    // 후보 카드가 시간·거리를 크게 보여 주므로 위 요약에서 같은 숫자를 다시 쓰지 않는다.
+    await assertNoRepeats(p, '경로 결과', dev);
+    await p.screenshot({ path: join(output, 'no-repeat-route.png') });
+  });
+  await boothSheetScenario('no repeated phrase on the festival booth sheet', async (p) => {
+    await text(p, '말랑하냥').waitFor();
+    await assertNoRepeats(p, '축제 부스');
   });
   await scenario('indoor route, floor controls and cross-tab intent clears the developer fixture', async (p) => {
     await openDev(p); await button(p, '실내·계단·엘리베이터 시험').click();

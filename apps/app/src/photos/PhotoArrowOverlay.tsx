@@ -1,10 +1,11 @@
 // 사진 위 진행 방향 화살표. 확대 뷰어와 캠퍼스 로드뷰가 함께 쓴다.
 // 모양과 글(turnGuide의 "앞으로 25m 직진" / "25m 직진 후 왼쪽")을 함께 전달한다(색만 쓰지 않는다).
 // 대각선 화살표와 사진 속 둥근 표식은 그리지 않는다: 곧게 가면 곧은 화살표, 꺾으면 ㄱ자로 꺾인 화살표.
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import type { PhotoArrow } from '../contracts.ts';
 import { arrowShift, turnGuide, type TurnGuide } from './turnGuide.ts';
 import { theme } from '../ui/theme.ts';
+import { themedStyles } from '../ui/themedStyles.ts';
 
 /** Photo overlay colors (theme.photo): white arrow with a black outline reads on any photo. */
 const p = theme.photo;
@@ -103,7 +104,7 @@ function Left({ cy, outline = false }: { cy: number; outline?: boolean }) {
     borderRightColor: outline ? p.black : p.white }]} />;
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(({ photo: p }) => ({
   overlay: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
   floorArrow: { position: 'absolute', bottom: '24%', width: 220, marginLeft: -110, alignItems: 'center', gap: 8 },
   glyph: { width: GLYPH_W, height: GLYPH_H },
@@ -113,4 +114,4 @@ const styles = StyleSheet.create({
   uturn: { position: 'absolute', alignSelf: 'center', top: '35%', width: 96, height: 96, borderRadius: 48, borderWidth: 4, borderColor: p.black, backgroundColor: p.white, alignItems: 'center', justifyContent: 'center' },
   uturnGlyph: { color: p.black, fontSize: 44, fontWeight: '900', lineHeight: 50 },
   uturnLabel: { color: p.black, fontSize: 14, fontWeight: '800' },
-});
+}));

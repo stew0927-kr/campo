@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
 import Constants from 'expo-constants';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, Text, View } from 'react-native';
 import { Body, Caption, Card, Heading, IconBubble, Notice, SectionHeader } from '../../ui/kit.tsx';
 import { theme as t, type Tone } from '../../ui/theme.ts';
+import { themedStyles } from '../../ui/themedStyles.ts';
 import licenses from './licenses.json';
 export const PRIVACY_URL = 'https://stew0927-kr.github.io/campo-legal/privacy.html';
 export const TERMS_URL = 'https://stew0927-kr.github.io/campo-legal/terms.html';
@@ -97,7 +98,7 @@ export function AppInfoScreen({ contentMode = 'demo' }: { contentMode?: 'demo' |
   </View>;
 }
 
-const st = StyleSheet.create({
+const st = themedStyles((t) => ({
   sections: { gap: t.space.md, paddingBottom: t.space.sm },
   section: { gap: t.space.sm },
   card: { padding: t.space.md, gap: t.space.sm },
@@ -114,4 +115,4 @@ const st = StyleSheet.create({
   licenseList: { gap: t.space.md },
   licenseHeading: { gap: t.space.xs, paddingBottom: t.space.sm, borderBottomWidth: 1, borderColor: t.color.divider },
   licenseText: { fontSize: t.type.small, lineHeight: 21, color: t.color.text },
-});
+}));

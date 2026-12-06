@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import { Aura, Glass } from './glass.tsx';
 import { screenLayout } from './layout.ts';
 import { theme as t, type Tone } from './theme.ts';
+import { themedStyles } from './themedStyles.ts';
 export { Glass, registerGlassBackdrop } from './glass.tsx';
 
 /**
@@ -172,12 +173,25 @@ export function Checklist({ items, onProgress }: { items: readonly string[]; onP
     </Pressable>;
   })}</View>;
 }
+/**
+ * Label + on/off switch (whole row is the touch target). `hint` is read by screen readers only; the row stays one line
+ * unless a visible `description` is passed.
+ */
+export function SwitchRow({ label, description, hint, value, onChange, disabled = false }: { label: string; description?: string; hint?: string; value: boolean; onChange: (value: boolean) => void; disabled?: boolean }) {
+  const note = description ?? hint;
+  return <Pressable accessibilityRole="switch" accessibilityLabel={label} {...(note ? { accessibilityHint: note } : {})} accessibilityState={{ checked: value, disabled }} disabled={disabled} onPress={() => onChange(!value)}
+    style={[s.toggleRow, disabled && { opacity: 0.5 }]}>
+    {description ? <View style={s.toggleCopy}><Text style={s.toggleText}>{label}</Text><Text style={s.toggleDesc}>{description}</Text></View>
+      : <Text style={s.toggleText}>{label}</Text>}
+    <View style={[s.track, value && s.trackOn]}><View style={[s.knob, value && s.knobOn]} /></View>
+  </Pressable>;
+}
 /** Thin progress bar (0–1). */
 export function Progress({ value, tone = 'blue' }: { value: number; tone?: Tone }) {
   const ratio = Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0));
   return <View style={s.progressTrack}><View style={[s.progressFill, { width: `${Math.round(ratio * 100)}%` as `${number}%`, backgroundColor: t.tone[tone].fg }]} /></View>;
 }
-export const s = StyleSheet.create({
+export const s = themedStyles((t) => ({
   page: { flex: 1, backgroundColor: t.color.bg, overflow: 'hidden' }, scroll: { flex: 1, backgroundColor: 'transparent' },
   pageContent: { padding: t.space.md, gap: 14, paddingBottom: 48 },
   pageHeader: { flexDirection: 'row', alignItems: 'flex-end', gap: 12, paddingTop: 8, paddingBottom: 4 },
@@ -253,4 +267,12 @@ export const s = StyleSheet.create({
   boxOn: { backgroundColor: t.color.start, borderColor: t.color.start }, boxMark: { color: 'white', fontSize: 13, fontWeight: '800', lineHeight: 16 },
   progressTrack: { height: 6, borderRadius: 3, backgroundColor: t.glass.track, overflow: 'hidden' },
   progressFill: { height: 6, borderRadius: 3 },
-});
+  toggleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 44 },
+  toggleCopy: { flex: 1, minWidth: 0, gap: 2 },
+  toggleText: { fontSize: 15, fontWeight: '800', color: t.color.text },
+  toggleDesc: { fontSize: t.type.small, lineHeight: 19, color: t.color.muted },
+  track: { width: 48, height: 28, borderRadius: 14, backgroundColor: t.color.control, padding: 3, justifyContent: 'center' },
+  trackOn: { backgroundColor: t.color.primary },
+  knob: { width: 22, height: 22, borderRadius: 11, backgroundColor: t.color.onSolid },
+  knobOn: { alignSelf: 'flex-end' },
+}));

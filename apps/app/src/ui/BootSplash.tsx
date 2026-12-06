@@ -1,12 +1,13 @@
 // 앱 실행 로딩 화면. 네이티브 스플래시(네이비 + 아이콘)를 그대로 이어받아, 아이콘은 같은 자리에 둔 채 아래에 CAMPO 워드마크·슬로건과
 // 가는 진행 막대를 띄운다. 콘텐츠가 준비되면(bootSplash.ts 규칙) 서서히 사라지고, 그 아래에서 이미 그려진 지도 탭이 보인다.
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Text, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { BOOT_COPY, BOOT_SPLASH, bootSplashWaitMs } from './bootSplash.ts';
 import { theme as t } from './theme.ts';
+import { themedStyles } from './themedStyles.ts';
 
 // 모듈을 읽는 순간(첫 화면을 그리기 전) 네이티브 스플래시가 저절로 사라지지 않게 잡아 둔다.
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -70,7 +71,7 @@ export function BootSplash({ ready }: { ready: boolean }) {
   </Animated.View>;
 }
 
-const s = StyleSheet.create({
+const s = themedStyles((t) => ({
   root: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 100, elevation: 100, backgroundColor: BOOT_SPLASH.background, alignItems: 'center', justifyContent: 'center' },
   icon: { width: BOOT_SPLASH.iconSize, height: BOOT_SPLASH.iconSize },
   // 아이콘(200) 아래 절반 + 여백: 아이콘 그림의 아래 끝(핀 끝)에서 조금 떨어져 시작한다.
@@ -80,4 +81,4 @@ const s = StyleSheet.create({
   track: { width: BAR.width, height: BAR.height, marginTop: 14, borderRadius: BAR.height, backgroundColor: t.color.onBrandTrack, overflow: 'hidden' },
   segment: { position: 'absolute', top: 0, width: BAR.segment, height: BAR.height, borderRadius: BAR.height, backgroundColor: t.color.brandAccent },
   campus: { position: 'absolute', bottom: 40, left: 24, right: 24, color: t.color.onBrandCaption, fontSize: 13, lineHeight: 18, fontWeight: '600', textAlign: 'center' },
-});
+}));

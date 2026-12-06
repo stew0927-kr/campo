@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppState, Linking, Pressable, Text, View } from 'react-native';
 import * as Location from 'expo-location';
 import { useAppActions, useAppSelector } from '../../state/AppState.tsx';
+import type { A11ySettings } from '../../state/deviceA11y.ts';
 import type { DefaultMode, Destination } from '../../state/model.ts';
-import { ActionCell, ActionRow, Badge, Body, Button, Caption, Card, Chips, Empty, IconBubble, Notice, Page, SectionHeader, s } from '../../ui/kit.tsx';
+import { ActionCell, ActionRow, Badge, Body, Button, Caption, Card, Chips, Empty, IconBubble, Notice, Page, SectionHeader, SwitchRow, s } from '../../ui/kit.tsx';
 import { theme as t, type Tone } from '../../ui/theme.ts';
+import { themedStyles } from '../../ui/themedStyles.ts';
 import { AppInfoScreen } from './AppInfoScreen.tsx';
 
 const PROFILES: { mode: DefaultMode; title: string; description: string; glyph: string }[] = [
@@ -12,6 +14,18 @@ const PROFILES: { mode: DefaultMode; title: string; description: string; glyph: 
   { mode: 'step_free', title: '계단 회피', description: '계단 없는 길을 먼저 찾습니다. 찾지 못하면 계단을 줄인 길을 안내할 수 있습니다.', glyph: '↗' },
   { mode: 'wheelchair', title: '휠체어 보행', description: '지도에 표시된 계단과 단차를 피하고 경사를 고려합니다. 현장 여건을 확인해 주세요.', glyph: '♿' },
 ];
+// 앱 전체 설정: App 루트가 이 값으로 테마 모드를 바꾼다(화면별 예외 없음). 보이는 부가 설명은 두지 않고(글씨 양 줄이기),
+// 화면 읽기용 힌트만 붙인다.
+const A11Y_OPTIONS: { key: keyof A11ySettings; label: string; hint: string }[] = [
+  { key: 'largeText', label: '큰 글씨', hint: '앱 전체 글자를 15% 키웁니다.' },
+  { key: 'highContrast', label: '고대비', hint: '글자와 경계를 더 진하게 그립니다.' },
+  { key: 'reduceMotion', label: '동작 줄이기', hint: '화면 전환과 시트 움직임을 끕니다.' },
+];
+function a11yPatch(key: keyof A11ySettings, value: boolean): Partial<A11ySettings> {
+  const patch: Partial<A11ySettings> = {};
+  patch[key] = value;
+  return patch;
+}
 type Permission = { label: string; tone: Tone; detail: string };
 const CHECKING: Permission = { label: '확인 중', tone: 'neutral', detail: '위치 권한 상태를 확인하고 있습니다.' };
 const UNAVAILABLE: Permission = { label: '확인 불가', tone: 'neutral', detail: '위치 권한을 확인하지 못했습니다. 다시 확인해 주세요.' };
@@ -26,6 +40,7 @@ export function MeScreen({ active = true, contentMode = 'demo' }: { active?: boo
   const { dispatch } = useAppActions();
   const defaultMode = useAppSelector((s) => s.defaultMode);
   const allFavorites = useAppSelector((s) => s.favorites);
+  const a11y = useAppSelector((s) => s.a11y);
   const [permission, setPermission] = useState(CHECKING);
   const checking = useRef(false);
   const [settingsError, setSettingsError] = useState(false);
@@ -95,6 +110,14 @@ export function MeScreen({ active = true, contentMode = 'demo' }: { active?: boo
     </View>
 
     <View style={st.section}>
+      <SectionHeader title="접근성" />
+      <Card style={st.card}>
+        {A11Y_OPTIONS.map((option) => <SwitchRow key={option.key} label={option.label} hint={option.hint} value={a11y[option.key]}
+          onChange={(next) => dispatch({ type: 'a11y', a11y: a11yPatch(option.key, next) })} />)}
+      </Card>
+    </View>
+
+    <View style={st.section}>
       <SectionHeader title="즐겨찾기" trailing={<Badge label={`전체 ${allFavorites.length}개`} tone="navy" />} />
       <Chips values={CATEGORIES} value={category} onChange={setCategory} />
       {category !== '전체' && <Text style={st.secondaryText}>{category} {favorites.length}개</Text>}
@@ -158,7 +181,7 @@ function FavoriteRow({ item, first, onGo, onRemove }: { item: Destination; first
   </View>;
 }
 
-const st = StyleSheet.create({
+const st = themedStyles((t) => ({
   section: { gap: t.space.sm },
   summary: { padding: t.space.md, gap: t.space.xs },
   summaryLabel: { color: t.glass.onHero, fontSize: t.type.small, lineHeight: 19 },
@@ -181,4 +204,4 @@ const st = StyleSheet.create({
   inlineAction: { alignSelf: 'flex-start', maxWidth: '100%' },
   starButton: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: t.color.border, borderRadius: t.radii.button, backgroundColor: t.color.surface },
   star: { color: t.color.primary, fontSize: 24, lineHeight: 30 },
-});
+}));

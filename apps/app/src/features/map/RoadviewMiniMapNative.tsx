@@ -1,13 +1,14 @@
 // MapLibre mini map for the split roadview: the viewed point, its field-of-view cone (heading_deg ± hfov/2) and the route.
 import { Camera, GeoJSONSource, Layer, Map, Marker, type CameraRef } from '@maplibre/maplibre-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { OSM_ATTRIBUTION, OSM_RASTER_STYLE } from '../../map/style.ts';
 import { viewCone } from '../../photos/roadviewModel.ts';
 import { routeLine } from './model.ts';
 import { validLngLatTuple } from './markerCoords.ts';
 import type { RoadviewMiniMapProps } from './roadviewTypes.ts';
 import { theme as t } from '../../ui/theme.ts';
+import { themedStyles } from '../../ui/themedStyles.ts';
 
 export function RoadviewMiniMapNative({ lngLat, headingDeg, hfovDeg, route, stops = [], label }: RoadviewMiniMapProps) {
   const camera = useRef<CameraRef>(null);
@@ -33,8 +34,8 @@ export function RoadviewMiniMapNative({ lngLat, headingDeg, hfovDeg, route, stop
     <Text pointerEvents="none" style={s.attribution}>{OSM_ATTRIBUTION}</Text>
   </View>;
 }
-const s = StyleSheet.create({
+const s = themedStyles((t) => ({
   frame: { flex: 1, backgroundColor: t.color.mapFrame }, map: { flex: 1 },
   here: { width: 18, height: 18, borderRadius: 9, backgroundColor: t.color.primary, borderWidth: 3, borderColor: 'white', elevation: 4 },
   attribution: { position: 'absolute', top: 6, left: 6, fontSize: 10, color: t.color.text, backgroundColor: t.color.attributionBg, paddingHorizontal: 4, paddingVertical: 2, borderRadius: 4 },
-});
+}));

@@ -1,9 +1,10 @@
 import { memo, useCallback, useRef } from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import { FESTIVAL_ICON_OFF } from './festivalIcon.ts';
 import { TABS, type Tab } from '../state/model.ts';
 import { theme as t } from './theme.ts';
+import { themedStyles } from './themedStyles.ts';
 import { screenLayout } from './layout.ts';
 const SHORT_LABELS: Record<Tab, string> = { '지도·길찾기': '지도', '논술': '논술', '축제': '축제', '학교행사': '행사', '내정보': '내정보' };
 // TABS(state/model.ts) 순서(논술·축제·지도·길찾기·학교행사·내정보)와 같은 순서로 맞춘다.
@@ -35,7 +36,7 @@ const TabButton = memo(function TabButton({ name, index, on, short, minHeight, o
     <Text numberOfLines={1} style={[s.label, on && s.active]}>{short ? SHORT_LABELS[name] : name}</Text>
   </Pressable>;
 });
-const s = StyleSheet.create({
+const s = themedStyles((t) => ({
   frame: { backgroundColor: t.color.surface, borderTopWidth: 1, borderColor: t.color.divider, flexShrink: 0 },
   tabs: { flexDirection: 'row', width: '100%', alignSelf: 'center' },
   tab: { flex: 1, minWidth: 44, alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: 4, paddingTop: 7, paddingBottom: 5 },
@@ -45,4 +46,4 @@ const s = StyleSheet.create({
   iconOn: { backgroundColor: t.color.soft },
   label: { color: t.color.muted, fontSize: 11, fontWeight: '600', textAlign: 'center', maxWidth: '100%' },
   active: { color: t.color.primary, fontWeight: '800' },
-});
+}));

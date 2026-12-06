@@ -1,8 +1,9 @@
 // 부스 날짜별 정보의 공용 조각: 날짜 칩 줄 · 운영일/위치 · 본문(글·사진).
 // 지도 탭 BoothSheet(아래 시트)와 축제 탭 부스 상세가 같은 조각을 써서, 같은 부스가 두 곳에서 같은 모양·문구로 보인다.
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 import type { BoothBlock } from '../content/types.ts';
 import { theme as t } from '../../ui/theme.ts';
+import { themedStyles } from '../../ui/themedStyles.ts';
 import type { BoothDayChip } from './boothInfo.ts';
 
 /** 1일차·2일차… 칩. 좁은 화면·큰 글자에서는 가로로 넘긴다. */
@@ -40,7 +41,7 @@ export function BoothBody({ body, name }: { body: readonly BoothBlock[]; name: s
   </>;
 }
 
-const s = StyleSheet.create({
+const s = themedStyles((t) => ({
   chips: { gap: 8, paddingVertical: 2 },
   chip: { minHeight: 36, paddingHorizontal: 14, borderRadius: 18, justifyContent: 'center', backgroundColor: t.color.sunken },
   chipOn: { backgroundColor: t.color.text },
@@ -53,4 +54,4 @@ const s = StyleSheet.create({
   figure: { gap: 4 },
   photo: { width: '100%', borderRadius: 12, backgroundColor: t.color.sunken },
   photoCaption: { fontSize: 12, color: t.color.muted },
-});
+}));

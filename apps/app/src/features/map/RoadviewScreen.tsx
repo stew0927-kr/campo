@@ -3,7 +3,7 @@
 // roadview model (core choosePhotoForStep / photosForPoint / arrowFor), so the screen only draws them.
 import { Image } from 'expo-image';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { RoutePhoto, RoutePoint } from '../../contracts.ts';
 import { ArrowOverlay } from '../../photos/PhotoArrowOverlay.tsx';
@@ -13,6 +13,7 @@ import { framePhoto, placeLine, viewingText, type RoadviewFrame } from '../../ph
 import { turnGuide } from '../../photos/turnGuide.ts';
 import { RoadviewMiniMap } from './RoadviewMiniMap.tsx';
 import { theme as t } from '../../ui/theme.ts';
+import { themedStyles } from '../../ui/themedStyles.ts';
 
 /** Photo/roadview overlay colors (theme.photo). */
 const p = t.photo;
@@ -126,7 +127,7 @@ function ExpandGlyph({ inward }: { inward: boolean }) {
   </View>;
 }
 
-const s = StyleSheet.create({
+const s = themedStyles(({ photo: p }) => ({
   root: { flex: 1, backgroundColor: p.darkBg },
   fill: { width: '100%', height: '100%' },
   empty: { flex: 1, paddingHorizontal: 12 },
@@ -163,4 +164,4 @@ const s = StyleSheet.create({
   cardGuide: { fontSize: 15, color: t.color.text, fontWeight: '800', lineHeight: 21 },
   cardStep: { fontSize: 15, color: t.color.text, fontWeight: '700', lineHeight: 21 },
   badge: { alignSelf: 'flex-start', fontSize: 13, fontWeight: '800', color: p.black, backgroundColor: p.marker, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, overflow: 'hidden' },
-});
+}));

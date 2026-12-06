@@ -13,7 +13,6 @@ import {
   Modal,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   View,
   useWindowDimensions,
@@ -26,6 +25,7 @@ import { NO_PHOTO_TEXT, PHOTO_LOAD_FAILED_TEXT, arrowSentence, otherPhotosButton
 import { withPhoto, type PhotoViewerPage } from './viewerModel.ts';
 import { ArrowOverlay } from './PhotoArrowOverlay.tsx';
 import { theme } from '../ui/theme.ts';
+import { themedStyles } from '../ui/themedStyles.ts';
 
 /** Photo overlay colors (theme.photo). */
 const p = theme.photo;
@@ -235,7 +235,7 @@ function ViewerButton({ label, onPress, disabled = false, expanded }: { label: s
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(({ photo: p }) => ({
   root: { flex: 1, backgroundColor: p.black },
   fill: { width: '100%', height: '100%' },
   page: { flex: 1, justifyContent: 'center' },
@@ -260,4 +260,4 @@ const styles = StyleSheet.create({
   buttonPressed: { backgroundColor: p.pressed },
   buttonDisabled: { opacity: 0.35 },
   buttonText: { color: p.white, fontSize: 16, fontWeight: '700' },
-});
+}));

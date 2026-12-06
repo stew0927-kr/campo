@@ -12,6 +12,7 @@ import {
   SearchField, SectionHeader, TimelineSlot,
 } from '../../ui/kit.tsx';
 import { theme as t, type Tone } from '../../ui/theme.ts';
+import { themedStyles } from '../../ui/themedStyles.ts';
 import { useFestivalCampus } from '../../hooks/useFestivalCampus.ts';
 import { useFestivalOverlay } from '../../hooks/useFestivalOverlay.ts';
 import { BoothMap } from './BoothMap.tsx';
@@ -435,7 +436,7 @@ function Services({ guide, stalls, hasPosition, onOpen }: { guide: NormalizedGui
   </>;
 }
 
-const st = StyleSheet.create({
+const st = themedStyles((t) => ({
   cardTitle: { fontSize: 16, lineHeight: 22, fontWeight: '800', color: t.color.text, letterSpacing: -0.2 },
   choice: { minHeight: 44, maxWidth: '100%', paddingHorizontal: 12, paddingVertical: 8, justifyContent: 'center',
     borderWidth: 1, borderColor: t.color.border, borderRadius: t.radii.button, backgroundColor: t.color.surface },
@@ -491,4 +492,4 @@ const st = StyleSheet.create({
   itemGlyph: { fontSize: 24 },
   itemSlash: { position: 'absolute', width: 60, height: 3, backgroundColor: t.color.end, transform: [{ rotate: '-45deg' }] },
   itemLabel: { fontSize: 12, lineHeight: 16, color: t.color.text, fontWeight: '600', textAlign: 'center' },
-});
+}));

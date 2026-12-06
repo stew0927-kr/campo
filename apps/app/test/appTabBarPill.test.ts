@@ -36,6 +36,14 @@ describe('floating pill tab bar', () => {
     expect(TAB_BAR).toContain('SHORT_LABELS[name]');
   });
 
+  it('always shows the short label so the pill never wraps to two lines', () => {
+    expect(TAB_BAR).toContain('{SHORT_LABELS[name]}');
+    expect(TAB_BAR).not.toContain('layout.shortTabLabels');
+    expect(TAB_BAR).not.toContain('short={');
+    expect(styles).toMatch(/capsule: \{[^}]*paddingHorizontal: 8,/);
+    expect(styles).toMatch(/label: \{[^}]*flexShrink: 1/);
+  });
+
   it('keeps tab semantics and 44dp touch targets', () => {
     expect(TAB_BAR).toContain('accessibilityRole="tablist"');
     expect(TAB_BAR).toContain('accessibilityRole="tab" accessibilityLabel={name} accessibilityState={{ selected: on }}');

@@ -30,14 +30,14 @@ export const TabBar = memo(function TabBar({ tab, onChange }: { tab: Tab; onChan
   current.current = tab;
   const press = useCallback((name: Tab) => { if (name !== current.current || name === '지도·길찾기') onChange(name); }, [onChange]);
   return <View style={[s.frame, { paddingHorizontal: layout.padding }]}><View accessibilityRole="tablist" style={[s.tabs, { maxWidth: Math.min(layout.maxContentWidth, 560) }]}>{TABS.map((name, index) => (
-    <TabButton key={name} name={name} index={index} on={tab === name} short={layout.shortTabLabels} onPress={press} />
+    <TabButton key={name} name={name} index={index} on={tab === name} onPress={press} />
   ))}</View></View>;
 });
-const TabButton = memo(function TabButton({ name, index, on, short, onPress }: { name: Tab; index: number; on: boolean; short: boolean; onPress: (name: Tab) => void }) {
+const TabButton = memo(function TabButton({ name, index, on, onPress }: { name: Tab; index: number; on: boolean; onPress: (name: Tab) => void }) {
   return <Pressable accessibilityRole="tab" accessibilityLabel={name} accessibilityState={{ selected: on }} onPress={() => onPress(name)} style={s.tab}>
     <View style={[s.capsule, on && s.capsuleOn]}>
       <Image accessible={false} source={on ? ICONS[index]!.on : ICONS[index]!.off} style={[s.icon, index === 2 && s.mapIcon]} contentFit="contain" />
-      <Text numberOfLines={1} style={[s.label, on && s.active]}>{short ? SHORT_LABELS[name] : name}</Text>
+      <Text numberOfLines={1} style={[s.label, on && s.active]}>{SHORT_LABELS[name]}</Text>
     </View>
   </Pressable>;
 });
@@ -48,10 +48,10 @@ const s = themedStyles((t) => ({
     borderWidth: 1, borderColor: t.color.border, paddingHorizontal: 6, paddingVertical: 5, ...floating,
   },
   tab: { flex: 1, minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  capsule: { alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: 10, paddingVertical: 6, borderRadius: t.radii.pill, minHeight: 44, maxWidth: '100%' },
+  capsule: { alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: 8, paddingVertical: 6, borderRadius: t.radii.pill, minHeight: 44, maxWidth: '100%' },
   capsuleOn: { backgroundColor: t.color.soft },
   icon: { width: 22, height: 22 },
   mapIcon: { width: 24, height: 24 },
-  label: { color: t.color.muted, fontSize: 11, fontWeight: '600', textAlign: 'center', maxWidth: '100%' },
+  label: { color: t.color.muted, fontSize: 11, fontWeight: '600', textAlign: 'center', maxWidth: '100%', flexShrink: 1 },
   active: { color: t.color.primary, fontWeight: '800' },
 }));

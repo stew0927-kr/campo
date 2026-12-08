@@ -19,7 +19,8 @@ import { BoothBody, BoothDayChips } from './BoothDayParts.tsx';
 import { FestivalViewSwitch, type ViewGlyph } from './FestivalViewSwitch.tsx';
 import { drawnOverlay } from './overlay.ts';
 import {
-  boothDestination, boothDetailModel, boothNodeId, boothRowsForDay, boothZones, categoryChipLabel, filterBoothRows, isFiltered, openRows, zoneChipLabel, zoneChipName,
+  BOOTH_CATEGORIES, boothCategoryChips, boothCategoryLabel, boothDestination, boothDetailModel, boothNodeId, boothRowsForDay, boothZoneLabel, boothZones,
+  categoryChipLabel, filterBoothRows, isFiltered, openRows, zoneChipLabel,
   type BoothRow, type BoothRowsInput,
 } from './boothRows.ts';
 import { flowDestination, gateDestination, guideFlowDestination, type StallFlow } from './flow.ts';
@@ -33,7 +34,6 @@ const FLOW_LABEL: Record<StallFlow, string> = { enter: '입장 동선', queue: '
 const VIEWS = ['타임테이블', '입장·동선', '부스 찾기', '이용 안내'] as const;
 const VIEW_LABELS: Record<(typeof VIEWS)[number], string> = { 타임테이블: '타임테이블', '입장·동선': '입장·동선', '부스 찾기': '부스', '이용 안내': '이용안내' };
 const VIEW_GLYPHS: Record<(typeof VIEWS)[number], ViewGlyph> = { 타임테이블: 'clock', '입장·동선': 'route', '부스 찾기': 'booth', '이용 안내': 'info' };
-const CATEGORIES = ['전체', '주점', '부스', '공연', '편의'] as const;
 const NOTICE_TONE: Record<string, { tone: Tone; icon: string }> = { traffic: { tone: 'amber', icon: '🚌' }, alert: { tone: 'red', icon: '⚠️' }, info: { tone: 'blue', icon: 'ℹ️' } };
 const GROUP_TONE: Record<string, Tone> = { 아티스트: 'blue', 동아리: 'green', 기획단: 'navy', 응원제: 'red' };
 const CATEGORY_TONE: Record<StallCategory, Tone> = { 주점: 'amber', 부스: 'blue', 공연: 'red', 편의: 'green' };
@@ -52,7 +52,7 @@ export function FestivalScreen({ data, active = true, sourceMode = 'demo', sourc
   const days = data.days.filter((d) => d.festivalId === festival?.id).sort((a, b) => a.dayDate.localeCompare(b.dayDate) || a.sortOrder - b.sortOrder);
   const [dayId, setDayId] = useState(initialDayId ?? days[0]?.id ?? '');
   const [view, setView] = useState<FestivalView>(initialView);
-  const [category, setCategory] = useState<(typeof CATEGORIES)[number]>('전체');
+  const [category, setCategory] = useState<(typeof BOOTH_CATEGORIES)[number]>('전체');
   const [area, setArea] = useState('전체');
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -70,7 +70,10 @@ export function FestivalScreen({ data, active = true, sourceMode = 'demo', sourc
   const dayOpen = openRows(dayRows);
   const zones = boothZones(dayRows);
   const currentZone = zones.includes(area) ? area : '전체';
-  const filter = { category, zone: currentZone, query };
+  // 분류 칩은 그날 1곳 이상인 분류만 그린다. 고른 분류의 칩이 사라지면 구역과 같게 '전체'로 본다(목록이 비지 않게).
+  const categories = boothCategoryChips(dayRows);
+  const currentCategory = categories.includes(category) ? category : '전체';
+  const filter = { category: currentCategory, zone: currentZone, query };
   const rows = filterBoothRows(dayRows, filter);
   const shownOpen = openRows(rows);
   const filtered = isFiltered(filter);
@@ -90,11 +93,13 @@ export function FestivalScreen({ data, active = true, sourceMode = 'demo', sourc
   const pickDay = (id: string) => {
     setDayId(id);
     closeDetail();
-    if (!boothZones(boothRowsForDay({ ...boothInput, dayId: id })).includes(area)) setArea('전체');
+    const nextRows = boothRowsForDay({ ...boothInput, dayId: id });
+    if (!boothZones(nextRows).includes(area)) setArea('전체');
+    if (!boothCategoryChips(nextRows).includes(category)) setCategory('전체');
   };
   const clearFilters = () => { setCategory('전체'); setArea('전체'); setQuery(''); };
   // 분류 칩에 그날 곳 수를 보인다(규칙은 boothRows.ts의 categoryChipLabel).
-  const categoryLabels = useMemo(() => Object.fromEntries(CATEGORIES.map((item) => [item, categoryChipLabel(dayRows, item)])) as Record<(typeof CATEGORIES)[number], string>,
+  const categoryLabels = useMemo(() => Object.fromEntries(BOOTH_CATEGORIES.map((item) => [item, categoryChipLabel(dayRows, item)])) as Record<(typeof BOOTH_CATEGORIES)[number], string>,
     [dayRows]);
 
   const notice = <SourceNotice sourceMode={sourceMode} sourceNotice={sourceNotice} onReload={onReload}
@@ -127,12 +132,12 @@ export function FestivalScreen({ data, active = true, sourceMode = 'demo', sourc
       {view === '타임테이블' && <Timetable performances={performances} guide={guide} demo={demo} />}
       {view === '입장·동선' && <EntryAndFlows guide={guide} dayId={currentDay?.id} demo={demo} onNavigate={(destination) => dispatch({ type: 'navigate', destination })} />}
       {view === '부스 찾기' && <>
-        <FestivalChoices label="부스 분류" values={CATEGORIES} value={category} onChange={setCategory} labels={categoryLabels} />
+        <FestivalChoices label="부스 분류" values={categories} value={currentCategory} onChange={setCategory} labels={categoryLabels} />
         {zones.length > 0 && <FestivalChoices label="부스 구역" values={['전체', ...zones]} value={currentZone} onChange={setArea}
           labels={Object.fromEntries(['전체', ...zones].map((item) => [item, zoneChipLabel(dayRows, item)]))} />}
         <SearchField label="축제 부스 검색" placeholder="부스·주점 이름, 구역 검색" value={query} onChangeText={setQuery} />
         {query.length > 0 && <Button compact tone="ghost" title="검색어 지우기" onPress={() => setQuery('')} />}
-        <SectionHeader title={currentZone === '전체' ? '배치도와 목록' : `${zoneChipName(currentZone)} 배치`}
+        <SectionHeader title={currentZone === '전체' ? '배치도와 목록' : `${boothZoneLabel(currentZone)} 배치`}
           caption={filtered ? '고른 부스만 지도에 진하게 표시합니다.' : '블록을 누르면 부스 상세를 엽니다.'} trailing={<Badge label={`${shownOpen.length}곳`} tone="navy" />} />
         {overlay && <BoothMap blocks focusBoothIds={filtered ? shownOpen.map((row) => row.boothKey) : null} onBooth={setBoothKey} />}
         {rows.length === 0 && <>
@@ -140,7 +145,7 @@ export function FestivalScreen({ data, active = true, sourceMode = 'demo', sourc
           {filtered && <Button secondary title="검색 및 필터 초기화" onPress={clearFilters} />}
         </>}
         {rows.map((row) => <BoothRowCard key={row.id} row={row} onOpen={() => setBoothKey(row.boothKey)} />)}
-        {(category === '전체' || category === '부스') && guide.sponsors.length > 0 && <>
+        {(currentCategory === '전체' || currentCategory === '부스') && guide.sponsors.length > 0 && <>
           <SectionHeader title="스폰서·샘플링" caption="참여 조건을 확인해 주세요." />
           {guide.sponsors.map((sponsor) => <Card raised={false} key={sponsor.id}>
             <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}><Badge label="스폰서" tone="blue" solid /><Badge label={sponsor.locationLabel ?? '위치 공지 전'} tone="neutral" /></View>
@@ -149,7 +154,7 @@ export function FestivalScreen({ data, active = true, sourceMode = 'demo', sourc
             {sponsor.items?.map((item, index) => <View key={item.name} style={st.perk}><IconBubble glyph={String(index + 1)} tone="blue" size={30} /><View style={{ flex: 1 }}><Body strong>{item.name}</Body>{item.description && <Caption>{item.description}</Caption>}</View></View>)}
           </Card>)}
         </>}
-        {category === '전체' && guide.unplacedBooths.length > 0 && <>
+        {currentCategory === '전체' && guide.unplacedBooths.length > 0 && <>
           <SectionHeader title="배치 위치 공지 전 부스" caption="운영일·위치가 공지되면 지도에 표시됩니다." />
           {guide.unplacedBooths.map((booth) => <Card raised={false} key={booth.name}><Text style={st.cardTitle}>{booth.name}</Text>{booth.description && <Body>{booth.description}</Body>}</Card>)}
         </>}
@@ -267,15 +272,15 @@ const ZONE_TONE: Tone = 'neutral';
 function BoothRowCard({ row, onOpen }: { row: BoothRow; onOpen: () => void }) {
   const tone = t.tone[row.closed ? 'neutral' : CATEGORY_TONE[row.category]];
   // 화면 읽기가 카드마다 같은 이름을 읽지 않도록 이름·분류(휴무)를 넣는다: 「HVC 주점, 주점, 상세 보기」.
-  return <Pressable accessibilityRole="button" accessibilityLabel={`${row.name}, ${row.closed ? '휴무' : row.category}, 상세 보기`}
+  return <Pressable accessibilityRole="button" accessibilityLabel={`${row.name}, ${row.closed ? '휴무' : boothCategoryLabel(row.category)}, 상세 보기`}
     onPress={onOpen} style={({ pressed }) => [st.stallCard, row.closed && st.closedCard, pressed && st.pressedCard]}>
     <View style={st.stallHead}>
       <View style={[st.number, { backgroundColor: tone.bg }]}><Text style={[st.numberText, { color: tone.fg }]}>{row.mapNumber ?? '·'}</Text></View>
       <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
         <Text style={st.cardTitle}>{row.name}</Text>
         <View style={st.wrap}>
-          {row.closed ? <Badge label="휴무" tone="neutral" solid /> : <Badge label={row.category} tone={CATEGORY_TONE[row.category]} />}
-          {row.zone && row.zone !== row.name && <Badge label={row.zone} tone={ZONE_TONE} />}
+          {row.closed ? <Badge label="휴무" tone="neutral" solid /> : <Badge label={boothCategoryLabel(row.category)} tone={CATEGORY_TONE[row.category]} />}
+          {row.zone && row.zone !== row.name && <Badge label={boothZoneLabel(row.zone)} tone={ZONE_TONE} />}
           {row.closed && <Caption>이날은 운영하지 않습니다.</Caption>}
         </View>
       </View>

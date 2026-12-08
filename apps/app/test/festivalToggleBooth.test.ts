@@ -76,7 +76,7 @@ describe('축제 오버레이 레이어 순서(건물·길·경로선 위)', () 
   });
 
   it('건물·길·경로·안내 레이어는 조건부로 마운트하지 않고 늘 마운트한다(나중에 마운트된 레이어가 위로 올라가 경로선·축제 줄을 덮지 않게)', () => {
-    for (const id of ['app-outdoor-plazas', 'app-outdoor-ways', 'app-mapped-buildings', 'app-marked-building', 'app-3d-outlines', 'app-route-connectors',
+    for (const id of ['app-outdoor-plazas', 'app-outdoor-ways', 'app-mapped-buildings', 'app-marked-building', 'app-3d-outlines', 'app-alt-routes', 'app-route-connectors',
       'app-route', 'app-route-highlight', 'app-indoor', 'app-nav-step', 'app-festival', 'app-building-names', 'app-places']) {
       const line = CAMPUS_MAP.split('\n').find((l) => l.includes(`<GeoJSONSource id="${id}"`))!;
       expect([id, line.trimStart().startsWith('<GeoJSONSource')]).toEqual([id, true]);
@@ -84,6 +84,7 @@ describe('축제 오버레이 레이어 순서(건물·길·경로선 위)', () 
     // 순서는 JSX 순서 그대로: 바닥(길·건물) → 경로·안내선 → 축제 → 건물 이름 → 장소 점.
     expect(at('app-outdoor-plazas')).toBeLessThan(at('app-mapped-buildings'));
     expect(at('app-mapped-buildings')).toBeLessThan(at('app-route'));
+    expect(at('app-alt-routes')).toBeLessThan(at('app-route-connectors'));
     expect(at('app-route')).toBeLessThan(at('app-route-highlight'));
     expect(at('app-route-highlight')).toBeLessThan(at('app-nav-step'));
     expect(at('app-building-names')).toBeGreaterThan(at('app-festival'));

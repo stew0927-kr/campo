@@ -137,8 +137,10 @@ describe('A screen rendering with mocked native views (not device tests)', () =>
     for (const label of ['한양존', '프렌즈존', 'GATE A 길찾기', 'GATE C 길찾기', '주황 선', '보라 선', '비상구', '대기 동선 지도에서 보기']) expect(flows).toContain(label);
     // 부스 목록은 서버 부스 줄이 아니라 지도 탭과 같은 축제 오버레이 블록(한마당 주점 13칸)에서 만든다. 서버 날짜별 표가 비어 있어도
     // 오버레이 이름의 「N일차 번호. 이름」으로 이름을 채운다. 2일차는 11곳 + 휴무 2칸(곳 수·칩 개수에는 넣지 않는다).
+    // 칩은 그날 1곳 이상인 분류만(0곳은 숨김 — R3 S3-1). 2일차는 전부 「부스」라 「부스 (11)」만 남는다.
     const booths = view('부스 찾기');
-    for (const label of ['주점', '부스', '공연', '편의', '11곳', '전체 (11)', '한마당 (11)', 'TIME', 'HVC 주점', '시끄러운 밤', '휴무', 'HVC 주점, 부스, 상세 보기', '휴무, 상세 보기', '탕화쿵푸', '사천훠궈마라탕', '용기한걸음메아리']) expect(booths).toContain(label);
+    for (const absent of ['data-label="주점 (', 'data-label="공연 (', 'data-label="편의 (']) expect(booths).not.toContain(absent);
+    for (const label of ['부스 (11)', '11곳', '전체 (11)', '한마당 (11)', 'TIME', 'HVC 주점', '시끄러운 밤', '휴무', 'HVC 주점, 부스, 상세 보기', '휴무, 상세 보기', '탕화쿵푸', '사천훠궈마라탕', '용기한걸음메아리']) expect(booths).toContain(label);
     for (const gone of ['지구 멸망까지 3분', '0곳', '지도 위치 미등록', '9. 20학번이즈백', '1일차', '말랑하냥']) expect(booths).not.toContain(gone);
     const day1 = render(createElement(FestivalScreen, { data: DEMO_CONTENT, initialView: '부스 찾기', initialDayId: 'orum-day-1' }));
     for (const label of ['13곳', '전체 (13)', '한마당 (13)', '오렌지볼', '하나클랑', '15ers', 'Magic-i', '20학번이즈백']) expect(day1).toContain(label);

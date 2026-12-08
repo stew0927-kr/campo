@@ -3,6 +3,7 @@
 // ends, then through the graph as usual. Follows graph links only: no floor numbers here.
 import { footOnLine, lineLength } from '../edit/geo.ts';
 import type { CampusGraph, WalkLinkData } from '../graph.ts';
+import type { WeightSet } from '../route/weights.ts';
 import { findRoute, type NearestRoute, type Route, type RouteResult, type SlopeSegment } from '../route.ts';
 import { findNearestRestroom } from '../restroom.ts';
 import { WALK_SPEED_MPS, gradeClass, isEscalator, isStepFreeUnknown, type Profile } from '../costs.ts';
@@ -188,16 +189,17 @@ function directRoute(g: CampusGraph, from: { plaza: PlazaPoint }, to: { plaza: P
 /**
  * The cheapest route between two ends for `profile`. A snapped end tries both ends of its edge (each a findRoute), so
  * the route may leave the foot either way; a plaza end tries every contact. A node end is findRoute itself. Both ends
- * on one plaza also try the straight walk inside it, and the cheaper one wins.
+ * on one plaza also try the straight walk inside it, and the cheaper one wins. A weight set is passed to every inner
+ * findRoute (no step_free fallback then); the ends are still compared by profile cost.
  */
-export function findRouteBetween(g: CampusGraph, from: RouteEnd, to: RouteEnd, profile: Profile): PointRouteResult {
+export function findRouteBetween(g: CampusGraph, from: RouteEnd, to: RouteEnd, profile: Profile, weights: WeightSet | null = null): PointRouteResult {
   const starts = legsOfEnd(g, from, profile, true);
   const ends = legsOfEnd(g, to, profile, false);
   let best: { route: Route; s: Leg; e: Leg; total: number } | null = null;
   let firstMiss: Exclude<RouteResult, Route> | null = null;
   for (const s of starts) {
     for (const e of ends) {
-      const r = findRoute(g, s.nodeId, e.nodeId, profile);
+      const r = findRoute(g, s.nodeId, e.nodeId, profile, weights);
       if (!r.found) {
         firstMiss ??= r;
         continue;

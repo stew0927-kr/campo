@@ -144,7 +144,7 @@ export interface EdgeProperties extends CommonProperties {
   // ---- Elevation (docs/ELEVATION_INTEGRATION.md). All optional: data without them routes as before. ----
   /** footway / corridor only: checked on site to be level. The height solver holds Δh = 0 hard; routing reads grade 0. */
   flat_exact?: boolean;
-  /** 길 폭(m). 없으면 2.0. 실외 길의 지형 평탄화 폭이고 3D 리본의 폭. 0.5 to 20 (E19). Routing does not read it (edgeWidth.ts). */
+  /** 길 폭(m). 없으면 2.0. 실외 길의 지형 평탄화 폭이고 3D 리본의 폭. 0.5 to 20 (E19). wide-road 가중치(route/weights.ts)만 폭을 읽는다 (edgeWidth.ts). */
   width_m?: number;
   /**
    * The edge is a terrain break (a kerb, a retaining wall, a flight of outdoor steps): residual interpolation does not

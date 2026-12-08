@@ -1,9 +1,14 @@
 // 사진 위 진행 방향 화살표. 확대 뷰어와 캠퍼스 로드뷰가 함께 쓴다.
 // 모양과 글(turnGuide의 "앞으로 25m 직진" / "25m 직진 후 왼쪽")을 함께 전달한다(색만 쓰지 않는다).
 // 대각선 화살표와 사진 속 둥근 표식은 그리지 않는다: 곧게 가면 곧은 화살표, 꺾으면 ㄱ자로 꺾인 화살표.
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import type { PhotoArrow } from '../contracts.ts';
 import { arrowShift, turnGuide, type TurnGuide } from './turnGuide.ts';
+import { theme } from '../ui/theme.ts';
+import { themedStyles } from '../ui/themedStyles.ts';
+
+/** Photo overlay colors (theme.photo): white arrow with a black outline reads on any photo. */
+const p = theme.photo;
 
 /**
  * 사진 위 화살표.
@@ -82,31 +87,31 @@ function TurnGlyph({ side }: { side: 'left' | 'right' }) {
 function Piece({ left, top, width, height, outline = false, rounded = false }: { left: number; top: number; width: number; height: number; outline?: boolean; rounded?: boolean }) {
   const o = outline ? OUT : 0;
   return <View style={{ position: 'absolute', left: left - o, top: top - o, width: width + 2 * o, height: height + 2 * o, borderRadius: rounded ? 4 + o : o,
-    backgroundColor: outline ? '#000000' : '#FFFFFF' }} />;
+    backgroundColor: outline ? p.black : p.white }} />;
 }
 /** 위를 가리키는 머리(삼각형). */
 function Up({ cx, top, outline = false }: { cx: number; top: number; outline?: boolean }) {
   const o = outline ? OUT * 1.6 : 0;
   const half = HEAD_W / 2 + o;
   return <View style={[styles.tri, { left: cx - half, top: top - o, borderLeftWidth: half, borderRightWidth: half, borderBottomWidth: HEAD_L + o * 1.4,
-    borderBottomColor: outline ? '#000000' : '#FFFFFF' }]} />;
+    borderBottomColor: outline ? p.black : p.white }]} />;
 }
 /** 왼쪽을 가리키는 머리(삼각형). */
 function Left({ cy, outline = false }: { cy: number; outline?: boolean }) {
   const o = outline ? OUT * 1.6 : 0;
   const half = HEAD_W / 2 + o;
   return <View style={[styles.tri, { left: -o, top: cy - half, borderTopWidth: half, borderBottomWidth: half, borderRightWidth: HEAD_L + o * 1.4,
-    borderRightColor: outline ? '#000000' : '#FFFFFF' }]} />;
+    borderRightColor: outline ? p.black : p.white }]} />;
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(({ photo: p }) => ({
   overlay: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
   floorArrow: { position: 'absolute', bottom: '24%', width: 220, marginLeft: -110, alignItems: 'center', gap: 8 },
   glyph: { width: GLYPH_W, height: GLYPH_H },
   mirror: { transform: [{ scaleX: -1 }] },
   tri: { position: 'absolute', width: 0, height: 0, borderStyle: 'solid', backgroundColor: 'transparent', borderColor: 'transparent' },
-  arrowLabel: { color: '#FFFFFF', fontSize: 16, fontWeight: '800', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 8, backgroundColor: '#000000', overflow: 'hidden' },
-  uturn: { position: 'absolute', alignSelf: 'center', top: '35%', width: 96, height: 96, borderRadius: 48, borderWidth: 4, borderColor: '#000000', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
-  uturnGlyph: { color: '#000000', fontSize: 44, fontWeight: '900', lineHeight: 50 },
-  uturnLabel: { color: '#000000', fontSize: 14, fontWeight: '800' },
-});
+  arrowLabel: { color: p.white, fontSize: 16, fontWeight: '800', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 8, backgroundColor: p.black, overflow: 'hidden' },
+  uturn: { position: 'absolute', alignSelf: 'center', top: '35%', width: 96, height: 96, borderRadius: 48, borderWidth: 4, borderColor: p.black, backgroundColor: p.white, alignItems: 'center', justifyContent: 'center' },
+  uturnGlyph: { color: p.black, fontSize: 44, fontWeight: '900', lineHeight: 50 },
+  uturnLabel: { color: p.black, fontSize: 14, fontWeight: '800' },
+}));

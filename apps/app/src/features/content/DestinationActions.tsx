@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import type { Destination } from '../../state/model.ts';
 import { useAppActions, useAppSelector } from '../../state/AppState.tsx';
 import { ActionCell, ActionRow, Button, Caption } from '../../ui/kit.tsx';
 import { theme as t } from '../../ui/theme.ts';
+import { themedStyles } from '../../ui/themedStyles.ts';
 
 export function DestinationActions({ destination, star = false, canNavigate = true }: { destination: Destination; star?: boolean; canNavigate?: boolean }) {
   const { dispatch } = useAppActions();
@@ -39,11 +40,11 @@ export function DestinationActions({ destination, star = false, canNavigate = tr
 /** Fixed width of the ☆ button next to a route button (shared with the essay tab). */
 export const STAR_SIZE = 56;
 
-const st = StyleSheet.create({
+const st = themedStyles((t) => ({
   inlineRow: { flexDirection: 'row', alignItems: 'stretch', gap: t.space.sm },
   routeCell: { flex: 1, minWidth: 0 },
   starButton: { width: STAR_SIZE, minHeight: 48, flexShrink: 0, alignItems: 'center', justifyContent: 'center', borderWidth: 1,
     borderColor: t.color.border, borderRadius: t.radii.button, backgroundColor: t.color.surface },
   star: { color: t.color.primary, fontSize: 24, lineHeight: 30 },
   status: { marginTop: t.space.sm },
-});
+}));

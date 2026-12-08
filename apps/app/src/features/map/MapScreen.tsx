@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import * as Location from 'expo-location';
 import { NOTICE as MAP_NOTICE } from '../../campus/remote.ts';
 import type { BundledCampus } from '../../campus/types.ts';
@@ -25,6 +25,7 @@ import { placeDestination, planIntent, type DefaultMode } from '../../state/mode
 import { useScreenBack } from '../../ui/useScreenBack.ts';
 import { screenLayout } from '../../ui/layout.ts';
 import { floating, theme as t } from '../../ui/theme.ts';
+import { themedStyles } from '../../ui/themedStyles.ts';
 import { ActionCell, ActionRow, Button, Notice } from '../../ui/kit.tsx';
 import { MapCanvas } from './MapCanvas.tsx';
 import { DEMO_CAMPUS } from './demoCampus.ts';
@@ -36,7 +37,7 @@ import { endpointFor, insideOutline, pickedRouteOption, placeDescriptions, place
 import { slopeSections } from '../../route/slopeSections.ts';
 import { getBuildingOutlineForLevel } from '@campo/core';
 import { useSensorFixes } from './useSensorFixes.ts';
-import { BackIcon, EndpointCard, Stack3DIcon, EndpointDot, FacilitiesChip, FestivalChip, FloorChips, FloorPicker, GenderChips, LocateIcon, PlaceSearch, QuickChips, RestroomChip, RoundButton, RouteChoices, RoutePill, SearchBar, SelectionBar, Sheet, Stat, StatusLine, SwitchRow, TextButton, WheelchairToggle, type SearchTarget } from './MapChrome.tsx';
+import { BackIcon, EndpointCard, Stack3DIcon, EndpointDot, FacilitiesChip, FestivalChip, FloorChips, FloorPicker, GenderChips, LocateIcon, PlaceSearch, QuickChips, RestroomChip, PhotoToggleButton, RoundButton, RouteChoices, RoutePill, SearchBar, SelectionBar, Sheet, Stat, StatusLine, SwitchRow, TextButton, WheelchairToggle, type SearchTarget } from './MapChrome.tsx';
 import { buildingCenter, floorChoice, mappedBuildings } from './buildings.ts';
 import { RoadviewScreen } from './RoadviewScreen.tsx';
 import { ROADVIEW_DEMO_CAMPUS, ROADVIEW_DEMO_CATALOG, RV } from './roadviewDemo.ts';
@@ -49,7 +50,7 @@ import { pathForLevel, popLevel, pushLevel, sheetLevel, stackForPath, type Sheet
 import { TREE_ROOT, type TreePath } from './placeTree.ts';
 import { PHOTOS_OFF, photoLayers, photosOn, showPhotos, togglePhotos, type PhotoToggle } from './routePhotos.ts';
 import { addFix, startTrack, summarize, type NavSummary, type NavTrack } from './navSummary.ts';
-import { NavClock, NavSummaryCard, PhotoChip } from './NavExtras.tsx';
+import { NavClock, NavSummaryCard } from './NavExtras.tsx';
 import type { SensorFix } from '@campo/core';
 
 type Field = 'from' | 'to';
@@ -711,7 +712,7 @@ export function MapScreen({ active = true, photoCatalog = EMPTY_PHOTO_CATALOG, f
     findRoute(start, end);
   }
 
-  const sheetMax = (share: number) => Math.round(Math.max(220, (window.height - layout.tabMinHeight) * share));
+  const sheetMax = (share: number) => Math.round(Math.max(220, (window.height - layout.tabMinHeight - layout.tabBarExtra) * share));
   const notices = [
     demo !== 'none' ? '개발용 가상 경로입니다. 실제 한양대 길이나 건물이 아닙니다.' : null,
     data.status === 'ready' && data.counts.edges === 0 ? '길찾기 데이터를 준비하고 있습니다.' : null,
@@ -818,15 +819,18 @@ export function MapScreen({ active = true, photoCatalog = EMPTY_PHOTO_CATALOG, f
     {hasPhotos && <ActionCell><Button secondary title="로드뷰로 보기" onPress={() => openRoadview(0)} /></ActionCell>}
   </ActionRow> : null;
   const routeSheet = <Sheet key={sheetKey} maxHeight={sheetMax(0.8)} defaultHeight={sheetMax(0.46)} peek={routePeek} footer={routeActions}>
+    {/* 실기기 피드백 4차: 경로 후보 카드가 시트 맨 위에서 잘리지 않게, 휠체어 스위치는 선택지·시간 아래의 작은 한 줄로 내린다.
+        사진 토글은 시트에서 빼 지도 오른쪽 컨트롤(3D 버튼 위)로 옮겼다. */}
     {restroom && <Text accessibilityRole="header" style={st.sectionTitle}>{nearestRestroomTitle(restroom.gender)}{to ? ` · ${to.name}` : ''}</Text>}
-    {shownRoute && <View style={st.summary}>
-      <View style={st.timeRow} accessible accessibilityLabel={`${minutes(shownRoute.timeSec)}분`}><Text style={st.bigTime}>{minutes(shownRoute.timeSec)}</Text><Text style={st.bigUnit}>분</Text></View>
-      <Text style={st.distance}>{Math.round(shownRoute.distanceM)}m{trip ? ' · 왕복' : ''}</Text>
-      {routePhotoCount > 0 && <View style={st.summaryChip}><PhotoChip on={routePhotosOn} count={routePhotoCount} onPress={togglePhotoPins} /></View>}
-    </View>}
-    <WheelchairToggle value={restroom ? restroom.wheelchair : mode === 'wheelchair'} onChange={setWheelchair} />
+    {restroom && <WheelchairToggle value={restroom.wheelchair} onChange={setWheelchair} />}
     {restroom && <GenderChips value={restroom.gender} onChange={changeRestroomGender} />}
     {!restroom && <RouteChoices state={options} wheelchair={mode === 'wheelchair'} selectedId={picked?.id ?? optionId} custom={customMode} mode={mode} onSelect={pickOption} onMode={pickMode} onWheelchairOff={() => setWheelchair(false)} sheetWidth={window.width} />}
+    {/* 후보 카드가 2장 이상이면 시간·거리는 카드가 이미 크게 보여 준다 — 같은 숫자를 위에 또 쓰지 않는다. */}
+    {shownRoute && visibleOptions.length < 2 && <View style={st.summary}>
+      <View style={st.timeRow} accessible accessibilityLabel={`${minutes(shownRoute.timeSec)}분`}><Text style={st.bigTime}>{minutes(shownRoute.timeSec)}</Text><Text style={st.bigUnit}>분</Text></View>
+      <Text style={st.distance}>{Math.round(shownRoute.distanceM)}m{trip ? ' · 왕복' : ''}</Text>
+    </View>}
+    {!restroom && <WheelchairToggle compact value={mode === 'wheelchair'} onChange={setWheelchair} />}
     {messageBlock}
     {routeError && <Notice>{routeError}</Notice>}
     {route && shownRoute ? <>
@@ -876,7 +880,7 @@ export function MapScreen({ active = true, photoCatalog = EMPTY_PHOTO_CATALOG, f
     {messageBlock}
   </Sheet>;
   // Naver-style pick: a pin fixed at the middle of the map with a small + exactly on the spot; the map moves under it.
-  const pickColor = mapPick === 'to' ? '#F2473F' : '#10A85E';
+  const pickColor = mapPick === 'to' ? t.color.end : t.color.start;
   const centerPin = <View pointerEvents="none" style={st.pinLayer}>
     <View style={st.pinAnchor}>
       <View style={st.pinBody}>
@@ -901,9 +905,8 @@ export function MapScreen({ active = true, photoCatalog = EMPTY_PHOTO_CATALOG, f
     : sensors.running ? `위치 수신 중 · ${GPS_MODE_LABEL[gps.mode]}${gps.level === null ? '' : ` · ${gps.level}층`}` : sensors.message ? null : '현재 위치를 확인하고 있습니다…';
   const navPanel = card ? <View style={[st.navPanel, { paddingHorizontal: layout.padding }]} accessibilityLabel="단계별 위치 안내">
     <View style={[st.navInner, { maxWidth: layout.modalMaxWidth }]}>
-      {(navStartMs !== null || routePhotoCount > 0) && <View style={st.navHead}>
-        {navStartMs !== null ? <NavClock startMs={navStartMs} /> : <View />}
-        {routePhotoCount > 0 && <PhotoChip on={routePhotosOn} count={routePhotoCount} onPress={togglePhotoPins} />}
+      {navStartMs !== null && <View style={st.navHead}>
+        <NavClock startMs={navStartMs} />
       </View>}
       <View style={st.navCard}>
         <Pressable accessibilityRole="button" accessibilityLabel="이전 안내" accessibilityState={{ disabled: navIndex === 0 }} disabled={navIndex === 0} onPress={() => moveStep(-1)} hitSlop={6} style={({ pressed }) => [st.navArrow, navIndex === 0 && st.navArrowOff, pressed && st.navArrowPressed]}>
@@ -932,7 +935,7 @@ export function MapScreen({ active = true, photoCatalog = EMPTY_PHOTO_CATALOG, f
   const searchSheet = <PlaceSearch target={search} query={query} onQuery={setQuery} results={matches} places={data.places} buildings={data.buildings} detail={describePlace} favoritePlaces={favoritePlaces} favoriteIds={favoriteIds}
     emptyMessage={data.places.length ? '검색 결과가 없습니다. 다른 이름으로 찾아 주세요.' : '등록된 장소가 아직 없습니다.'}
     demoNotice={demo !== 'none'} maxWidth={layout.modalMaxWidth} padding={layout.padding} busy={gpsBusy}
-    restroomGender={restroomGender} onRestroomGender={setRestroomGender} areaHeight={areaHeight || window.height - layout.tabMinHeight} onBuilding={searchedBuilding}
+    restroomGender={restroomGender} onRestroomGender={setRestroomGender} areaHeight={areaHeight || window.height - layout.tabMinHeight - layout.tabBarExtra} onBuilding={searchedBuilding}
     path={searchPath} onPath={setSearchPath}
     onClose={() => setSearch(null)} onChoose={(place) => search === 'place' ? showPlace(place, query.trim() || null) : pickFor(search ?? 'to', place)}
     onCurrent={demo === 'none' ? () => { if (search && search !== 'place') void pickCurrentAs(search); } : null}
@@ -1078,6 +1081,7 @@ export function MapScreen({ active = true, photoCatalog = EMPTY_PHOTO_CATALOG, f
       </View>}
       {screen !== 'pick' && search === null && <View style={st.bottomStack} pointerEvents="box-none">
         <View style={[st.fabs, compactMapControls && st.fabsRow]} pointerEvents="box-none">
+          {routePhotoCount > 0 && <PhotoToggleButton on={routePhotosOn} count={routePhotoCount} onPress={togglePhotoPins} />}
           <RoundButton label={threeD ? '3D 보기 끄기' : '3D 보기, 건물 층을 세워서 보기'} selected={threeD} onPress={() => setThreeD((value) => !value)}
             onLongPress={__DEV__ ? () => setDevOpen((value) => !value) : undefined} longPressLabel={DEV_MENU_HINT}><Stack3DIcon on={threeD} /></RoundButton>
           {demo === 'none' && <RoundButton label="내 위치로 이동" busy={gpsBusy} onPress={() => void locateMe()}><LocateIcon color={myLocation ? t.color.primary : t.color.text} /></RoundButton>}
@@ -1099,13 +1103,13 @@ function Arrow({ left = false }: { left?: boolean }) {
 function SlopeCard({ message, steep, on, onPress }: { message: string; steep: boolean; on: boolean; onPress: () => void }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={`${message}. ${on ? '지도 강조를 끄려면 누르세요' : '눌러서 지도에서 구간 보기'}`} accessibilityState={{ selected: on }}
     onPress={onPress} style={({ pressed }) => [st.slopeCard, on && st.slopeCardOn, pressed && { opacity: 0.85 }]}>
-    <View style={[st.slopeBar, { backgroundColor: steep ? '#E68A00' : '#C9A227' }]} />
+    <View style={[st.slopeBar, { backgroundColor: steep ? t.color.warningStrong : t.color.warningMild }]} />
     <Text style={st.slopeText}>{message}</Text>
-    <Text style={[st.slopeAction, on && { color: '#B36A00' }]}>{on ? '강조 끄기' : '지도에서 보기'}</Text>
+    <Text style={[st.slopeAction, on && { color: t.color.warning }]}>{on ? '강조 끄기' : '지도에서 보기'}</Text>
   </Pressable>;
 }
 
-const st = StyleSheet.create({
+const st = themedStyles((t) => ({
   facilitiesRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center', alignSelf: 'flex-start' },
   root: { flex: 1, backgroundColor: t.color.bg, overflow: 'hidden' },
   pressCard: { width: '100%', alignSelf: 'center', gap: t.space.md },
@@ -1137,20 +1141,19 @@ const st = StyleSheet.create({
   bottomCard: { flexShrink: 0, marginTop: -18, paddingTop: t.space.md + 4, paddingBottom: t.space.md, borderTopLeftRadius: t.radii.sheet, borderTopRightRadius: t.radii.sheet, backgroundColor: t.color.surface, ...floating },
   pickTitle: { fontSize: 20, lineHeight: 27, fontWeight: '800', color: t.color.primary, letterSpacing: -0.3 },
   pickHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  pickBanner: { flex: 1, minWidth: 0, minHeight: 44, borderRadius: 22, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: '#142A44E6' },
+  pickBanner: { flex: 1, minWidth: 0, minHeight: 44, borderRadius: 22, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: t.color.inkOverlay },
   pickBannerText: { color: 'white', fontSize: 14, fontWeight: '700' },
   pinLayer: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   pinAnchor: { width: 0, height: 0, alignItems: 'center', justifyContent: 'center', overflow: 'visible' },
   pinBody: { position: 'absolute', bottom: 6, left: -PIN / 2, width: PIN, alignItems: 'center' },
-  pinHead: { width: PIN, height: PIN, borderRadius: PIN / 2, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: 'white', elevation: 6, shadowColor: '#0B1F3A', shadowOpacity: 0.3, shadowRadius: 3, shadowOffset: { width: 0, height: 2 } },
+  pinHead: { width: PIN, height: PIN, borderRadius: PIN / 2, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: 'white', elevation: 6, shadowColor: t.color.shadow, shadowOpacity: 0.3, shadowRadius: 3, shadowOffset: { width: 0, height: 2 } },
   pinHole: { width: 12, height: 12, borderRadius: 6, backgroundColor: 'white' },
   pinTip: { width: 0, height: 0, marginTop: -3, borderLeftWidth: 8, borderRightWidth: 8, borderTopWidth: 12, borderLeftColor: 'transparent', borderRightColor: 'transparent' },
-  pinCrossH: { position: 'absolute', left: -6, top: -1, width: 12, height: 2, backgroundColor: '#142A44' },
-  pinCrossV: { position: 'absolute', left: -1, top: -6, width: 2, height: 12, backgroundColor: '#142A44' },
+  pinCrossH: { position: 'absolute', left: -6, top: -1, width: 12, height: 2, backgroundColor: t.color.text },
+  pinCrossV: { position: 'absolute', left: -1, top: -6, width: 2, height: 12, backgroundColor: t.color.text },
   navPanel: { flexShrink: 0, marginTop: -18, paddingTop: 14, paddingBottom: 12, borderTopLeftRadius: t.radii.sheet, borderTopRightRadius: t.radii.sheet, backgroundColor: t.color.surface, ...floating },
   navInner: { width: '100%', alignSelf: 'center', gap: 10 },
   navHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.space.sm },
-  summaryChip: { marginLeft: 'auto', alignSelf: 'center' },
   navCard: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 96, padding: 10, borderRadius: 16, backgroundColor: t.color.soft },
   navArrow: { width: 44, height: 44, borderRadius: 22, backgroundColor: t.color.surface, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: t.color.border },
   navArrowOff: { opacity: 0.35 },
@@ -1186,12 +1189,12 @@ const st = StyleSheet.create({
   stepIndex: { width: 24, height: 24, borderRadius: 12, backgroundColor: t.color.sunken, borderWidth: 1, borderColor: t.color.border, alignItems: 'center', justifyContent: 'center' },
   stepIndexText: { fontSize: 12, fontWeight: '800', color: t.color.muted },
   stepText: { flex: 1, fontSize: 14, lineHeight: 21, color: t.color.text },
-  stepPhoto: { fontSize: 11, fontWeight: '800', color: '#119A5E', borderWidth: 1, borderColor: '#119A5E', borderRadius: 6, paddingHorizontal: 5, paddingVertical: 1, overflow: 'hidden' },
-  legTitle: { marginTop: 10, fontSize: 13, fontWeight: '800', color: '#7A4FD6' },
+  stepPhoto: { fontSize: 11, fontWeight: '800', color: t.color.sage, borderWidth: 1, borderColor: t.color.sage, borderRadius: 6, paddingHorizontal: 5, paddingVertical: 1, overflow: 'hidden' },
+  legTitle: { marginTop: 10, fontSize: 13, fontWeight: '800', color: t.color.text },
   peekText: { fontSize: 15, fontWeight: '800', color: t.color.text },
-  slopeCard: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12, backgroundColor: '#FFF5DF', borderWidth: 1, borderColor: '#FFF5DF' },
-  slopeCardOn: { borderColor: '#E68A00', backgroundColor: '#FFEBC7' },
+  slopeCard: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12, backgroundColor: t.color.warningBg, borderWidth: 1, borderColor: t.color.warningBg },
+  slopeCardOn: { borderColor: t.color.warningStrong, backgroundColor: t.color.warningBgOn },
   slopeBar: { width: 4, alignSelf: 'stretch', borderRadius: 2 },
-  slopeText: { flex: 1, fontSize: 13, lineHeight: 19, color: '#8A5200', fontWeight: '600' },
-  slopeAction: { fontSize: 12, fontWeight: '800', color: '#8A5200' },
-});
+  slopeText: { flex: 1, fontSize: 13, lineHeight: 19, color: t.color.warning, fontWeight: '600' },
+  slopeAction: { fontSize: 12, fontWeight: '800', color: t.color.warning },
+}));

@@ -1,12 +1,13 @@
 // 앱 실행 로딩 화면(BootSplash)의 시간 규칙. React를 import하지 않는다(Node 테스트: test/bootSplash.test.ts).
-// - 네이티브 스플래시(app.json expo-splash-screen: 네이비 #0E4A84 + 아이콘)는 BootSplash가 같은 자리·같은 크기로 그려진 뒤에 숨긴다
+// - 네이티브 스플래시(app.json expo-splash-screen: 네이비 theme.color.brand + 아이콘)는 BootSplash가 같은 자리·같은 크기로 그려진 뒤에 숨긴다
 //   → 흰 화면 깜빡임이 없다.
 // - 콘텐츠(논술·축제·행사 안내)가 준비되면 사라진다. 너무 빨리 끝나도 워드마크가 한 번은 읽히게 최소 시간을 두고,
 //   서버가 느려도 지도를 막지 않게 최대 시간을 둔다(지도 탭은 그 아래에서 이미 그려지고 있다).
+import { theme } from './theme.ts';
 
 export const BOOT_SPLASH = {
   /** 네이티브 스플래시·BootSplash 배경(앱 아이콘 바탕과 같은 색). */
-  background: '#0E4A84',
+  background: theme.color.brand,
   /** 네이티브 스플래시 아이콘 너비(app.json imageWidth와 같은 값). */
   iconSize: 200,
   /** 이보다 빨리 준비돼도 이만큼은 보인다(ms). */

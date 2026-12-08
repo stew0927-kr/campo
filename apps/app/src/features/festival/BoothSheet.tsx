@@ -2,9 +2,10 @@
 // 날짜 칩(1일차·2일차·3일차, 처음은 오늘 또는 1일차) → 제목·운영일·위치. 상세(글·사진)가 있을 때만 ▾가 보이고,
 // 누르면 시트가 커지며 블로그처럼 글과 사진을 스크롤해 읽는다. 고르는 규칙은 boothInfo.ts(Node 테스트).
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import type { ContentData } from '../content/types.ts';
 import { theme as t } from '../../ui/theme.ts';
+import { themedStyles } from '../../ui/themedStyles.ts';
 import { boothInfoForDay, boothSheetModel, boothSheetTitles, localDateKey } from './boothInfo.ts';
 import { BoothBody, BoothDayChips, BoothMeta } from './BoothDayParts.tsx';
 
@@ -33,7 +34,7 @@ export function BoothSheet({ boothId, name, location, color, content, maxWidth, 
 
   return <View style={[s.card, { maxWidth }, expanded && { maxHeight }]} accessibilityLabel="축제 부스">
     <View style={s.header}>
-      <View style={[s.bar, { backgroundColor: color ?? '#0EA5E9' }]} />
+      <View style={[s.bar, { backgroundColor: color ?? t.color.sage }]} />
       <View style={s.text} accessibilityLiveRegion="polite">
         <Text accessibilityRole="header" numberOfLines={2} style={s.title}>{title}</Text>
         {/* 날짜 제목이 부스 이름과 다를 때(또는 쉬는 날)만 부스 이름을 아래에 한 번 더 적는다. 「번호. 」는 떼고 보인다. */}
@@ -54,7 +55,7 @@ export function BoothSheet({ boothId, name, location, color, content, maxWidth, 
   </View>;
 }
 
-const s = StyleSheet.create({
+const s = themedStyles((t) => ({
   card: { width: '100%', alignSelf: 'center', gap: t.space.sm },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: t.space.sm },
   bar: { width: 6, alignSelf: 'stretch', minHeight: 36, borderRadius: 3 },
@@ -67,4 +68,4 @@ const s = StyleSheet.create({
   closeText: { fontSize: 15, fontWeight: '700', color: t.color.primary },
   detail: { flexGrow: 0 },
   detailInner: { gap: t.space.md, paddingBottom: t.space.md },
-});
+}));

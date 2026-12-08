@@ -3,7 +3,7 @@
 // roadview model (core choosePhotoForStep / photosForPoint / arrowFor), so the screen only draws them.
 import { Image } from 'expo-image';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { RoutePhoto, RoutePoint } from '../../contracts.ts';
 import { ArrowOverlay } from '../../photos/PhotoArrowOverlay.tsx';
@@ -12,6 +12,11 @@ import { PHOTO_LOAD_FAILED_TEXT, arrowSentence } from '../../photos/photoText.ts
 import { framePhoto, placeLine, viewingText, type RoadviewFrame } from '../../photos/roadviewModel.ts';
 import { turnGuide } from '../../photos/turnGuide.ts';
 import { RoadviewMiniMap } from './RoadviewMiniMap.tsx';
+import { theme as t } from '../../ui/theme.ts';
+import { themedStyles } from '../../ui/themedStyles.ts';
+
+/** Photo/roadview overlay colors (theme.photo). */
+const p = t.photo;
 
 export interface RoadviewScreenProps {
   visible: boolean;
@@ -112,7 +117,7 @@ export function RoadviewScreen({ visible, frames, initialIndex = 0, route = null
 
 function RvButton({ label, onPress, disabled = false, children }: { label: string; onPress: () => void; disabled?: boolean; children: ReactNode }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} hitSlop={6} onPress={onPress}
-    style={({ pressed }) => [s.btn, pressed && { backgroundColor: 'rgba(255,255,255,0.3)' }, disabled && { opacity: 0.3 }]}>{children}</Pressable>;
+    style={({ pressed }) => [s.btn, pressed && { backgroundColor: p.pressedStrong }, disabled && { opacity: 0.3 }]}>{children}</Pressable>;
 }
 /** ↗↙ (expand) or ↙↗ pointing inward (back to the split view). */
 function ExpandGlyph({ inward }: { inward: boolean }) {
@@ -122,40 +127,41 @@ function ExpandGlyph({ inward }: { inward: boolean }) {
   </View>;
 }
 
-const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#0E1520' },
+const s = themedStyles(({ photo: p }) => ({
+  root: { flex: 1, backgroundColor: p.darkBg },
   fill: { width: '100%', height: '100%' },
   empty: { flex: 1, paddingHorizontal: 12 },
-  emptyText: { color: '#FFFFFF', fontSize: 17, lineHeight: 25, textAlign: 'center' },
-  noPhoto: { alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: '#1D2733' },
-  photoArea: { width: '100%', backgroundColor: '#000000', overflow: 'hidden' },
+  emptyText: { color: p.white, fontSize: 17, lineHeight: 25, textAlign: 'center' },
+  noPhoto: { alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: p.darkRaised },
+  photoArea: { width: '100%', backgroundColor: p.black, overflow: 'hidden' },
   top: { position: 'absolute', left: 0, right: 0, top: 0, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12 },
-  titlePill: { flexShrink: 1, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 22, backgroundColor: 'rgba(20,30,45,0.78)' },
-  titleText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
-  counterText: { color: '#D5DCE5', fontSize: 12, fontWeight: '600' },
+  titlePill: { flexShrink: 1, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 22, backgroundColor: p.pill },
+  titleText: { color: p.white, fontSize: 16, fontWeight: '800' },
+  counterText: { color: p.darkSub, fontSize: 12, fontWeight: '600' },
   side: { position: 'absolute', top: '42%' },
-  sideGlyph: { color: '#FFFFFF', fontSize: 30, lineHeight: 32, fontWeight: '700' },
+  sideGlyph: { color: p.white, fontSize: 30, lineHeight: 32, fontWeight: '700' },
   bottomBar: { position: 'absolute', left: 12, right: 12, bottom: 12, flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
-  otherBtn: { alignSelf: 'flex-start', minHeight: 40, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 20, backgroundColor: 'rgba(20,30,45,0.8)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.5)' },
-  otherText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
+  otherBtn: { alignSelf: 'flex-start', minHeight: 40, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 20, backgroundColor: p.pill, borderWidth: 1, borderColor: p.edge },
+  otherText: { color: p.white, fontSize: 14, fontWeight: '800' },
   dirRow: { gap: 8 },
-  dirChip: { width: 92, borderRadius: 10, overflow: 'hidden', borderWidth: 2, borderColor: 'rgba(255,255,255,0.4)', backgroundColor: 'rgba(20,30,45,0.85)' },
-  dirChipOn: { borderColor: '#1FBF7A', borderWidth: 3 },
+  dirChip: { width: 92, borderRadius: 10, overflow: 'hidden', borderWidth: 2, borderColor: p.edgeSoft, backgroundColor: p.pillStrong },
+  dirChipOn: { borderColor: t.color.sage, borderWidth: 3 },
   dirThumb: { width: '100%', height: 56 },
-  dirText: { color: '#FFFFFF', fontSize: 11, fontWeight: '700', paddingHorizontal: 6, paddingVertical: 4 },
-  dirTextOn: { color: '#7CF0B8' },
-  btn: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(20,30,45,0.72)' },
-  btnText: { color: '#FFFFFF', fontSize: 18, fontWeight: '800' },
-  expand: { position: 'absolute', color: '#FFFFFF', fontSize: 18, fontWeight: '900' },
-  lower: { flex: 1, backgroundColor: '#E8EEE9' },
-  card: { position: 'absolute', left: 12, right: 12, bottom: 0, backgroundColor: '#FFFFFF', borderRadius: 20, paddingHorizontal: 18, paddingVertical: 14, gap: 4, shadowColor: '#0B1F3A', shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 6 },
+  dirText: { color: p.white, fontSize: 11, fontWeight: '700', paddingHorizontal: 6, paddingVertical: 4 },
+  dirTextOn: { color: p.darkAccent },
+  btn: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: p.control },
+  btnText: { color: p.white, fontSize: 18, fontWeight: '800' },
+  expand: { position: 'absolute', color: p.white, fontSize: 18, fontWeight: '900' },
+  lower: { flex: 1, backgroundColor: t.color.mapFrame },
+  card: { position: 'absolute', left: 12, right: 12, bottom: 0, backgroundColor: t.color.surface, borderRadius: 20, paddingHorizontal: 18, paddingVertical: 14, gap: 4, shadowColor: t.color.shadow, shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 6 },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  cardTitle: { flexShrink: 1, fontSize: 19, fontWeight: '900', color: '#142A44', letterSpacing: -0.3 },
+  cardTitle: { flexShrink: 1, fontSize: 19, fontWeight: '900', color: t.color.text, letterSpacing: -0.3 },
   tag: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 },
-  tagIndoor: { backgroundColor: '#7A4FD6' }, tagOutdoor: { backgroundColor: '#18744D' },
-  tagText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
-  cardLine: { fontSize: 14, color: '#4A5A6E', lineHeight: 20 },
-  cardGuide: { fontSize: 15, color: '#142A44', fontWeight: '800', lineHeight: 21 },
-  cardStep: { fontSize: 15, color: '#142A44', fontWeight: '700', lineHeight: 21 },
-  badge: { alignSelf: 'flex-start', fontSize: 13, fontWeight: '800', color: '#000000', backgroundColor: '#FFD400', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, overflow: 'hidden' },
-});
+  // 실내·실외는 색이 아니라 글자(「실내」「실외」)로 구분한다(N2: 분류별 색 없음).
+  tagIndoor: { backgroundColor: t.color.text }, tagOutdoor: { backgroundColor: t.color.text },
+  tagText: { color: t.color.onSolid, fontSize: 12, fontWeight: '800' },
+  cardLine: { fontSize: 14, color: t.color.muted, lineHeight: 20 },
+  cardGuide: { fontSize: 15, color: t.color.text, fontWeight: '800', lineHeight: 21 },
+  cardStep: { fontSize: 15, color: t.color.text, fontWeight: '700', lineHeight: 21 },
+  badge: { alignSelf: 'flex-start', fontSize: 13, fontWeight: '800', color: p.black, backgroundColor: p.marker, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, overflow: 'hidden' },
+}));

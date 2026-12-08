@@ -1,13 +1,14 @@
 /* Presentational pieces of the full-screen map: floating controls over the map, the bottom sheet,
  * the start/end card, the building floor picker and the half-screen place search sheet. No routing or GPS logic lives here. */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Animated, FlatList, KeyboardAvoidingView, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Animated, Easing, FlatList, KeyboardAvoidingView, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import type { CampusBuilding, CampusPlace, TravelMode } from '../../contracts.ts';
 import { floating, theme as t } from '../../ui/theme.ts';
+import { themedStyles } from '../../ui/themedStyles.ts';
 import { FESTIVAL_ICON_OFF } from '../../ui/festivalIcon.ts';
 import { STACK_CORNER, STACK_ICON_SIZE, STACK_PLATE_H, STACK_PLATE_W, diamond, stackPlates } from './stackIcon.ts';
-import { Button, Empty, Notice } from '../../ui/kit.tsx';
+import { Button, Empty, Notice, SwitchRow } from '../../ui/kit.tsx';
 import type { WeightSetId } from '@campo/core';
 import type { RouteOptionView, RouteOptionsState } from '../../route/routeOptions.ts';
 import { TRAVEL_MODES, pickedRouteOption, visibleRouteOptions } from './model.ts';
@@ -16,6 +17,15 @@ import { RESTROOM_WANTED, genderLabel, restroomCandidates, type RestroomWanted }
 import { SHEET_COLLAPSED_HEIGHT, SHEET_TAP_SLOP, attentionOpens, dragHeight, releaseSnap, searchSheetHeights, tapSnap, toggleLabel, type SheetHeights, type SheetSnap } from './sheetModel.ts';
 import { BuildingIcon } from './MapGlyphs.tsx';
 import { levelChip, levelName } from './buildings.ts';
+import { SHEET_MS, isReduceMotionSetting, motionMs, useReducedMotion } from '../../ui/motion.ts';
+
+/**
+ * Sheet open/close/snap move: a 240ms ease-out timing (0ms when the device or app 「동작 줄이기」 is on).
+ * The app setting is checked again here because gesture handlers start animations long after the last render.
+ */
+function sheetTo(value: Animated.Value, toValue: number, reduced: boolean): Animated.CompositeAnimation {
+  return Animated.timing(value, { toValue, duration: motionMs(SHEET_MS, reduced || isReduceMotionSetting()), easing: Easing.out(Easing.cubic), useNativeDriver: false });
+}
 
 export const SEARCH_PLACEHOLDER = '건물 이름, 동 번호, 강의실 검색';
 
@@ -55,8 +65,8 @@ export function EndpointDot({ kind }: { kind: 'from' | 'to' }) {
 }
 
 /* ---------- Floating controls ---------- */
-export function RoundButton({ label, onPress, onLongPress, longPressLabel, children, busy = false, disabled = false, selected }: { label: string; onPress: () => void; onLongPress?: (() => void) | undefined; longPressLabel?: string; children: ReactNode; busy?: boolean; disabled?: boolean; selected?: boolean }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: disabled || busy, busy, ...(selected === undefined ? {} : { selected }) }} disabled={disabled || busy} onPress={onPress}
+export function RoundButton({ label, hint, onPress, onLongPress, longPressLabel, children, busy = false, disabled = false, selected }: { label: string; hint?: string; onPress: () => void; onLongPress?: (() => void) | undefined; longPressLabel?: string; children: ReactNode; busy?: boolean; disabled?: boolean; selected?: boolean }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} {...(hint === undefined ? {} : { accessibilityHint: hint })} accessibilityState={{ disabled: disabled || busy, busy, ...(selected === undefined ? {} : { selected }) }} disabled={disabled || busy} onPress={onPress}
     onLongPress={onLongPress} accessibilityActions={onLongPress ? [{ name: 'longpress', label: longPressLabel ?? label }] : undefined}
     onAccessibilityAction={onLongPress ? (event) => { if (event.nativeEvent.actionName === 'longpress') onLongPress(); } : undefined}
     style={({ pressed }) => [c.round, selected && c.roundOn, pressed && { backgroundColor: t.color.sunken }]}>{busy ? <ActivityIndicator color={t.color.primary} /> : children}</Pressable>;
@@ -74,6 +84,35 @@ export function Stack3DIcon({ on = false }: { on?: boolean }) {
       {plate.haloW > 0 && <Diamond w={plate.haloW} h={plate.haloH} cy={plate.cy} color={gap} />}
       <Diamond w={STACK_PLATE_W} h={STACK_PLATE_H} cy={plate.cy} color={color} opacity={plate.opacity} />
     </View>)}
+  </View>;
+}
+/**
+ * 경로 사진 토글 아이콘: 사진 카드 두 장이 겹친 모양(뒤 카드 = 왼쪽 위, 앞 카드 = 오른쪽 아래).
+ * 앞 카드 안에 작은 해(점)와 언덕(45° 돌린 사각형을 카드 밖으로 잘라 삼각형처럼)을 그린다.
+ * 색 규칙은 3D 아이콘과 같다: 선은 꺼짐 muted / 켜짐 primary, 카드 바탕은 RoundButton 바탕(꺼짐 surface / 켜짐 roundOn).
+ */
+export function PhotoStackIcon({ on = false }: { on?: boolean }) {
+  const color = on ? t.color.primary : t.color.muted;
+  const fill = on ? ROUND_ON_BG : t.color.surface;
+  return <View style={c.photoIcon} accessible={false} pointerEvents="none">
+    <View style={[c.photoBack, { borderColor: color, backgroundColor: fill }]} />
+    <View style={[c.photoFront, { borderColor: color, backgroundColor: fill }]}>
+      <View style={[c.photoSun, { backgroundColor: color }]} />
+      <View style={[c.photoHill, { backgroundColor: color }]} />
+    </View>
+  </View>;
+}
+/**
+ * 지도 오른쪽 컨트롤(3D 버튼 위)의 경로 사진 보기 토글. 3D 버튼과 같은 RoundButton(켜짐 = primary 테두리·soft 바탕)이고,
+ * 오른쪽 위 모서리에 사진 장수 배지를 얹는다. 배지는 누름·화면 낭독 대상이 아니다(장수는 버튼 라벨이 읽는다).
+ */
+export function PhotoToggleButton({ on, count, onPress }: { on: boolean; count: number; onPress: () => void }) {
+  return <View style={c.photoToggle} pointerEvents="box-none">
+    <RoundButton label={`경로 사진 보기, 사진 ${count}장, ${on ? '켜짐' : '꺼짐'}`} hint={on ? '누르면 지도에서 경로 사진을 숨깁니다' : '누르면 지도에 경로 사진을 표시합니다'}
+      selected={on} onPress={onPress}><PhotoStackIcon on={on} /></RoundButton>
+    <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={[c.photoBadge, on && c.photoBadgeOn]}>
+      <Text style={c.photoBadgeText}>{count}</Text>
+    </View>
   </View>;
 }
 function Diamond({ w, h, cy, color, opacity = 1 }: { w: number; h: number; cy: number; color: string; opacity?: number }) {
@@ -203,13 +242,14 @@ export function Sheet({ children, maxHeight, defaultHeight, footer, peek, initia
   const [snap, setSnap] = useState<SheetSnap>(initialSnap);
   const [showBody, setShowBody] = useState(initialSnap !== 'collapsed');
   const limit = useRef(new Animated.Value(heights[initialSnap])).current;
-  const state = useRef({ snap, heights });
-  state.current = { snap, heights };
+  const reduced = useReducedMotion();
+  const state = useRef({ snap, heights, reduced });
+  state.current = { snap, heights, reduced };
 
   const go = (next: SheetSnap) => {
     if (next !== 'collapsed') setShowBody(true);
     setSnap(next);
-    Animated.spring(limit, { toValue: state.current.heights[next], useNativeDriver: false, bounciness: 0, speed: 18 })
+    sheetTo(limit, state.current.heights[next], state.current.reduced)
       .start(({ finished }) => { if (finished && next === 'collapsed') setShowBody(false); });
   };
   // Heights change with the window or the screen: keep the current state at its new height.
@@ -263,10 +303,10 @@ export function RestroomChip({ onPress }: { onPress: () => void }) {
     <Text style={c.quickChipText}>가장 가까운 화장실</Text>
   </Pressable>;
 }
-/** 꺼짐: 연한 살구 배지(#FFEDD5) 위 주황 700 — 대비 약 4.5:1. */
-const FESTIVAL_GLYPH_OFF = '#C2410C';
-/** 켜짐: 살구 배지(#FED7AA) 위 주황 900 — 대비 약 6.9:1, 주황 칩(#EA580C) 안에서도 또렷하다. */
-const FESTIVAL_GLYPH_ON = '#7C2D12';
+/** 꺼짐: 옅은 세이지 배지(sageSoft) 위 세이지 글리프(N2: 축제 강조는 sage). */
+const FESTIVAL_GLYPH_OFF = t.color.sage;
+/** 켜짐: 세이지 칩 안의 흰 배지 위 세이지 글리프 — 칩과 같은 계열로 또렷하다. */
+const FESTIVAL_GLYPH_ON = t.color.sage;
 /**
  * 메인 지도의 `축제` 토글 칩. 켜면 축제 전용 지도와 게이트·대기열·부스가 보인다. 앱을 켤 때는 꺼져 있다.
  * 축제 탭에서 무대·부스·게이트·대기열 길찾기를 누르면 자동으로 켜진다.
@@ -277,7 +317,7 @@ export function FestivalChip({ on, onPress }: { on: boolean; onPress: () => void
     <View style={[c.festivalBadge, on && c.festivalBadgeOn]}>
       <Image accessible={false} source={FESTIVAL_ICON_OFF} tintColor={on ? FESTIVAL_GLYPH_ON : FESTIVAL_GLYPH_OFF} style={c.festivalGlyph} contentFit="contain" />
     </View>
-    <Text style={[c.quickChipText, on && { color: 'white' }]}>축제{on ? ' 켜짐' : ''}</Text>
+    <Text style={[c.quickChipText, on && { color: t.color.onSolid }]}>축제{on ? ' 켜짐' : ''}</Text>
   </Pressable>;
 }
 /**
@@ -296,17 +336,21 @@ export function FacilitiesChip({ open, onPress }: { open: boolean; onPress: () =
 export function QuickChips({ children }: { children: ReactNode }) {
   return <View style={c.mapChipRow} pointerEvents="box-none">{children}</View>;
 }
-/** "휠체어 가능" switch: on → wheelchair travel mode (and wheelchair restrooms only), re-searched at once. */
-export function WheelchairToggle(props: { value: boolean; onChange: (value: boolean) => void; disabled?: boolean }) {
-  return <SwitchRow label="휠체어 가능" {...props} />;
-}
-export function SwitchRow({ label, value, onChange, disabled = false }: { label: string; value: boolean; onChange: (value: boolean) => void; disabled?: boolean }) {
-  return <Pressable accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{ checked: value, disabled }} disabled={disabled} onPress={() => onChange(!value)}
-    style={[c.toggleRow, disabled && { opacity: 0.5 }]}>
-    <Text style={c.toggleText}>{label}</Text>
-    <View style={[c.track, value && c.trackOn]}><View style={[c.knob, value && c.knobOn]} /></View>
+/**
+ * "휠체어 가능" switch: on → wheelchair travel mode (and wheelchair restrooms only), re-searched at once.
+ * `compact`: 경로 결과 시트에서 경로 선택지·시간 아래에 두는 한 줄짜리 작은 스위치(바탕 없음, 트랙 36×20).
+ */
+export function WheelchairToggle({ compact = false, ...props }: { value: boolean; onChange: (value: boolean) => void; disabled?: boolean; compact?: boolean }) {
+  if (!compact) return <SwitchRow label="휠체어 가능" {...props} />;
+  const { value, onChange, disabled = false } = props;
+  return <Pressable accessibilityRole="switch" accessibilityLabel="휠체어 가능" accessibilityHint="켜면 계단 없는 길만 보여 줍니다" accessibilityState={{ checked: value, disabled }}
+    disabled={disabled} onPress={() => onChange(!value)} hitSlop={4} style={({ pressed }) => [c.wcCompact, (pressed || disabled) && { opacity: 0.6 }]}>
+    <Text style={c.wcCompactText}>휠체어 가능</Text>
+    <View style={[c.wcTrack, value && c.wcTrackOn]}><View style={[c.wcKnob, value && c.wcKnobOn]} /></View>
   </Pressable>;
 }
+// SwitchRow는 내정보 › 접근성에서도 쓰므로 ui/kit.tsx로 옮겼다. 기존 import 경로를 위해 다시 내보낸다.
+export { SwitchRow } from '../../ui/kit.tsx';
 
 /** 카드 폭 = 시트 폭의 0.4(첫 화면에 약 2.5장). */
 export const ROUTE_CARD_WIDTH_RATIO = 0.4;
@@ -447,17 +491,18 @@ export function PlaceSearch({ target, query, onQuery, results: allResults, place
   const heights = useMemo(() => searchSheetHeights(areaHeight, compact ? extra : null), [areaHeight, compact, extra]);
   const [snap, setSnap] = useState<SheetSnap>('default');
   const height = useRef(new Animated.Value(heights.default)).current;
-  const state = useRef({ snap, heights, onClose });
-  state.current = { snap, heights, onClose };
+  const reduced = useReducedMotion();
+  const state = useRef({ snap, heights, onClose, reduced });
+  state.current = { snap, heights, onClose, reduced };
   const go = (next: SheetSnap) => {
     if (next === 'collapsed') { state.current.onClose(); return; }
     setSnap(next);
-    Animated.spring(height, { toValue: state.current.heights[next], useNativeDriver: false, bounciness: 0, speed: 18 }).start();
+    sheetTo(height, state.current.heights[next], state.current.reduced).start();
   };
   // A new search always opens at the default height; window or keyboard changes keep the current state.
   useEffect(() => { if (target !== null) { setSnap('default'); height.setValue(state.current.heights.default); } }, [target, height]);
   useEffect(() => {
-    Animated.spring(height, { toValue: heights[state.current.snap], useNativeDriver: false, bounciness: 0, speed: 18 }).start();
+    sheetTo(height, heights[state.current.snap], state.current.reduced).start();
   }, [heights, height]);
   const pan = useMemo(() => PanResponder.create({
     onStartShouldSetPanResponder: () => true,
@@ -592,13 +637,24 @@ export function PlaceTree({ places, buildings, path, onPath, onChoose, detail, f
 }
 
 /** 켜진 RoundButton 바탕(3D 아이콘의 틈 판도 같은 색). */
-const ROUND_ON_BG = '#EEF3FF';
+const ROUND_ON_BG = t.color.soft;
 const QUICK_SLOP = { top: 4, bottom: 4, left: 2, right: 2 };
-const c = StyleSheet.create({
+const c = themedStyles((t) => ({
   dot: { width: 12, height: 12, borderRadius: 6, borderWidth: 3.5, backgroundColor: 'white' },
   round: { width: 48, height: 48, borderRadius: 24, backgroundColor: t.color.surface, alignItems: 'center', justifyContent: 'center', ...floating },
   roundOn: { borderWidth: 2, borderColor: t.color.primary, backgroundColor: ROUND_ON_BG },
   stackIcon: { width: STACK_ICON_SIZE, height: STACK_ICON_SIZE },
+  // 사진 토글: 22×22 아이콘(뒤 카드 왼쪽 위, 앞 카드 오른쪽 아래) + 48×48 버튼 오른쪽 위 장수 배지(꺼짐 muted / 켜짐 primary 바탕, 글자는 onSolid).
+  photoIcon: { width: 22, height: 22 },
+  photoBack: { position: 'absolute', left: 1, top: 2, width: 14, height: 12, borderRadius: 2.5, borderWidth: 1.8 },
+  photoFront: { position: 'absolute', left: 6, top: 7, width: 15, height: 13, borderRadius: 2.5, borderWidth: 1.8, overflow: 'hidden' },
+  photoSun: { position: 'absolute', right: 2, top: 1.5, width: 3, height: 3, borderRadius: 1.5 },
+  photoHill: { position: 'absolute', left: 1, top: 6, width: 8, height: 8, transform: [{ rotate: '45deg' }] },
+  photoToggle: { width: 48, height: 48 },
+  photoBadge: { position: 'absolute', top: -4, right: -4, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, borderWidth: 1.5, borderColor: t.color.surface,
+    backgroundColor: t.color.muted, alignItems: 'center', justifyContent: 'center' },
+  photoBadgeOn: { backgroundColor: t.color.primary },
+  photoBadgeText: { fontSize: 10, lineHeight: 12, fontWeight: '800', color: t.color.onSolid, fontVariant: ['tabular-nums'] },
   selectionPill: { gap: 12, paddingLeft: 14 },
   selectionMark: { width: 26, height: 26, borderRadius: 13, backgroundColor: t.color.soft, alignItems: 'center', justifyContent: 'center' },
   selectionMarkDot: { width: 10, height: 10, borderRadius: 5, borderWidth: 2.5, borderColor: t.color.primary, backgroundColor: t.color.surface },
@@ -637,27 +693,21 @@ const c = StyleSheet.create({
   // The search sheet's handle sits tighter: the list below gets the room.
   searchHandleRow: { minHeight: 20, justifyContent: 'center' },
   searchHandleHit: { alignSelf: 'center', paddingVertical: 8, paddingHorizontal: 48 },
-  handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: '#D5DCE5' },
+  handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: t.color.borderStrong },
   sheetTools: { flexDirection: 'row', alignItems: 'center', gap: t.space.xs },
   sheetTool: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   peek: { paddingHorizontal: 20, paddingBottom: 10, minHeight: 32, justifyContent: 'center' },
   quickChip: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40, paddingLeft: 6, paddingRight: 14, borderRadius: 20, backgroundColor: t.color.surface, ...floating },
   quickChipText: { fontSize: 14, fontWeight: '800', color: t.color.text },
-  wcBadge: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#2F6FD6', alignItems: 'center', justifyContent: 'center' },
+  wcBadge: { width: 28, height: 28, borderRadius: 14, backgroundColor: t.color.primary, alignItems: 'center', justifyContent: 'center' },
   wcText: { color: 'white', fontSize: 10, fontWeight: '900', letterSpacing: -0.3 },
   mapChipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
-  festivalChipOn: { backgroundColor: '#EA580C' },
-  festivalBadge: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#FFEDD5', alignItems: 'center', justifyContent: 'center' },
-  festivalBadgeOn: { backgroundColor: '#FED7AA' },
+  festivalChipOn: { backgroundColor: t.color.sage },
+  festivalBadge: { width: 28, height: 28, borderRadius: 14, backgroundColor: t.color.sageSoft, alignItems: 'center', justifyContent: 'center' },
+  festivalBadgeOn: { backgroundColor: t.color.surface },
   // 탭바 `축제` 아이콘(폭죽)을 한 가지 색으로 칠해 쓴다. 글리프의 무게 중심이 왼쪽 아래로 쏠려 있어(96px 원본에서
   // 중심 대비 x −4.7, y +5.4) 오른쪽 위로 살짝 옮겨 원 안에서 광학적으로 가운데에 오게 한다.
   festivalGlyph: { width: 20, height: 20, transform: [{ translateX: 0.8 }, { translateY: -0.8 }] },
-  toggleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 44 },
-  toggleText: { fontSize: 15, fontWeight: '800', color: t.color.text },
-  track: { width: 48, height: 28, borderRadius: 14, backgroundColor: '#C9D1DC', padding: 3, justifyContent: 'center' },
-  trackOn: { backgroundColor: t.color.primary },
-  knob: { width: 22, height: 22, borderRadius: 11, backgroundColor: 'white' },
-  knobOn: { alignSelf: 'flex-end' },
   treeHeader: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44 },
   treeTitle: { fontSize: 15, fontWeight: '800', color: t.color.muted, flexShrink: 1 },
   treeHint: { marginLeft: 'auto', fontSize: 12, fontWeight: '700', color: t.color.faint },
@@ -667,6 +717,13 @@ const c = StyleSheet.create({
   sheetFooter: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 12, borderTopWidth: 1, borderColor: t.color.divider, gap: 8 },
   savedStar: { color: t.tone.amber.fg, fontSize: t.type.heading, width: 32, textAlign: 'center' },
   choices: { gap: t.space.sm },
+  // 작은 휠체어 스위치(경로 결과 시트): 바탕 없는 한 줄, 트랙 36×20 · 손잡이 16.
+  wcCompact: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 36 },
+  wcCompactText: { fontSize: 13, fontWeight: '700', color: t.color.muted },
+  wcTrack: { width: 36, height: 20, borderRadius: 10, padding: 2, backgroundColor: t.color.control, justifyContent: 'center' },
+  wcTrackOn: { backgroundColor: t.color.primary },
+  wcKnob: { width: 16, height: 16, borderRadius: 8, backgroundColor: t.color.onSolid },
+  wcKnobOn: { alignSelf: 'flex-end' },
   singleText: { fontSize: t.type.small, fontWeight: '700', color: t.color.muted },
   optionScroll: { flexGrow: 0 },
   optionRow: { flexDirection: 'row', gap: t.space.sm, paddingVertical: 2, paddingRight: 8 },
@@ -685,12 +742,12 @@ const c = StyleSheet.create({
   modeOn: { backgroundColor: t.color.primary },
   modeText: { fontSize: t.type.small, lineHeight: Math.round(t.type.small * 1.35), textAlign: 'center', fontWeight: '600', color: t.color.text }, modeTextOn: { color: 'white' },
   genderCaption: { fontSize: 13, fontWeight: '800', color: t.color.muted },
-  segment: { flexDirection: 'row', backgroundColor: '#EDF0F5', borderRadius: 12, padding: 3 },
+  segment: { flexDirection: 'row', backgroundColor: t.color.field, borderRadius: 12, padding: 3 },
   segmentItem: { minHeight: 38, minWidth: 54, paddingHorizontal: 12, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
-  segmentOn: { backgroundColor: t.color.surface, shadowColor: '#0B1F3A', shadowOpacity: 0.1, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
+  segmentOn: { backgroundColor: t.color.surface, shadowColor: t.color.shadow, shadowOpacity: 0.1, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
   segmentText: { fontSize: 13, fontWeight: '600', color: t.color.muted }, segmentTextOn: { color: t.color.text, fontWeight: '800' },
   status: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
-  statusDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#E0A33A', marginTop: 7 },
+  statusDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: t.color.warningStrong, marginTop: 7 },
   statusText: { flex: 1, fontSize: t.type.small, lineHeight: 19, color: t.color.muted },
   textButton: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start', paddingHorizontal: 2 },
   textButtonText: { fontSize: 14, fontWeight: '700', color: t.color.primary },
@@ -698,9 +755,9 @@ const c = StyleSheet.create({
   searchHeader: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   searchBack: { width: 40, height: 44, marginLeft: -8, alignItems: 'center', justifyContent: 'center' },
   searchCaption: { fontSize: 13, fontWeight: '800', color: t.color.muted },
-  searchField: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, borderRadius: 12, backgroundColor: '#EDF0F5', paddingHorizontal: 12 },
+  searchField: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, borderRadius: 12, backgroundColor: t.color.field, paddingHorizontal: 12 },
   searchInput: { flex: 1, minWidth: 0, minHeight: 40, paddingVertical: 0, fontSize: 16, color: t.color.text },
-  clear: { width: 22, height: 22, borderRadius: 11, backgroundColor: '#B5C0CE', alignItems: 'center', justifyContent: 'center', transform: [{ scale: 0.8 }] },
+  clear: { width: 22, height: 22, borderRadius: 11, backgroundColor: t.color.control, alignItems: 'center', justifyContent: 'center', transform: [{ scale: 0.8 }] },
   quickRow: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
   // Compact chips (36pt high); QUICK_SLOP keeps the touch target at 44pt.
   quick: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: t.color.border },
@@ -712,4 +769,4 @@ const c = StyleSheet.create({
   resultPinDot: { width: 10, height: 10, borderRadius: 5, borderWidth: 2.5, borderColor: t.color.faint },
   resultName: { fontSize: 16, fontWeight: '700', color: t.color.text },
   resultDetail: { fontSize: 13, color: t.color.muted },
-});
+}));

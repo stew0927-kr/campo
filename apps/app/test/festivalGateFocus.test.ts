@@ -130,8 +130,8 @@ describe('고르지 않은 게이트는 거의 회색 잔상', () => {
 
   it('게이트 이름표의 dim 모양도 회색', () => {
     const map = read('../src/features/map/CampusMap.tsx');
-    expect(map).toContain("gateLabelDim: { backgroundColor: '#F1F3F5B3', borderColor: '#E4E7EB', elevation: 0 }");
-    expect(map).toContain("gateTextDim: { color: '#A3A9B1', fontWeight: '600' }");
+    expect(map).toContain('gateLabelDim: { backgroundColor: t.color.labelDimBg, borderColor: t.color.border, elevation: 0 }');
+    expect(map).toContain("gateTextDim: { color: t.color.disabled, fontWeight: '600' }");
   });
 });
 
@@ -139,11 +139,11 @@ describe('야외 장소 점과 `축제` 칩', () => {
   it('야외 장소 점은 반지름 3.75(흰 테두리 1.5), 누르는 영역은 44×44 그대로', () => {
     const map = read('../src/features/map/CampusMap.tsx');
     expect(map).toContain('const PLACE_DOT_OUTDOOR_RADIUS = 3.75;');
-    expect(map).toContain("placeDotOutdoor: { 'circle-radius': PLACE_DOT_OUTDOOR_RADIUS, 'circle-color': '#18744D', 'circle-stroke-color': 'white', 'circle-stroke-width': 1.5 }");
+    expect(map).toContain("placeDotOutdoor: { 'circle-radius': PLACE_DOT_OUTDOOR_RADIUS, 'circle-color': t.color.sage, 'circle-stroke-color': 'white', 'circle-stroke-width': 1.5 }");
     expect(map).toContain('const PLACE_DOT_HITBOX = { top: 22, right: 22, bottom: 22, left: 22 };');
     expect(map).toContain('<GeoJSONSource id="app-places" data={dots} onPress={onPlaceDot} hitbox={PLACE_DOT_HITBOX}>');
     // 실내 점은 그대로.
-    expect(map).toContain("placeDotIndoor: { 'circle-radius': 3.5, 'circle-color': '#8A97A8', 'circle-stroke-color': 'white', 'circle-stroke-width': 1.5 }");
+    expect(map).toContain("placeDotIndoor: { 'circle-radius': 3.5, 'circle-color': t.color.faint, 'circle-stroke-color': 'white', 'circle-stroke-width': 1.5 }");
   });
 
   it('`축제` 칩 배지는 "축" 글자 대신 탭바와 같은 폭죽 아이콘을 칠해 쓰고, 스위치 접근성은 그대로', () => {

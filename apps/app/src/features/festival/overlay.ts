@@ -7,6 +7,10 @@ import { findFestivalPlace, overlayToFeatures, parseFestivalOverlay, queueLength
 import type { Feature, FeatureCollection, Geometry } from 'geojson';
 import type { BundledCampus } from '../../campus/types.ts';
 import { FESTIVAL_OVERLAY_SHOW_DRAFT, FESTIVAL_SEARCH_ENABLED } from './config.ts';
+import { theme } from '../../ui/theme.ts';
+
+/** Fallback line color when the overlay data gives a queue/gate no color (data colors are used as-is otherwise). */
+const NO_DATA_COLOR = theme.color.muted;
 
 /** 축제 캠퍼스 폴더·서버(campus_map_files)에서 오버레이가 놓이는 경로. */
 export const FESTIVAL_OVERLAY_PATH = 'festival-overlay.json';
@@ -201,7 +205,7 @@ export function festivalOverlayFrame(overlay: FestivalOverlay | null, selectedGa
 
   const queues: FestivalQueueView[] = overlay.queues.map((queue) => {
     const gate = overlay.gates.find((item) => item.id === queue.gate_id);
-    const color = queue.color || gate?.color || '#64748B';
+    const color = queue.color || gate?.color || NO_DATA_COLOR;
     return {
       id: queue.id,
       gateId: queue.gate_id,
@@ -232,7 +236,7 @@ export function festivalOverlayFrame(overlay: FestivalOverlay | null, selectedGa
     .filter((feature) => feature.geometry.coordinates.length > 0)
     .map((feature) => {
       const properties = feature.properties;
-      const color = typeof properties.color === 'string' ? properties.color : '#64748B';
+      const color = typeof properties.color === 'string' ? properties.color : NO_DATA_COLOR;
       // 부스 Feature에는 core가 gate_id를 넣지 않으므로 오버레이에서 그 부스의 게이트를 찾는다(게이트가 없으면 전체 공용).
       const boothGateId = properties.layer === 'festival-booth'
         ? overlay.booths.find((booth) => booth.id === properties.booth_id)?.gate_id ?? null

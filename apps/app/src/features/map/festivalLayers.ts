@@ -3,6 +3,7 @@
 // - 줄 폭·점 반지름: 오버레이의 미터 값을 지금 배율의 화면 픽셀로 바꾼다(core·편집기와 같은 방식).
 //   `zoom`은 식의 맨 바깥 interpolate 입력으로만 쓴다(MapLibre 규칙).
 import type { FeatureCollection, Geometry } from 'geojson';
+import { theme } from '../../ui/theme.ts';
 
 /** 이 위도·배율에서 화면 1px이 몇 m인가(웹 메르카토르, 512px 타일). */
 export const metersPerPixel = (lat: number, zoom: number): number => (78271.517 * Math.cos((lat * Math.PI) / 180)) / 2 ** zoom;
@@ -62,7 +63,7 @@ export function festivalLayerPaints(lat: number) {
     queueDot: {
       'circle-color': FESTIVAL_COLOR,
       'circle-radius': zoomValue(lat, (px) => ['max', 3, ['*', ['get', 'dot_radius_m'], px]]),
-      'circle-stroke-color': '#FFFFFF',
+      'circle-stroke-color': theme.color.surface,
       'circle-stroke-width': 1,
       'circle-opacity': dimOpacity(1, DIM_OPACITY.queueDot),
     },
@@ -70,7 +71,7 @@ export function festivalLayerPaints(lat: number) {
       'circle-color': FESTIVAL_COLOR,
       'circle-radius': 11,
       'circle-opacity': dimOpacity(1, DIM_OPACITY.gate),
-      'circle-stroke-color': '#FFFFFF',
+      'circle-stroke-color': theme.color.surface,
       'circle-stroke-width': 2.5,
       // 흰 테두리도 함께 옅게: 고르지 않은 게이트가 흰 고리로 도드라지지 않게.
       'circle-stroke-opacity': dimOpacity(1, DIM_OPACITY.gateStroke),

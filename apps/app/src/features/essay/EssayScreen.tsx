@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { SourceNotice, type SourceProps } from '../content/SourceNotice.tsx';
 import { selectEssays } from '../content/selectors.ts';
 import type { ContentData, EssaySession } from '../content/types.ts';
@@ -11,6 +11,7 @@ import { useScreenBack } from '../../ui/useScreenBack.ts';
 import { Badge, Body, Bullets, Button, Caption, Divider, Empty, Glass, Hero, HeroStat, HeroStats, Page, SearchField, SectionHeader, s } from '../../ui/kit.tsx';
 import { screenLayout } from '../../ui/layout.ts';
 import { theme as t } from '../../ui/theme.ts';
+import { themedStyles } from '../../ui/themedStyles.ts';
 import { shortDate } from '../festival/guide.ts';
 import { EssayChecklist } from './EssayChecklist.tsx';
 import { checkInSchedule, essayClock } from './time.ts';
@@ -177,7 +178,7 @@ function EssayActions({ exam, demo }: { exam: EssaySession; demo: boolean }) {
   </Glass>;
 }
 
-const st = StyleSheet.create({
+const st = themedStyles((t) => ({
   group: { gap: t.space.sm },
   card: { padding: 14, gap: t.space.sm, borderRadius: t.radii.card, borderWidth: 1, borderColor: t.color.border, backgroundColor: t.color.surface },
   pressedCard: { backgroundColor: t.color.sunken },
@@ -187,12 +188,12 @@ const st = StyleSheet.create({
   back: { alignSelf: 'flex-start' },
   backButton: { minHeight: 48, justifyContent: 'center', paddingHorizontal: t.space.sm },
   venue: { backgroundColor: t.color.text, borderRadius: t.radii.hero, padding: t.space.md, gap: t.space.sm, borderTopWidth: 1, borderTopColor: t.glass.heroRim },
-  venueTitle: { fontSize: t.type.title, fontWeight: '800', color: '#FFFFFF' },
+  venueTitle: { fontSize: t.type.title, fontWeight: '800', color: t.color.onSolid },
   venueTimes: { flexDirection: 'row', gap: t.space.sm },
-  timeCell: { flexGrow: 1, flexShrink: 1, minWidth: 0, backgroundColor: 'rgba(255, 255, 255, 0.1)', borderRadius: t.radii.field, padding: t.space.sm, gap: 2 },
+  timeCell: { flexGrow: 1, flexShrink: 1, minWidth: 0, backgroundColor: t.glass.heroCell, borderRadius: t.radii.field, padding: t.space.sm, gap: 2 },
   venueMeta: { color: t.glass.onHero, fontSize: t.type.small },
-  venueTime: { color: '#FFFFFF', fontSize: t.type.heading, fontWeight: '800' },
-  venueDeadline: { color: '#FFD0CF' },
+  venueTime: { color: t.color.onSolid, fontSize: t.type.heading, fontWeight: '800' },
+  venueDeadline: { color: t.color.onDarkDanger },
   warning: { flexDirection: 'row', alignItems: 'flex-start', padding: 12, gap: t.space.sm, borderRadius: t.radii.field, backgroundColor: t.tone.red.bg },
   warningCopy: { flex: 1, lineHeight: 20 },
   redText: { color: t.tone.red.fg, fontWeight: '800' },
@@ -201,4 +202,4 @@ const st = StyleSheet.create({
   routeAction: { flex: 1, minWidth: 0 },
   favorite: { width: STAR_SIZE, flexShrink: 0, paddingHorizontal: 0, paddingVertical: 4 },
   star: { fontSize: 25, color: t.color.primary },
-});
+}));

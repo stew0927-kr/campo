@@ -1,11 +1,12 @@
 import { useMemo } from 'react';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 import { useFestivalCampus } from '../../hooks/useFestivalCampus.ts';
 import { useFestivalOverlay } from '../../hooks/useFestivalOverlay.ts';
 import { MapCanvas } from '../map/MapCanvas.tsx';
 import { Empty } from '../../ui/kit.tsx';
 import { screenLayout } from '../../ui/layout.ts';
 import { theme as t } from '../../ui/theme.ts';
+import { themedStyles } from '../../ui/themedStyles.ts';
 import type { FestivalStall } from '../content/types.ts';
 import { drawnOverlay } from './overlay.ts';
 import { stallPlaces } from './boothPlaces.ts';
@@ -75,6 +76,6 @@ export function BoothMap({ stalls = NO_STALLS, onSelect, detail = false, showLay
   </View>;
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles((t) => ({
   frame: { width: '100%', flexShrink: 0, borderRadius: t.radii.card, borderWidth: 1, borderColor: t.color.border, overflow: 'hidden', backgroundColor: t.color.sunken },
-});
+}));

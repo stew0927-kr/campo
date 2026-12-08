@@ -164,10 +164,14 @@ describe('[5] 길찾기 사진 보기 토글', () => {
     expect(photoLayers('home', false, all)).toEqual({ photoSpots: all.spots, stepGroups: [], autoPreview: false });
     expect(photoLayers('pick', true, all)).toEqual({ photoSpots: [], stepGroups: [], autoPreview: false });
   });
-  it('화면 연결: 새 길찾기만 epoch를 올리고, 칩은 경로 요약과 안내 패널에', () => {
+  it('화면 연결: 새 길찾기만 epoch를 올리고, 토글은 지도 오른쪽 컨트롤(3D 버튼 위)에 하나', () => {
     expect(SCREEN).toContain("if (next && data.status === 'ready') { setRequest(next); setRouteEpoch((n) => n + 1); }");
     expect(SCREEN).toContain('photoSpots={shownPhotos.photoSpots} onPhotoSpot={showSpot} stepGroups={shownPhotos.stepGroups}');
-    expect(SCREEN.match(/<PhotoChip on=\{routePhotosOn\}/g)).toHaveLength(2);
+    // 실기기 피드백 4차: 시트 안의 사진 칩 두 곳을 없애고 지도 컨트롤의 둥근 버튼 하나로 옮겼다.
+    expect(SCREEN).not.toContain('PhotoChip');
+    const fabs = SCREEN.slice(SCREEN.indexOf('<View style={[st.fabs'), SCREEN.indexOf('<Stack3DIcon on={threeD} />'));
+    expect(fabs).toContain('<PhotoToggleButton on={routePhotosOn} count={routePhotoCount} onPress={togglePhotoPins} />');
+    expect(fabs.indexOf('<PhotoToggleButton')).toBeLessThan(fabs.indexOf('<RoundButton label={threeD'));
   });
 });
 
@@ -250,6 +254,7 @@ describe('[7] 위치 안내 타이머 + 종료 요약', () => {
     expect(SCREEN).toContain('onDone={() => setNavSummary(null)}');
     // 센서는 nav(안내 중)일 때만 켜진다: 요약 중에는 nav가 null이라 구독이 멈춘다.
     expect(SCREEN).toContain("const sensors = useSensorFixes(navOn && active && demo === 'none', pushFix);");
-    expect(SCREEN).toContain('{navStartMs !== null ? <NavClock startMs={navStartMs} /> : <View />}');
+    // 실기기 피드백 4차: 사진 토글이 지도 컨트롤로 옮겨 가 머리 줄에는 시계만 남는다.
+    expect(SCREEN).toContain('{navStartMs !== null && <View style={st.navHead}>\n        <NavClock startMs={navStartMs} />');
   });
 });

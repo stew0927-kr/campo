@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import { Aura, Glass } from './glass.tsx';
 import { screenLayout } from './layout.ts';
 import { theme as t, type Tone } from './theme.ts';
+import { themedStyles } from './themedStyles.ts';
 export { Glass, registerGlassBackdrop } from './glass.tsx';
 
 /**
@@ -75,7 +76,7 @@ export function Segmented<T extends string>({ values, value, onChange, labels, l
 }
 export function Badge({ label, tone = 'neutral', solid = false }: { label: string; tone?: Tone; solid?: boolean }) {
   const c = t.tone[tone];
-  return <View style={[s.badge, { backgroundColor: solid ? c.fg : c.bg }]}><Text numberOfLines={1} style={[s.badgeText, { color: solid ? '#FFFFFF' : c.fg }]}>{label}</Text></View>;
+  return <View style={[s.badge, { backgroundColor: solid ? c.fg : c.bg }]}><Text numberOfLines={1} style={[s.badgeText, { color: solid ? t.color.onSolid : c.fg }]}>{label}</Text></View>;
 }
 /** Section title with an optional caption and a trailing element (count badge, small action). */
 export function SectionHeader({ title, caption, trailing }: { title: string; caption?: string | null; trailing?: ReactNode }) {
@@ -172,12 +173,25 @@ export function Checklist({ items, onProgress }: { items: readonly string[]; onP
     </Pressable>;
   })}</View>;
 }
+/**
+ * Label + on/off switch (whole row is the touch target). `hint` is read by screen readers only; the row stays one line
+ * unless a visible `description` is passed.
+ */
+export function SwitchRow({ label, description, hint, value, onChange, disabled = false }: { label: string; description?: string; hint?: string; value: boolean; onChange: (value: boolean) => void; disabled?: boolean }) {
+  const note = description ?? hint;
+  return <Pressable accessibilityRole="switch" accessibilityLabel={label} {...(note ? { accessibilityHint: note } : {})} accessibilityState={{ checked: value, disabled }} disabled={disabled} onPress={() => onChange(!value)}
+    style={[s.toggleRow, disabled && { opacity: 0.5 }]}>
+    {description ? <View style={s.toggleCopy}><Text style={s.toggleText}>{label}</Text><Text style={s.toggleDesc}>{description}</Text></View>
+      : <Text style={s.toggleText}>{label}</Text>}
+    <View style={[s.track, value && s.trackOn]}><View style={[s.knob, value && s.knobOn]} /></View>
+  </Pressable>;
+}
 /** Thin progress bar (0–1). */
 export function Progress({ value, tone = 'blue' }: { value: number; tone?: Tone }) {
   const ratio = Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0));
   return <View style={s.progressTrack}><View style={[s.progressFill, { width: `${Math.round(ratio * 100)}%` as `${number}%`, backgroundColor: t.tone[tone].fg }]} /></View>;
 }
-export const s = StyleSheet.create({
+export const s = themedStyles((t) => ({
   page: { flex: 1, backgroundColor: t.color.bg, overflow: 'hidden' }, scroll: { flex: 1, backgroundColor: 'transparent' },
   pageContent: { padding: t.space.md, gap: 14, paddingBottom: 48 },
   pageHeader: { flexDirection: 'row', alignItems: 'flex-end', gap: 12, paddingTop: 8, paddingBottom: 4 },
@@ -190,12 +204,12 @@ export const s = StyleSheet.create({
   caption: { fontSize: t.type.micro, lineHeight: 17, color: t.color.muted, flexShrink: 1 },
   card: { padding: 18, gap: 10 },
   cardFlat: { borderRadius: t.radii.card, backgroundColor: t.color.surface, padding: 18, gap: 10, borderWidth: 1, borderColor: t.color.border },
-  notice: { paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, backgroundColor: t.color.warningBg, borderWidth: 1, borderColor: 'rgba(138, 82, 0, 0.14)' },
+  notice: { paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, backgroundColor: t.color.warningBg, borderWidth: 1, borderColor: t.color.warningBorder },
   warning: { fontSize: t.type.small, lineHeight: 19, color: t.color.warning },
   button: { minHeight: 48, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 14, backgroundColor: t.color.primary, alignItems: 'center', justifyContent: 'center', minWidth: 0 },
   buttonCompact: { minHeight: 44, paddingVertical: 10, paddingHorizontal: 14 },
   buttonPressed: { backgroundColor: t.color.primaryPressed }, disabled: { opacity: 0.4 },
-  secondary: { backgroundColor: t.color.soft }, ghost: { backgroundColor: 'rgba(255, 255, 255, 0.7)', borderWidth: 1, borderColor: t.glass.edge }, secondaryPressed: { backgroundColor: '#DCE6FF' },
+  secondary: { backgroundColor: t.color.soft }, ghost: { backgroundColor: t.glass.ghost, borderWidth: 1, borderColor: t.glass.edge }, secondaryPressed: { backgroundColor: t.color.softStrong },
   buttonText: { color: 'white', fontSize: t.type.body, fontWeight: '700', textAlign: 'center', flexShrink: 1, lineHeight: 21 },
   link: { color: t.color.primary, fontSize: 14, fontWeight: '700', textAlign: 'center', flexShrink: 1, lineHeight: 20 },
   cellRow: { flex: 1, minWidth: 0 }, cellStacked: { alignSelf: 'stretch' },
@@ -206,21 +220,21 @@ export const s = StyleSheet.create({
   chipText: { color: t.color.text, fontSize: 14, fontWeight: '600' }, chipTextSelected: { color: 'white', fontWeight: '700' },
   segTrack: { padding: 4 }, segRow: { flexDirection: 'row', gap: 4 },
   seg: { flex: 1, minHeight: 44, minWidth: 0, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
-  segOn: { backgroundColor: t.color.surface, shadowColor: '#0B1F3A', shadowOpacity: 0.1, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+  segOn: { backgroundColor: t.color.surface, shadowColor: t.color.shadow, shadowOpacity: 0.1, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
   segText: { fontSize: 14, fontWeight: '600', color: t.color.muted, textAlign: 'center' }, segTextOn: { color: t.color.text, fontWeight: '800' },
   badge: { alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 3, borderRadius: t.radii.pill, maxWidth: '100%' },
   badgeText: { fontSize: 11, lineHeight: 15, fontWeight: '800' },
   section: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingTop: 10 },
   sectionTitle: { fontSize: 19, lineHeight: 26, fontWeight: '800', color: t.color.text, letterSpacing: -0.3 },
-  hero: { borderRadius: t.radii.hero, backgroundColor: t.color.text, padding: 20, gap: 8, overflow: 'hidden', shadowColor: '#0B1F3A', shadowOpacity: 0.22, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 6 },
+  hero: { borderRadius: t.radii.hero, backgroundColor: t.color.text, padding: 20, gap: 8, overflow: 'hidden', shadowColor: t.color.shadow, shadowOpacity: 0.22, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 6 },
   heroGlow: { position: 'absolute', width: 260, height: 260, borderRadius: 130, opacity: 0.55 },
   heroRim: { position: 'absolute', top: 0, left: 24, right: 24, height: 1, backgroundColor: t.glass.heroRim },
   heroEyebrow: { fontSize: t.type.micro, fontWeight: '800', color: t.glass.onHero, letterSpacing: 0.4 },
-  heroTitle: { fontSize: 24, lineHeight: 31, fontWeight: '800', color: '#FFFFFF', letterSpacing: -0.5 },
+  heroTitle: { fontSize: 24, lineHeight: 31, fontWeight: '800', color: t.color.onSolid, letterSpacing: -0.5 },
   heroSubtitle: { fontSize: 14, lineHeight: 21, color: t.glass.onHero },
   heroStats: { flexDirection: 'row', gap: 8, marginTop: 6 },
-  heroStat: { flex: 1, minWidth: 0, borderRadius: 16, paddingVertical: 10, paddingHorizontal: 12, backgroundColor: 'rgba(255, 255, 255, 0.1)', borderWidth: 1, borderColor: t.glass.heroRim, gap: 2 },
-  heroStatValue: { fontSize: 17, lineHeight: 23, fontWeight: '800', color: '#FFFFFF' },
+  heroStat: { flex: 1, minWidth: 0, borderRadius: 16, paddingVertical: 10, paddingHorizontal: 12, backgroundColor: t.glass.heroCell, borderWidth: 1, borderColor: t.glass.heroRim, gap: 2 },
+  heroStatValue: { fontSize: 17, lineHeight: 23, fontWeight: '800', color: t.color.onSolid },
   heroStatLabel: { fontSize: 11, lineHeight: 15, color: t.glass.onHero },
   banner: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', padding: 14, borderRadius: 18, borderWidth: 1 },
   bannerIcon: { fontSize: 20, lineHeight: 24 }, bannerTitle: { fontSize: 14, lineHeight: 20, fontWeight: '800' }, bannerBody: { fontSize: 13, lineHeight: 19 },
@@ -235,8 +249,8 @@ export const s = StyleSheet.create({
   tlRail: { width: 58, alignItems: 'flex-start' },
   tlTime: { fontSize: 15, lineHeight: 20, fontWeight: '800', color: t.color.text },
   tlCaption: { fontSize: 11, lineHeight: 15, color: t.color.faint },
-  tlDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: t.color.primary, borderWidth: 2, borderColor: '#FFFFFF', marginTop: 6, marginLeft: 2 },
-  tlLine: { flex: 1, width: 2, marginLeft: 6, marginTop: 4, borderRadius: 1, backgroundColor: 'rgba(31, 94, 255, 0.18)', minHeight: 16 },
+  tlDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: t.color.primary, borderWidth: 2, borderColor: t.color.surface, marginTop: 6, marginLeft: 2 },
+  tlLine: { flex: 1, width: 2, marginLeft: 6, marginTop: 4, borderRadius: 1, backgroundColor: t.glass.line, minHeight: 16 },
   tlBody: { flex: 1, minWidth: 0, gap: 8, paddingBottom: 14 },
   disclosure: { overflow: 'hidden' },
   disclosureHead: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 10 },
@@ -245,12 +259,20 @@ export const s = StyleSheet.create({
   chevron: { fontSize: 18, color: t.color.faint, width: 20, textAlign: 'center' },
   bullet: { width: 16, fontSize: 14, lineHeight: 21, color: t.color.primary, fontWeight: '800' },
   divider: { height: 1, backgroundColor: t.color.divider },
-  empty: { paddingVertical: 24, paddingHorizontal: 20, borderRadius: t.radii.card, borderWidth: 1, borderStyle: 'dashed', borderColor: '#CBD4E0', backgroundColor: 'rgba(255, 255, 255, 0.5)', alignItems: 'center' },
+  empty: { paddingVertical: 24, paddingHorizontal: 20, borderRadius: t.radii.card, borderWidth: 1, borderStyle: 'dashed', borderColor: t.color.borderStrong, backgroundColor: t.glass.blurFill, alignItems: 'center' },
   emptyText: { fontSize: 14, lineHeight: 21, color: t.color.muted, textAlign: 'center' },
-  input: { minHeight: 50, paddingHorizontal: 16, paddingVertical: 12, borderRadius: t.radii.field, borderWidth: 0, backgroundColor: '#EDF0F5', fontSize: t.type.body, color: t.color.text, minWidth: 0 },
+  input: { minHeight: 50, paddingHorizontal: 16, paddingVertical: 12, borderRadius: t.radii.field, borderWidth: 0, backgroundColor: t.color.field, fontSize: t.type.body, color: t.color.text, minWidth: 0 },
   check: { paddingVertical: 10, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  box: { width: 24, height: 24, borderRadius: 8, borderWidth: 2, borderColor: '#C3CDDA', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255, 255, 255, 0.8)' },
+  box: { width: 24, height: 24, borderRadius: 8, borderWidth: 2, borderColor: t.color.control, alignItems: 'center', justifyContent: 'center', backgroundColor: t.glass.control },
   boxOn: { backgroundColor: t.color.start, borderColor: t.color.start }, boxMark: { color: 'white', fontSize: 13, fontWeight: '800', lineHeight: 16 },
   progressTrack: { height: 6, borderRadius: 3, backgroundColor: t.glass.track, overflow: 'hidden' },
   progressFill: { height: 6, borderRadius: 3 },
-});
+  toggleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 44 },
+  toggleCopy: { flex: 1, minWidth: 0, gap: 2 },
+  toggleText: { fontSize: 15, fontWeight: '800', color: t.color.text },
+  toggleDesc: { fontSize: t.type.small, lineHeight: 19, color: t.color.muted },
+  track: { width: 48, height: 28, borderRadius: 14, backgroundColor: t.color.control, padding: 3, justifyContent: 'center' },
+  trackOn: { backgroundColor: t.color.primary },
+  knob: { width: 22, height: 22, borderRadius: 11, backgroundColor: t.color.onSolid },
+  knobOn: { alignSelf: 'flex-end' },
+}));

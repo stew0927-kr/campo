@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
 import Constants from 'expo-constants';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, Text, View } from 'react-native';
 import { Body, Caption, Card, Heading, IconBubble, Notice, SectionHeader } from '../../ui/kit.tsx';
 import { theme as t, type Tone } from '../../ui/theme.ts';
+import { themedStyles } from '../../ui/themedStyles.ts';
 import licenses from './licenses.json';
 export const PRIVACY_URL = 'https://stew0927-kr.github.io/campo-legal/privacy.html';
 export const TERMS_URL = 'https://stew0927-kr.github.io/campo-legal/terms.html';
@@ -62,9 +63,9 @@ export function AppInfoScreen({ contentMode = 'demo' }: { contentMode?: 'demo' |
         <Body>{contentMode === 'live' ? '콘텐츠는 서버 공개 데이터입니다. ' : ''}논술·축제·학교행사 일정과 장소는 변경될 수 있으니 학교 공식 공지에서 확인해 주세요.</Body>
       </Card>
       <Card style={st.group}>
-        <SettingRow first title="개인정보 처리방침" glyph="🔒" tone="blue" external error={linkError(PRIVACY_URL)} onPress={() => void open(PRIVACY_URL)} />
+        <SettingRow first title="개인정보 처리방침" glyph="🔒" external error={linkError(PRIVACY_URL)} onPress={() => void open(PRIVACY_URL)} />
         <SettingRow title="이용약관" glyph="📄" external error={linkError(TERMS_URL)} onPress={() => void open(TERMS_URL)} />
-        <SettingRow title="문의처" value={CONTACT_EMAIL} glyph="✉️" tone="green" error={linkError(CONTACT_URL)} onPress={() => void open(CONTACT_URL)} />
+        <SettingRow title="문의처" value={CONTACT_EMAIL} glyph="✉️" error={linkError(CONTACT_URL)} onPress={() => void open(CONTACT_URL)} />
       </Card>
     </View>
 
@@ -97,7 +98,7 @@ export function AppInfoScreen({ contentMode = 'demo' }: { contentMode?: 'demo' |
   </View>;
 }
 
-const st = StyleSheet.create({
+const st = themedStyles((t) => ({
   sections: { gap: t.space.md, paddingBottom: t.space.sm },
   section: { gap: t.space.sm },
   card: { padding: t.space.md, gap: t.space.sm },
@@ -114,4 +115,4 @@ const st = StyleSheet.create({
   licenseList: { gap: t.space.md },
   licenseHeading: { gap: t.space.xs, paddingBottom: t.space.sm, borderBottomWidth: 1, borderColor: t.color.divider },
   licenseText: { fontSize: t.type.small, lineHeight: 21, color: t.color.text },
-});
+}));

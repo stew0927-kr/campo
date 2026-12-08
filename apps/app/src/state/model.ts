@@ -1,6 +1,7 @@
 import type { CampusPlace, TravelMode } from '../contracts.ts';
 import type { CampusScope } from '../campus/scope.ts';
 import type { CampusRuntime } from '../campus/types.ts';
+import type { A11ySettings } from './deviceA11y.ts';
 
 export const TABS = ['논술', '축제', '지도·길찾기', '학교행사', '내정보'] as const;
 export type Tab = (typeof TABS)[number];
@@ -30,9 +31,13 @@ export interface AppState {
   returnTab?: Exclude<Tab, '지도·길찾기'> | null;
   sequence: number;
   lastEstimate: { campus: CampusScope; nodeId: string; timeSec: number } | null;
+  /** 접근성 설정(큰 글씨·고대비·동작 줄이기). App 루트가 이 값으로 테마 모드를 정한다. */
+  a11y: A11ySettings;
 }
 // 가운데 탭(지도·길찾기)에서 시작한다. TABS의 순서(화면 배치용)와는 독립적으로 고정한다.
-export const INITIAL_STATE: AppState = { tab: '지도·길찾기', defaultMode: 'shortest', favorites: [], intent: null, sequence: 0, lastEstimate: null };
+// a11y는 deviceA11y.ts의 DEFAULT_A11Y와 같은 값(순환 import를 피하려고 타입만 가져온다).
+export const INITIAL_STATE: AppState = { tab: '지도·길찾기', defaultMode: 'shortest', favorites: [], intent: null, sequence: 0, lastEstimate: null,
+  a11y: { largeText: false, highContrast: false, reduceMotion: false } };
 export type Action =
   | { type: 'tab'; tab: Tab }
   | { type: 'navigate'; destination: Destination }
@@ -43,7 +48,8 @@ export type Action =
   | { type: 'setFavorite'; destination: Destination; saved: boolean }
   | { type: 'restoreFavorites'; favorites: Destination[] }
   | { type: 'clearEstimate' }
-  | { type: 'estimate'; campus: CampusScope; nodeId: string; timeSec: number };
+  | { type: 'estimate'; campus: CampusScope; nodeId: string; timeSec: number }
+  | { type: 'a11y'; a11y: Partial<A11ySettings> };
 export function appReducer(state: AppState, action: Action): AppState {
   switch (action.type) {
     case 'tab': return { ...state, tab: action.tab, returnTab: null, intent: null };
@@ -54,6 +60,14 @@ export function appReducer(state: AppState, action: Action): AppState {
       sequence: state.sequence + 1, intent: { sequence: state.sequence + 1, destination: action.destination } };
     case 'consumed': return state.intent?.sequence === action.sequence ? { ...state, intent: null } : state;
     case 'mode': return { ...state, defaultMode: action.mode, lastEstimate: null };
+    case 'a11y': {
+      const prev = state.a11y;
+      const largeText = action.a11y.largeText ?? prev.largeText;
+      const highContrast = action.a11y.highContrast ?? prev.highContrast;
+      const reduceMotion = action.a11y.reduceMotion ?? prev.reduceMotion;
+      return largeText === prev.largeText && highContrast === prev.highContrast && reduceMotion === prev.reduceMotion
+        ? state : { ...state, a11y: { largeText, highContrast, reduceMotion } };
+    }
     case 'clearEstimate': return state.lastEstimate === null ? state : { ...state, lastEstimate: null };
     case 'restoreFavorites': return { ...state, favorites: action.favorites };
     case 'favorite':

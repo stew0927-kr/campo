@@ -27,6 +27,7 @@ export interface MapProps {
   /**
    * 선택되지 않은 경로 후보. 실외(buildingId === null)에서만 `route`보다 아래에 회색 얇은 선으로 그리고, 선마다 길이 중간점에
    * 시간 pill('29분')을 얹는다(누를 수 없음). 소스 id는 후보 `id`로 만들어 선택이 바뀌어도 같은 소스의 data만 바뀐다.
+   * 선택된 경로의 시간 말풍선은 `route`에서 그린다.
    */
   altRoutes?: readonly { id: string; label: string; polyline: readonly RoutePoint[]; timeMin: number }[] | undefined;
   from: CampusPlace | null;

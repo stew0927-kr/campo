@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Linking, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SourceNotice, type SourceProps } from '../content/SourceNotice.tsx';
 import { openPublicLink, publicLink } from '../../ui/external.ts';
 import { eventSections, selectEvents } from '../content/selectors.ts';
@@ -115,23 +115,26 @@ function EventDetail({ event, demo, onBack }: { event: SchoolEvent; demo: boolea
 }
 
 function EventCard({ event, onOpen }: { event: SchoolEvent; onOpen: () => void }) {
-  return <Card style={st.card}>
+  // 카드 전체가 상세를 연다(버튼을 따로 찾지 않아도 되고, 카드가 낮다).
+  return <Pressable accessibilityRole="button" accessibilityLabel="행사 상세 보기" accessibilityHint={`${event.title} 상세`}
+    onPress={onOpen} style={({ pressed }) => [st.card, pressed && st.pressedCard]}>
     <Text accessibilityRole="header" style={st.title}>{event.title}</Text>
     <View style={st.wrap}><Badge label={event.category} tone={CATEGORY_TONE[event.category]} />{event.host && <Text style={st.summary}>{event.host}</Text>}</View>
     <Text style={st.summary}>{event.placeLabel ?? '장소 미정'}</Text>
-    <Button compact secondary title="행사 상세 보기" onPress={onOpen} />
-  </Card>;
+    <Text style={st.more}>상세 보기 ›</Text>
+  </Pressable>;
 }
 
 function PinnedCard({ event, onOpen }: { event: SchoolEvent; onOpen: () => void }) {
-  return <Card style={st.card}>
+  return <Pressable accessibilityRole="button" accessibilityLabel="행사 상세 보기" accessibilityHint={`${event.title} 상세`}
+    onPress={onOpen} style={({ pressed }) => [st.card, pressed && st.pressedCard]}>
     <View style={st.wrap}><Badge label="📌 고정" tone="navy" /><Badge label={event.category} tone={CATEGORY_TONE[event.category]} /></View>
     <Text accessibilityRole="header" style={st.title}>{event.title}</Text>
     <Text style={st.summary}>{event.placeLabel ?? '장소 미정'}</Text>
     <Text style={st.summary}>{event.allDay ? `${eventDate(event.startsAt)} · 종일` : `${eventDate(event.startsAt)} ${eventClock(event.startsAt)} (한국시간)`}</Text>
     {event.summary && <Text numberOfLines={2} style={st.summary}>{event.summary}</Text>}
-    <Button compact secondary title="행사 상세 보기" onPress={onOpen} />
-  </Card>;
+    <Text style={st.more}>상세 보기 ›</Text>
+  </Pressable>;
 }
 
 const st = StyleSheet.create({
@@ -140,7 +143,9 @@ const st = StyleSheet.create({
   back: { alignSelf: 'flex-start' },
   section: { gap: t.space.sm },
   cardList: { gap: t.space.md },
-  card: { padding: t.space.md, gap: t.space.sm },
+  card: { padding: t.space.md, gap: t.space.sm, borderRadius: t.radii.card, borderWidth: 1, borderColor: t.color.border, backgroundColor: t.color.surface },
+  pressedCard: { backgroundColor: t.color.sunken },
+  more: { fontSize: t.type.small, fontWeight: '700', color: t.color.primary },
   results: {
     flexDirection: 'row',
     flexWrap: 'wrap',

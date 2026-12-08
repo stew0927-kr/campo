@@ -92,6 +92,12 @@ export function FestivalScreen({ data, active = true, sourceMode = 'demo', sourc
     if (!boothZones(boothRowsForDay({ ...boothInput, dayId: id })).includes(area)) setArea('전체');
   };
   const clearFilters = () => { setCategory('전체'); setArea('전체'); setQuery(''); };
+  // 분류 칩에 그날 곳 수를 보인다(0곳이면 누를 필요가 없다는 걸 바로 안다 — 전부 부스인 날 '주점'을 눌러 빈 목록을 보는 일 방지).
+  const categoryLabels = useMemo(() => {
+    const open = openRows(dayRows);
+    return Object.fromEntries(CATEGORIES.map((item) => [item,
+      `${item} (${item === '전체' ? open.length : open.filter((row) => row.category === item).length})`])) as Record<(typeof CATEGORIES)[number], string>;
+  }, [dayRows]);
 
   const notice = <SourceNotice sourceMode={sourceMode} sourceNotice={sourceNotice} onReload={onReload}
     reloading={reloading} demoText={CONTENT_NOTICE} />;
@@ -127,7 +133,7 @@ export function FestivalScreen({ data, active = true, sourceMode = 'demo', sourc
       {view === '타임테이블' && <Timetable performances={performances} guide={guide} demo={demo} />}
       {view === '입장·동선' && <EntryAndFlows guide={guide} dayId={currentDay?.id} demo={demo} onNavigate={(destination) => dispatch({ type: 'navigate', destination })} />}
       {view === '부스 찾기' && <>
-        <FestivalChoices label="부스 분류" values={CATEGORIES} value={category} onChange={setCategory} />
+        <FestivalChoices label="부스 분류" values={CATEGORIES} value={category} onChange={setCategory} labels={categoryLabels} />
         {zones.length > 0 && <FestivalChoices label="부스 구역" values={['전체', ...zones]} value={currentZone} onChange={setArea}
           labels={Object.fromEntries(['전체', ...zones].map((item) => [item, zoneChipLabel(dayRows, item)]))} />}
         <SearchField label="축제 부스 검색" placeholder="부스·주점 이름, 구역 검색" value={query} onChangeText={setQuery} />
@@ -252,10 +258,14 @@ function FlowCard({ flow, onPress }: { flow: FestivalFlowGuide; onPress: () => v
 }
 
 const ZONE_TONE: Tone = 'neutral';
-/** 오버레이 부스 블록의 그날 한 줄. 번호 타일은 그날 배치표 번호, 이름은 번호를 뗀 그날 이름. 휴무는 흐리게 「휴무」. */
+/**
+ * 오버레이 부스 블록의 그날 한 줄. 번호 타일은 그날 배치표 번호, 이름은 번호를 뗀 그날 이름. 휴무는 흐리게 「휴무」.
+ * 카드 전체가 상세를 여는 버튼이다(목록에서 '상세 보기' 버튼을 따로 찾지 않아도 되고, 카드가 낮아 한 화면에 더 들어온다).
+ */
 function BoothRowCard({ row, onOpen }: { row: BoothRow; onOpen: () => void }) {
   const tone = t.tone[row.closed ? 'neutral' : CATEGORY_TONE[row.category]];
-  return <Card style={[st.stallCard, row.closed && st.closedCard]}>
+  return <Pressable accessibilityRole="button" accessibilityLabel="부스 상세 보기" accessibilityHint={`${row.name} 상세`}
+    onPress={onOpen} style={({ pressed }) => [st.stallCard, row.closed && st.closedCard, pressed && st.pressedCard]}>
     <View style={st.stallHead}>
       <View style={[st.number, { backgroundColor: tone.bg }]}><Text style={[st.numberText, { color: tone.fg }]}>{row.mapNumber ?? '·'}</Text></View>
       <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
@@ -263,12 +273,12 @@ function BoothRowCard({ row, onOpen }: { row: BoothRow; onOpen: () => void }) {
         <View style={st.wrap}>
           {row.closed ? <Badge label="휴무" tone="neutral" solid /> : <Badge label={row.category} tone={CATEGORY_TONE[row.category]} />}
           {row.zone && row.zone !== row.name && <Badge label={row.zone} tone={ZONE_TONE} />}
+          {row.closed && <Caption>이날은 운영하지 않습니다.</Caption>}
         </View>
-        {row.closed && <Caption>이날은 운영하지 않습니다.</Caption>}
       </View>
+      <Text style={st.chevron}>›</Text>
     </View>
-    <Button compact secondary title="부스 상세 보기" onPress={onOpen} />
-  </Card>;
+  </Pressable>;
 }
 
 /** 축제 탭 부스 상세: 지도 탭 부스 시트와 같은 날짜 칩 · 운영일 · 본문(글·사진), 그리고 길찾기·즐겨찾기와 그 블록만 강조한 미니 지도. */
@@ -398,7 +408,9 @@ const st = StyleSheet.create({
   flowHead: { flexDirection: 'row', gap: 12, alignItems: 'center' },
   swatch: { width: 6, alignSelf: 'stretch', borderRadius: 3, minHeight: 40 },
   stallDescription: { fontSize: t.type.small, lineHeight: 19, color: t.color.muted },
-  stallCard: { padding: 14, gap: 8 },
+  stallCard: { padding: 12, gap: 6, borderWidth: 1, borderColor: t.color.divider, borderRadius: t.radii.card, backgroundColor: t.color.surface },
+  pressedCard: { backgroundColor: t.color.sunken },
+  chevron: { fontSize: 22, color: t.color.muted, alignSelf: 'center' },
   stallHead: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   number: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   numberText: { fontSize: 16, fontWeight: '800' },

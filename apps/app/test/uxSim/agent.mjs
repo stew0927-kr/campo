@@ -46,12 +46,13 @@ function parseFlags(args) {
     const name = item.slice(2);
     const next = args[i + 1];
     if (name === 'type') { flags.type = [Number(next), args[i + 2] ?? '']; i += 2; continue; }
+    if (name === 'at') { flags.at = [Number(next), Number(args[i + 2])]; i += 2; continue; }
     if (name === 'tap' || name === 'long-press' || name === 'ms' || name === 'pages' || name === 'width' || name === 'height' || name === 'steps') {
       flags[name] = Number(next); i += 1; continue;
     }
     if (name === 'font-scale') { flags.fontScale = Number(next); i += 1; continue; }
     if (name === 'scroll') { flags.scroll = next; i += 1; continue; }
-    if (['mistake', 'useful', 'enter', 'all', 'json'].includes(name)) { flags[name] = true; continue; }
+    if (['mistake', 'useful', 'enter', 'all', 'json', 'back'].includes(name)) { flags[name] = true; continue; }
     flags[name] = next; i += 1;
   }
   return { flags, rest };
@@ -91,12 +92,26 @@ async function play(run, action, extra = {}) {
     await openApp(page, server.url, run);
     for (const previous of run.actions) {
       await observe(page); // re-tag elements so index-based actions resolve on this fresh session
-      await applyAction(page, previous);
+      try {
+        await applyAction(page, previous);
+      } catch {
+        // A re-render can drop the temporary markers; re-tag once and retry the same index.
+        await observe(page);
+        await applyAction(page, previous);
+      }
       await settle(page);
     }
     await observe(page);
     const started = Date.now();
-    const result = action ? await applyAction(page, action) : null;
+    let result = null;
+    if (action) {
+      try {
+        result = await applyAction(page, action);
+      } catch {
+        await observe(page);
+        result = await applyAction(page, action);
+      }
+    }
     await settle(page, action?.type === 'scroll' ? 320 : 200);
     const record = await capture(page, run, run.actions.length + (action ? 1 : 0), action, {
       ...extra, elapsedMs: action ? Date.now() - started : 0, consoleErrors: [...consoleErrors],
@@ -161,6 +176,7 @@ async function commandAct(flags) {
   if (flags.tap !== undefined) action = { type: 'tap', index: flags.tap };
   else if (flags['long-press'] !== undefined) action = { type: 'long-press', index: flags['long-press'], ms: flags.ms ?? 800 };
   else if (flags.type) action = { type: 'type', index: flags.type[0], text: flags.type[1], enter: Boolean(flags.enter) };
+  else if (flags.at) action = { type: 'click', x: flags.at[0], y: flags.at[1] };
   else if (flags.back) action = { type: 'back' };
   else if (flags.scroll) action = { type: 'scroll', direction: flags.scroll, pages: flags.pages ?? 1 };
   else if (flags.wait !== undefined) action = { type: 'wait', ms: Number(flags.wait) };
@@ -248,6 +264,7 @@ async function commandReport(flags) {
   await ensureDir(join(ROOT, 'reports/ux-sim'));
   const row = (step) => {
     const action = step.action.type === 'tap' ? `tap #${step.action.index}`
+      : step.action.type === 'click' ? `click ${step.action.x},${step.action.y}`
       : step.action.type === 'type' ? `type #${step.action.index} "${step.action.text}"`
       : step.action.type === 'long-press' ? `long-press #${step.action.index}` : step.action.type;
     const screen = [step.activeTab ? `탭:${step.activeTab}` : '', step.dialog ? '다이얼로그' : '', step.visibleTexts[0]?.text ?? ''].filter(Boolean).join(' / ');

@@ -89,7 +89,9 @@ export function EssayScreen({ data, active = true, sourceMode = 'demo', sourceNo
 }
 
 function ExamRow({ exam, onOpen }: { exam: EssaySession; onOpen: () => void }) {
-  return <View style={st.card}>
+  // 카드 전체가 상세를 여는 버튼이다(사용자는 카드 본문을 누른다. 별도 버튼을 찾지 않아도 된다).
+  return <Pressable accessibilityRole="button" accessibilityLabel="고사장 상세 보기" accessibilityHint={`${exam.trackLabel} 상세`}
+    onPress={onOpen} style={({ pressed }) => [st.card, pressed && st.pressedCard]}>
     <Text accessibilityRole="header" style={st.rowTitle}>{exam.trackLabel}</Text>
     <Text style={s.bodyStrong}>{[exam.buildingCode, exam.roomLabel].filter(Boolean).join(' · ') || '고사장 미정'}</Text>
     <View style={st.wrap}>
@@ -97,8 +99,8 @@ function ExamRow({ exam, onOpen }: { exam: EssaySession; onOpen: () => void }) {
       <Text style={[s.caption, exam.checkInBy && st.redText]}>입실 마감 {exam.checkInBy ? essayClock(exam.checkInBy) : '미정'}</Text>
     </View>
     {exam.items.length > 0 && <Caption>준비물 {exam.items.slice(0, 2).join(' · ')}{exam.items.length > 2 ? ` 외 ${exam.items.length - 2}개` : ''}</Caption>}
-    <Button compact secondary title="고사장 상세 보기" onPress={onOpen} />
-  </View>;
+    <Text style={st.rowMore}>상세 보기 ›</Text>
+  </Pressable>;
 }
 
 function EssayDetail({ exam, demo, past, travel, checked, onToggle }: {
@@ -178,6 +180,8 @@ function EssayActions({ exam, demo }: { exam: EssaySession; demo: boolean }) {
 const st = StyleSheet.create({
   group: { gap: t.space.sm },
   card: { padding: 14, gap: t.space.sm, borderRadius: t.radii.card, borderWidth: 1, borderColor: t.color.border, backgroundColor: t.color.surface },
+  pressedCard: { backgroundColor: t.color.sunken },
+  rowMore: { fontSize: t.type.small, fontWeight: '700', color: t.color.primary },
   rowTitle: { color: t.color.text, fontSize: t.type.heading, fontWeight: '800' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: t.space.sm },
   back: { alignSelf: 'flex-start' },

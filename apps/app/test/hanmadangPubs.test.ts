@@ -135,7 +135,7 @@ describe('한마당 주점 부스 블록(축제 오버레이)', () => {
     expect(PUBS).toHaveLength(13);
     expect(PUBS.map((b) => b.id).sort()).toEqual([...DAY1.map(([id]) => id)].sort());
     for (const booth of PUBS) {
-      expect(booth).toMatchObject({ zone: ZONE, category: 'food', color: '#A16207' });
+      expect(booth).toMatchObject({ zone: ZONE, category: 'experience', color: '#A16207' });
       expect(boothRingClosed(booth.polygon)).toBe(true);
       const rect = boothRect(booth.polygon)!;
       expect(Math.min(rect.widthM, rect.depthM)).toBeCloseTo(3, 1);

@@ -7,7 +7,7 @@ import type { CampusBuilding, CampusPlace, TravelMode } from '../../contracts.ts
 import { floating, theme as t } from '../../ui/theme.ts';
 import { FESTIVAL_ICON_OFF } from '../../ui/festivalIcon.ts';
 import { STACK_CORNER, STACK_ICON_SIZE, STACK_PLATE_H, STACK_PLATE_W, diamond, stackPlates } from './stackIcon.ts';
-import { Empty, Notice } from '../../ui/kit.tsx';
+import { Button, Empty, Notice } from '../../ui/kit.tsx';
 import { TRAVEL_MODES } from './model.ts';
 import { OUTDOOR_GROUP, TREE_ROOT, UNKNOWN_LEVEL, buildingGroups, facilityGroups, floorText, levelGroups, type TreePath } from './placeTree.ts';
 import { RESTROOM_WANTED, genderLabel, restroomCandidates, type RestroomWanted } from './restroomGender.ts';
@@ -436,7 +436,12 @@ export function PlaceSearch({ target, query, onQuery, results: allResults, place
         {browsing && places.length > 0
           ? <PlaceTree places={places} buildings={buildings} path={path} onPath={openPath} onChoose={onChoose} detail={detail}
               favorites={showFavorites ? favoritePlaces : []} favoriteIds={favoriteIds} />
-          : <FlatList data={results} keyboardShouldPersistTaps="handled" keyExtractor={(item) => item.id} ListEmptyComponent={<Empty message={emptyMessage} />}
+          : <FlatList data={results} keyboardShouldPersistTaps="handled" keyExtractor={(item) => item.id} ListEmptyComponent={<View style={{ gap: 10 }}>
+            <Empty message={emptyMessage} />
+            {/* 결과가 없을 때 막다른 길로 두지 않는다: 건물·층 목록과 지도 직접 선택으로 바로 우회한다. */}
+            <Button compact secondary title="건물·층에서 고르기" onPress={() => { onQuery(''); setPath(TREE_ROOT); }} />
+            {target !== 'place' && <Button compact tone="ghost" title="지도에서 직접 고르기" onPress={onMapPick} />}
+          </View>}
             renderItem={({ item }) => <PlaceRow place={item} detail={detail(item)} saved={favoriteIds?.has(item.id)} onPress={() => onChoose(item)} />} />}
       </View>
     </KeyboardAvoidingView>

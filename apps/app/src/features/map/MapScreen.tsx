@@ -34,7 +34,7 @@ import { endpointFor, insideOutline, placeDescriptions, placesInScope, pointPlac
 import { slopeSections } from '../../route/slopeSections.ts';
 import { getBuildingOutlineForLevel } from '@campo/core';
 import { useSensorFixes } from './useSensorFixes.ts';
-import { BackIcon, EndpointCard, Stack3DIcon, EndpointDot, FestivalChip, FloorChips, FloorPicker, GenderChips, LocateIcon, ModeChips, PlaceSearch, QuickChips, RestroomChip, RoundButton, RoutePill, SearchBar, SelectionBar, Sheet, Stat, StatusLine, SwitchRow, TextButton, WheelchairToggle, type SearchTarget } from './MapChrome.tsx';
+import { BackIcon, EndpointCard, Stack3DIcon, EndpointDot, FacilitiesChip, FestivalChip, FloorChips, FloorPicker, GenderChips, LocateIcon, ModeChips, PlaceSearch, QuickChips, RestroomChip, RoundButton, RoutePill, SearchBar, SelectionBar, Sheet, Stat, StatusLine, SwitchRow, TextButton, WheelchairToggle, type SearchTarget } from './MapChrome.tsx';
 import { buildingCenter, floorChoice, mappedBuildings } from './buildings.ts';
 import { RoadviewScreen } from './RoadviewScreen.tsx';
 import { ROADVIEW_DEMO_CAMPUS, ROADVIEW_DEMO_CATALOG, RV } from './roadviewDemo.ts';
@@ -94,6 +94,8 @@ export function MapScreen({ active = true, photoCatalog = EMPTY_PHOTO_CATALOG, f
    * 누르면 켜진다. 켜져 있는 동안 지도·경로·장소는 축제 전용 지도(hanyang-seoul-festival) 기준이고 축제 오버레이를 그린다.
    */
   const [festivalOn, setFestivalOn] = useState(false);
+  /** 홈 화면 「주변 시설」 메뉴(축제 지도). 기본은 접힘 — 첫 화면 경로를 3개 이하로 두기 위해서다. 3D 보기는 떠 있는 버튼에 남는다. */
+  const [facilitiesOpen, setFacilitiesOpen] = useState(false);
   const data = demo === 'none' && festivalOn ? festivalCampus : base;
   // 서버 지도는 앱을 켤 때 한 번만 받는다(시트의 새로고침 버튼·포그라운드 복귀 자동 재요청 없음). 못 받으면 기기 지도 + 짧은 안내.
   const [view, setView] = useState<'home' | 'plan'>('home');
@@ -337,8 +339,10 @@ export function MapScreen({ active = true, photoCatalog = EMPTY_PHOTO_CATALOG, f
       if (next) { setRequest(next); setRouteEpoch((n) => n + 1); }
       // Route planning starts on the outdoor map even for a room: the user opens the building themselves.
       setSearch(null); setFlow(target.flow ?? null);
-      const lead = next ? '길찾기를 시작했습니다.' : '목적지가 선택됐습니다. 출발지를 확인하고 길찾기를 눌러 주세요.';
-      setMessage(`${target.demo ? '시연용 정보에서 선택했습니다. ' : ''}${lead}${target.flow === 'queue' ? ' 대기 경로는 보행길 기준이며 실제 대기열의 모양은 아닙니다.' : ''}`);
+      // 출발지가 아직 없으면 따로 알리지 않는다(시트 하단 한 줄 안내가 그 역할을 한다).
+      const lead = [target.demo ? '시연용 정보에서 선택했습니다.' : null, next ? '길찾기를 시작했습니다.' : null,
+        target.flow === 'queue' ? '대기 경로는 보행길 기준이며 실제 대기열의 모양은 아닙니다.' : null].filter(Boolean).join(' ');
+      setMessage(lead || null);
     } else {
       setTo(null);
       if (target.flow) setFrom(null);
@@ -722,14 +726,13 @@ export function MapScreen({ active = true, photoCatalog = EMPTY_PHOTO_CATALOG, f
     </Pressable>
   </View>}>
     {messageBlock}
-    {festivalStatus && <StatusLine>{festivalStatus}</StatusLine>}
     {restroom && <WheelchairToggle value={restroom.wheelchair} onChange={setWheelchair} />}
     {restroom && <GenderChips value={restroom.gender} onChange={changeRestroomGender} />}
     {!restroom && <ModeChips value={mode} onChange={changeMode} />}
     {demo !== 'none' && <StatusLine>개발용 가상 경로입니다. 실제 한양대 길이나 건물이 아닙니다.</StatusLine>}
     {data.status === 'ready' && data.counts.edges === 0 && <StatusLine>길찾기 데이터를 준비하고 있습니다.</StatusLine>}
     {buildingId !== null && <TextButton title="실외 지도로 나가기" onPress={exitBuilding} />}
-
+    {festivalStatus && <StatusLine>{festivalStatus}</StatusLine>}
   </Sheet>;
 
   const hasPhotos = frames.some((frame) => frame.step.photo !== null);
@@ -751,7 +754,6 @@ export function MapScreen({ active = true, photoCatalog = EMPTY_PHOTO_CATALOG, f
     {restroom && <GenderChips value={restroom.gender} onChange={changeRestroomGender} />}
     {!restroom && <ModeChips value={mode} onChange={changeMode} />}
     {messageBlock}
-    {festivalStatus && <StatusLine>{festivalStatus}</StatusLine>}
     {routeError && <Notice>{routeError}</Notice>}
     {route && shownRoute ? <>
       <View style={st.stats}>
@@ -784,6 +786,7 @@ export function MapScreen({ active = true, photoCatalog = EMPTY_PHOTO_CATALOG, f
         })}
       </View>
     </> : result.status === 'idle' && <Text style={st.caption}>출발지와 목적지를 선택하고 길찾기를 눌러 주세요.</Text>}
+    {festivalStatus && <StatusLine>{festivalStatus}</StatusLine>}
   </Sheet>;
 
   const pickInfo = useMemo(() => (screen === 'pick' && pickCenter ? centerPickInfo(data.graph, data.places, pickCenter) : null), [screen, pickCenter, data.graph, data.places]);
@@ -957,7 +960,18 @@ export function MapScreen({ active = true, photoCatalog = EMPTY_PHOTO_CATALOG, f
           {screen === 'home' && <>
             {selected
               ? <SelectionBar name={selected.name} detail={describePlace(selected)} onBack={clearSelection} onSearch={searchAgain} />
-              : <><SearchBar onSearch={() => openSearch('place')} onRoute={openPlan} /><QuickChips><RestroomChip onPress={() => openSearch('restroom')} />{demo === 'none' && <FestivalChip on={festivalOn} onPress={toggleFestival} />}</QuickChips></>}
+              : <><SearchBar onSearch={() => openSearch('place')} onRoute={openPlan} />
+                <QuickChips>
+                  <RestroomChip onPress={() => openSearch('restroom')} />
+                  {demo === 'none' && <FacilitiesChip open={facilitiesOpen} onPress={() => setFacilitiesOpen((value) => !value)} />}
+                  {/* 메뉴를 접어도 축제 지도가 켜져 있으면 「축제 켜짐」을 남긴다(지금 보는 지도가 축제 지도임을 알리고 바로 끌 수 있게). */}
+                  {demo === 'none' && festivalOn && !facilitiesOpen && <FestivalChip on onPress={toggleFestival} />}
+                </QuickChips>
+                {/* 주변 시설: 축제 지도는 매일 쓰지 않아 첫 화면에서 접어 둔다(1라운드 S3-7). 3D 보기는 떠 있는 버튼 그대로. */}
+                {demo === 'none' && facilitiesOpen && <View style={st.facilitiesRow}>
+                  <FestivalChip on={festivalOn} onPress={toggleFestival} />
+                </View>}
+              </>}
             {returnTab && !canGoBackInMap && <QuickChips>
               <Button compact secondary title={`← ${returnTab} 화면으로`} onPress={() => dispatch({ type: 'returnFromMap' })} />
             </QuickChips>}
@@ -1015,6 +1029,7 @@ function SlopeCard({ message, steep, on, onPress }: { message: string; steep: bo
 }
 
 const st = StyleSheet.create({
+  facilitiesRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center', alignSelf: 'flex-start' },
   root: { flex: 1, backgroundColor: t.color.bg, overflow: 'hidden' },
   pressCard: { width: '100%', alignSelf: 'center', gap: t.space.md },
   pressHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: t.space.sm },

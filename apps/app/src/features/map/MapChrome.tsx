@@ -8,7 +8,7 @@ import { floating, theme as t } from '../../ui/theme.ts';
 import { FESTIVAL_ICON_OFF } from '../../ui/festivalIcon.ts';
 import { STACK_CORNER, STACK_ICON_SIZE, STACK_PLATE_H, STACK_PLATE_W, diamond, stackPlates } from './stackIcon.ts';
 import { Button, Empty, Notice } from '../../ui/kit.tsx';
-import { TRAVEL_MODES } from './model.ts';
+import { modeGridRows, TRAVEL_MODES } from './model.ts';
 import { OUTDOOR_GROUP, TREE_ROOT, UNKNOWN_LEVEL, buildingGroups, facilityGroups, floorText, levelGroups, type TreePath } from './placeTree.ts';
 import { RESTROOM_WANTED, genderLabel, restroomCandidates, type RestroomWanted } from './restroomGender.ts';
 import { SHEET_COLLAPSED_HEIGHT, SHEET_TAP_SLOP, attentionOpens, dragHeight, releaseSnap, searchSheetHeights, tapSnap, toggleLabel, type SheetHeights, type SheetSnap } from './sheetModel.ts';
@@ -278,7 +278,19 @@ export function FestivalChip({ on, onPress }: { on: boolean; onPress: () => void
     <Text style={[c.quickChipText, on && { color: 'white' }]}>축제{on ? ' 켜짐' : ''}</Text>
   </Pressable>;
 }
-/** 홈 위쪽의 빠른 칩 줄(화장실·축제). */
+/**
+ * 홈 화면의 「주변 시설」 칩. 축제 지도처럼 매일 쓰지 않는 지도를 이 메뉴 뒤로 접는다
+ * (1라운드: 첫 화면에 동시에 보이는 경로를 3개 이하로 줄이기). 축제 지도가 켜져 있으면 접혀도 「축제 켜짐」 칩이 옆에 남는다.
+ */
+export function FacilitiesChip({ open, onPress }: { open: boolean; onPress: () => void }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel="주변 시설" accessibilityState={{ expanded: open }} onPress={onPress}
+    style={({ pressed }) => [c.quickChip, pressed && { backgroundColor: t.color.sunken }]}>
+    <View style={c.wcBadge}><Text style={c.wcText}>{open ? '×' : '＋'}</Text></View>
+    <Text style={c.quickChipText}>주변 시설</Text>
+  </Pressable>;
+}
+
+/** 홈 위쪽의 빠른 칩 줄(화장실·주변 시설). */
 export function QuickChips({ children }: { children: ReactNode }) {
   return <View style={c.mapChipRow} pointerEvents="box-none">{children}</View>;
 }
@@ -294,16 +306,20 @@ export function SwitchRow({ label, value, onChange, disabled = false }: { label:
   </Pressable>;
 }
 
+/**
+ * 경로 옵션: 2열 그리드, 칸마다 같은 크기(최소 44dp), 홀수 개의 마지막 칸은 한 줄 전체 폭.
+ * 글자는 줄여 자르지 않고 필요하면 두 줄로 감싼다. 고른 칸은 배경색으로만 구분한다(글자 굵기·테두리는 그대로).
+ */
 export function ModeChips({ value, onChange }: { value: TravelMode; onChange: (mode: TravelMode) => void }) {
-  const { width, fontScale } = useWindowDimensions();
-  const wide = width >= 700 && fontScale <= 1.3;
   return <View style={c.modeGroup} accessibilityLabel="이동 방식">
-    {TRAVEL_MODES.map((item) => {
-      const on = value === item.value;
-      return <Pressable key={item.value} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange(item.value)} style={[c.mode, wide ? c.modeWide : c.modeCompact, on && c.modeOn]}>
-        <Text style={[c.modeText, on && c.modeTextOn]}>{item.label}</Text>
-      </Pressable>;
-    })}
+    {modeGridRows(TRAVEL_MODES).map((row) => <View key={row[0]!.value} style={c.modeRow}>
+      {row.map((item) => {
+        const on = value === item.value;
+        return <Pressable key={item.value} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange(item.value)} style={[c.mode, on && c.modeOn]}>
+          <Text style={[c.modeText, on && c.modeTextOn]}>{item.label}</Text>
+        </Pressable>;
+      })}
+    </View>)}
   </View>;
 }
 /** Quiet one-line status used inside sheets instead of large warning boxes. */
@@ -583,12 +599,12 @@ const c = StyleSheet.create({
   sheetContent: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 16, gap: 14 },
   sheetFooter: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 12, borderTopWidth: 1, borderColor: t.color.divider, gap: 8 },
   savedStar: { color: t.tone.amber.fg, fontSize: t.type.heading, width: 32, textAlign: 'center' },
-  modeGroup: { flexDirection: 'row', flexWrap: 'wrap', gap: t.space.xs },
-  modeCompact: { flexBasis: '48%', flexGrow: 1 },
-  modeWide: { flexGrow: 1 },
-  mode: { minHeight: 44, justifyContent: 'center', alignItems: 'center', paddingVertical: t.space.sm, paddingHorizontal: t.space.sm, borderRadius: 20, backgroundColor: t.color.sunken, borderWidth: 1, borderColor: t.color.border },
-  modeOn: { backgroundColor: t.color.primary, borderColor: t.color.primary },
-  modeText: { fontSize: t.type.small, textAlign: 'center', fontWeight: '600', color: t.color.text }, modeTextOn: { color: 'white', fontWeight: '800' },
+  modeGroup: { gap: t.space.xs },
+  modeRow: { flexDirection: 'row', gap: t.space.xs },
+  // flexBasis 0 + flexGrow 1: 한 줄의 칸들이 글자 길이와 상관없이 같은 폭. 마지막 홀수 칸은 혼자라 전체 폭.
+  mode: { flexGrow: 1, flexBasis: 0, minWidth: 0, minHeight: 44, justifyContent: 'center', alignItems: 'center', paddingVertical: t.space.sm, paddingHorizontal: t.space.sm, borderRadius: 12, backgroundColor: t.color.sunken },
+  modeOn: { backgroundColor: t.color.primary },
+  modeText: { fontSize: t.type.small, lineHeight: Math.round(t.type.small * 1.35), textAlign: 'center', fontWeight: '600', color: t.color.text }, modeTextOn: { color: 'white' },
   genderCaption: { fontSize: 13, fontWeight: '800', color: t.color.muted },
   segment: { flexDirection: 'row', backgroundColor: '#EDF0F5', borderRadius: 12, padding: 3 },
   segmentItem: { minHeight: 38, minWidth: 54, paddingHorizontal: 12, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },

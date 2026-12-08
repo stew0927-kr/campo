@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SourceNotice, type SourceProps } from '../content/SourceNotice.tsx';
 import { openPublicLink, publicLink } from '../../ui/external.ts';
@@ -11,6 +11,7 @@ import { DestinationActions } from '../content/DestinationActions.tsx';
 import { Badge, Body, Button, Card, Chips, Empty, Hero, Loading, Meta, Notice, Page, SearchField, SectionHeader, Segmented, TimelineSlot } from '../../ui/kit.tsx';
 import { theme as t, type Tone } from '../../ui/theme.ts';
 import { eventClock, eventDate, eventStatus, eventTiming } from './eventTime.ts';
+import { EVENT_CATEGORIES, eventCategoryChipLabels } from './eventCategories.ts';
 
 const CATEGORY_TONE: Record<EventCategory, Tone> = { 입학: 'blue', 설명회: 'green', 강연: 'navy', 행사: 'amber', 공지: 'navy' };
 const DEMO_NOTICE = '서버에서 행사 정보를 불러오지 못해 예시 정보를 표시합니다. 실제 일정은 학교 공식 공지를 확인해 주세요.';
@@ -23,6 +24,8 @@ export function EventsScreen({ data, active = true, sourceMode = 'demo', sourceN
   const selected = data.events.find((row) => row.id === selectedId);
   const items = selectEvents(data, category, query, period);
   const sections = eventSections(items);
+  // 분류 칩의 수: 분류만 빼고 지금 기간·검색어로 거른 행사 수(누르면 보일 수와 같다).
+  const categoryLabels = useMemo(() => eventCategoryChipLabels(selectEvents(data, '전체', query, period)), [data, query, period]);
   const pinnedCount = items.filter((event) => event.pinned).length;
   const noEvents = sourceMode === 'live' && data.events.length === 0;
   const close = useCallback(() => setSelectedId(null), []);
@@ -40,7 +43,7 @@ export function EventsScreen({ data, active = true, sourceMode = 'demo', sourceN
       <Page {...page}>
         {notice}
         <Segmented strong label="기간" labels={{ 전체: '전체 일정' }} values={['다가오는 행사', '전체'] as const} value={period} onChange={setPeriod} />
-        <Chips wrap values={['전체', '입학', '설명회', '강연', '행사', '공지'] as const} value={category} onChange={setCategory} />
+        <Chips wrap values={EVENT_CATEGORIES} labels={categoryLabels} value={category} onChange={setCategory} />
         <SearchField clearLabel="행사 검색어 지우기" label="학교행사 검색" placeholder="행사·장소·주최를 입력해 주세요" value={query} onChangeText={setQuery} />
         <View style={st.results}>
           <Text style={st.filters}>{`기간 ${period === '전체' ? '전체 일정' : period} · 분류 ${category}`}</Text>

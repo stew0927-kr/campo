@@ -50,7 +50,7 @@ describe('[1] 부스 이름 앞 「번호. 」 떼기 (boothDisplayName)', () =>
     const overlay = { booths: [{ id: 'b', name: '12. HVC 주점', number: 12, zone: '한마당 주점' }], gates: [] };
     expect(boothHeader(overlay, 'b')).toEqual({ name: 'HVC 주점', location: '한마당 주점 · 12번' });
     // 부스 목록은 오버레이 블록 줄(boothRows.ts, 이름은 boothDisplayName으로 번호를 뗀 것)이고 번호는 타일로만 보인다.
-    expect(FESTIVAL).toContain('<Text style={st.cardTitle}>{row.name}</Text>');
+    expect(FESTIVAL).toContain('<Text numberOfLines={2} style={st.boothName}>{row.name}</Text>');
     expect(FESTIVAL).toContain('title={boothDisplayName(stall.name)}');
     expect(FESTIVAL).toContain("{row.mapNumber ?? '·'}");
     expect(BOOTH_MAP).toContain('const name = boothDisplayName(stall.name);');

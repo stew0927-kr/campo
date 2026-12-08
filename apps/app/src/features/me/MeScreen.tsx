@@ -88,7 +88,6 @@ export function MeScreen({ active = true, contentMode = 'demo' }: { active?: boo
   }, [removed, canUndo]);
   return <Page quiet title="내정보">
     <View style={[s.hero, st.summary]}>
-      <View pointerEvents="none" style={s.heroRim} />
       <Text style={st.summaryLabel}>현재 기본 이동 방식</Text>
       <Text accessibilityRole="header" style={s.heroTitle}>{currentProfile.title}</Text>
       <View style={st.summaryMeta}>
@@ -184,15 +183,15 @@ function FavoriteRow({ item, first, onGo, onRemove }: { item: Destination; first
 const st = themedStyles((t) => ({
   section: { gap: t.space.sm },
   summary: { padding: t.space.md, gap: t.space.xs },
-  summaryLabel: { color: t.glass.onHero, fontSize: t.type.small, lineHeight: 19 },
-  summaryMeta: { flexDirection: 'row', flexWrap: 'wrap', columnGap: t.space.md, rowGap: t.space.xs, marginTop: t.space.sm, borderTopWidth: 1, borderColor: t.glass.heroRim, paddingTop: t.space.sm },
-  summaryValue: { color: t.color.surface, fontWeight: '800' },
+  summaryLabel: { color: t.color.muted, fontSize: t.type.small, lineHeight: 19 },
+  summaryMeta: { flexDirection: 'row', flexWrap: 'wrap', columnGap: t.space.md, rowGap: t.space.xs, marginTop: t.space.sm, borderTopWidth: 1, borderColor: t.color.divider, paddingTop: t.space.sm },
+  summaryValue: { color: t.color.text, fontWeight: '700' },
   card: { padding: t.space.md, gap: t.space.sm },
-  mode: { minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: t.space.sm, padding: t.space.md, borderRadius: t.radii.glass, borderWidth: 2, borderColor: t.glass.edge, backgroundColor: t.glass.fill },
-  modeOn: { borderColor: t.color.primary, backgroundColor: t.glass.fillStrong },
+  mode: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: t.space.sm, padding: t.space.md, borderRadius: t.radii.card, borderWidth: 1.5, borderColor: t.color.surface, backgroundColor: t.color.surface },
+  modeOn: { borderColor: t.color.primary },
   rowContent: { flex: 1, minWidth: 0, gap: t.space.xs },
   pressed: { backgroundColor: t.color.soft },
-  rowTitle: { fontSize: 16, lineHeight: 22, fontWeight: '800', color: t.color.text },
+  rowTitle: { fontSize: 15, lineHeight: 21, fontWeight: '700', color: t.color.text },
   secondaryText: { fontSize: t.type.small, lineHeight: 19, color: t.color.muted },
   modeDesc: { fontSize: t.type.small, lineHeight: 18, color: t.color.muted },
   radio: { width: 24, height: 24, borderRadius: t.radii.pill, borderWidth: 2, borderColor: t.color.muted, alignItems: 'center', justifyContent: 'center' },

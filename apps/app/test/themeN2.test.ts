@@ -31,7 +31,7 @@ const HEX = /#[0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?\b/g;
 describe('N2 palette tokens', () => {
   it('core colors match the agreed N2 table', () => {
     expect(theme.color).toMatchObject({
-      primary: '#0B6BFF', text: '#14202B', sage: '#2E8B6B', surface: '#FFFFFF', bg: '#F6F7F6', border: '#E2E7E5', muted: '#6C7A78',
+      primary: '#0B6BFF', text: '#14202B', sage: '#2E8B6B', surface: '#FFFFFF', bg: '#F6F7F6', border: '#E2E7E5', muted: '#65726F',
     });
   });
   it('supporting tokens follow N2', () => {
@@ -43,7 +43,7 @@ describe('N2 palette tokens', () => {
   it('status tones are the desaturated N2 amber/red/green; blue/navy/neutral derive from primary/ink/sub', () => {
     expect(theme.tone).toEqual({
       blue: { fg: '#0B6BFF', bg: '#E8F0FF' }, green: { fg: '#237A55', bg: '#E7F2ED' }, red: { fg: '#B3372F', bg: '#FBEAE8' },
-      amber: { fg: '#7A5A12', bg: '#FBF3E2' }, navy: { fg: '#14202B', bg: '#E9EEEC' }, neutral: { fg: '#6C7A78', bg: '#EEF1F0' },
+      amber: { fg: '#7A5A12', bg: '#FBF3E2' }, navy: { fg: '#14202B', bg: '#E9EEEC' }, neutral: { fg: '#65726F', bg: '#EEF1F0' },
     });
     expect(theme.color.warning).toBe(theme.tone.amber.fg);
     expect(theme.color.warningBg).toBe(theme.tone.amber.bg);
@@ -99,7 +99,8 @@ describe('no per-category colors', () => {
   });
   it('booth cards use one tone for every category badge and number tile', () => {
     expect(FESTIVAL).toContain("const BOOTH_TONE: Tone = 'navy';");
-    expect(FESTIVAL).toContain('tone={BOOTH_TONE} />');
+    // Flat redesign: the booth row shows its category as plain grey text (no badge); the number tile keeps the one tone.
+    expect(FESTIVAL).toContain("row.closed ? '휴무' : boothCategoryLabel(row.category)");
     expect(FESTIVAL).toContain("t.tone[row.closed ? 'neutral' : BOOTH_TONE]");
   });
   it('timetable groups share one tone; only the artist row is emphasised (solid)', () => {

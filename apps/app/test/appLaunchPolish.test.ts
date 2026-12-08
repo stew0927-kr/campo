@@ -55,11 +55,11 @@ describe('축제 탭 안내 전환 줄: 한 줄 · 낮은 높이 · 라벨이 �
     expect(labelWidth('부스', 13)).toBe(Math.ceil(2 * 13 * 1.02));
     expect(labelWidth('입장·동선', 13)).toBeLessThan(labelWidth('타임테이블', 13));
   });
-  it('고른 칸만 CAMPO 네이비로 채우고 흰 글자(대비 4.5:1 이상). 탭 역할·선택 상태·한 줄 라벨', () => {
-    expect(theme.color.brand).toBe('#0E4A84');
-    expect(contrast('#FFFFFF', theme.color.brand)).toBeGreaterThan(4.5);
+  it('밑줄 탭: 고른 칸만 진한 글자와 2px 밑줄(색 채운 버튼 없음). 탭 역할·선택 상태·한 줄 라벨', () => {
     expect(contrast(theme.color.text, '#FFFFFF')).toBeGreaterThan(4.5);
-    expect(SWITCH).toContain('cellOn: { backgroundColor: t.color.brand }');
+    expect(contrast(theme.color.muted, '#FFFFFF')).toBeGreaterThan(4.5);
+    expect(SWITCH).toContain('cellOn: { borderBottomColor: t.color.text }');
+    expect(SWITCH).not.toContain('t.color.brand');
     expect(SWITCH).toContain('accessibilityRole="tablist"');
     expect(SWITCH).toContain('accessibilityRole="tab" accessibilityLabel={labels[item]} accessibilityState={{ selected: on }}');
     expect(SWITCH).toContain('<Text numberOfLines={1} style={[s.text, on && s.textOn]}>{labels[item]}</Text>');

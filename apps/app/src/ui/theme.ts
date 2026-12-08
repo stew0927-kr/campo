@@ -10,7 +10,7 @@
 export const N2_THEME = {
   color: {
     bg: '#F6F7F6', surface: '#FFFFFF', sunken: '#EFF2F0',
-    text: '#14202B', muted: '#6C7A78', faint: '#8C9896', disabled: '#A5AEAC',
+    text: '#14202B', muted: '#65726F', faint: '#8C9896', disabled: '#A5AEAC',
     primary: '#0B6BFF', primaryPressed: '#0A5CDB', soft: '#E8F0FF', softStrong: '#D4E4FF', primaryLight: '#86B3FF',
     sage: '#2E8B6B', sageSoft: 'rgba(46, 139, 107, 0.12)',
     border: '#E2E7E5', borderStrong: '#D3DAD8', divider: '#EDF0EF',
@@ -82,13 +82,14 @@ export const N2_THEME = {
   /** Status tints for badges and banners (text color on a light tint of the same hue). Desaturated for N2. */
   tone: {
     blue: { fg: '#0B6BFF', bg: '#E8F0FF' }, green: { fg: '#237A55', bg: '#E7F2ED' }, red: { fg: '#B3372F', bg: '#FBEAE8' },
-    amber: { fg: '#7A5A12', bg: '#FBF3E2' }, navy: { fg: '#14202B', bg: '#E9EEEC' }, neutral: { fg: '#6C7A78', bg: '#EEF1F0' },
+    amber: { fg: '#7A5A12', bg: '#FBF3E2' }, navy: { fg: '#14202B', bg: '#E9EEEC' }, neutral: { fg: '#65726F', bg: '#EEF1F0' },
   },
   space: { xs: 4, sm: 8, md: 16, lg: 24 },
-  /** Radius follows hierarchy: floating pills > sheets > cards > buttons. */
-  radius: 16,
-  radii: { pill: 999, sheet: 24, hero: 28, glass: 22, card: 16, button: 12, field: 12 },
-  type: { display: 30, title: 24, heading: 17, body: 15, small: 13, micro: 12 },
+  /** Radius follows hierarchy: floating pills > sheets > cards > buttons. Flat redesign: smaller, quieter corners. */
+  radius: 12,
+  radii: { pill: 999, sheet: 20, hero: 14, glass: 12, card: 12, button: 10, field: 10 },
+  /** Type scale (flat redesign): page title 22, section 17, body 15, secondary 13, caption 12. */
+  type: { display: 24, title: 22, heading: 17, body: 15, small: 13, micro: 12 },
 } as const;
 
 /** Deep-widened token shape: same keys as N2, any string/number values (so other palettes can fill it). */

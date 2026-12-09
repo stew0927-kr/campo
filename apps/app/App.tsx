@@ -17,7 +17,7 @@ import { EssayScreen } from './src/features/essay/EssayScreen.tsx';
 import { useAppContent } from './src/features/content/useAppContent.ts';
 import { Loading } from './src/ui/kit.tsx';
 import { BootSplash } from './src/ui/BootSplash.tsx';
-import { setLargeText, setThemeMode, theme, type ThemeMode } from './src/ui/theme.ts';
+import { modeFor, setLargeText, setThemeMode, theme, type ThemeMode } from './src/ui/theme.ts';
 import { SCREEN_MS, isReduceMotionSetting, motionMs, setReduceMotionSetting, useReducedMotion } from './src/ui/motion.ts';
 // Memoised screens: a tab switch re-renders only the two screens whose `active` flips (their other props are stable).
 const MapTab = memo(MapScreen);
@@ -98,12 +98,13 @@ function AppContent({ content }: { content: ReturnType<typeof useAppContent> }) 
 function Appearance() {
   const a11y = useAppSelector((s) => s.a11y);
   const content = useAppContent();
-  const mode: ThemeMode = a11y.highContrast ? 'hc' : 'n2';
+  const mode: ThemeMode = modeFor(a11y);
   setThemeMode(mode);
   setLargeText(a11y.largeText);
   setReduceMotionSetting(a11y.reduceMotion);
-  return <><AppContent key={`${mode}-${a11y.largeText}`} content={content} /><BootSplash ready={content.status === 'ready'} /></>;
+  // 다크 모드에서는 상태 표시줄 글자를 밝게 한다.
+  return <><StatusBar style={mode === 'dark' ? 'light' : 'dark'} /><AppContent key={`${mode}-${a11y.largeText}`} content={content} /><BootSplash ready={content.status === 'ready'} /></>;
 }
 export default function App() {
-  return <SafeAreaProvider><AppStateProvider favoritesStorage={deviceFavorites} defaultModeStorage={deviceDefaultMode} a11yStorage={deviceA11y}><StatusBar style="dark" /><Appearance /></AppStateProvider></SafeAreaProvider>;
+  return <SafeAreaProvider><AppStateProvider favoritesStorage={deviceFavorites} defaultModeStorage={deviceDefaultMode} a11yStorage={deviceA11y}><Appearance /></AppStateProvider></SafeAreaProvider>;
 }

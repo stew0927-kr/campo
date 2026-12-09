@@ -1,10 +1,11 @@
-export interface A11ySettings { largeText: boolean; highContrast: boolean; reduceMotion: boolean }
+/** 화면 설정. `darkMode`는 2026-12-09에 더했다(예전 파일에는 없어서 false로 읽는다). */
+export interface A11ySettings { largeText: boolean; highContrast: boolean; reduceMotion: boolean; darkMode: boolean }
 export interface A11yStorage {
   read(): Promise<A11ySettings | null>;
   write(settings: A11ySettings): Promise<void>;
 }
-export const DEFAULT_A11Y: A11ySettings = { largeText: false, highContrast: false, reduceMotion: false };
-const KEYS = ['largeText', 'highContrast', 'reduceMotion'] as const;
+export const DEFAULT_A11Y: A11ySettings = { largeText: false, highContrast: false, reduceMotion: false, darkMode: false };
+const KEYS = ['largeText', 'highContrast', 'reduceMotion', 'darkMode'] as const;
 
 async function settingsFile() {
   const fs = await import('expo-file-system/legacy');
@@ -32,7 +33,7 @@ export const deviceA11y: A11yStorage = {
   },
   async write(settings) {
     const { fs, path } = await settingsFile();
-    const { largeText, highContrast, reduceMotion } = settings;
-    await fs.writeAsStringAsync(path, JSON.stringify({ largeText, highContrast, reduceMotion }));
+    const { largeText, highContrast, reduceMotion, darkMode } = settings;
+    await fs.writeAsStringAsync(path, JSON.stringify({ largeText, highContrast, reduceMotion, darkMode }));
   },
 };

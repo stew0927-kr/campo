@@ -23,6 +23,10 @@ export const N2_THEME = {
     scrim: 'rgba(20, 32, 43, 0.32)', inkOverlay: 'rgba(20, 32, 43, 0.9)', primaryHalo: 'rgba(11, 107, 255, 0.35)',
     /** Text/glyphs drawn on solid primary, ink, sage or brand fills. */
     onSolid: '#FFFFFF', onDarkDanger: '#F6CFCA',
+    /** Label colour on a primary button (white here; dark ink in dark mode, whose primary is a light blue). */
+    onPrimary: '#FFFFFF',
+    /** Dark ink for pins and tags drawn on the map or a photo, which stay light in every mode. */
+    ink: '#14202B',
     /** Shadow base (rgb 20, 32, 43); opacity is set by each shadow. */
     shadow: '#14202B',
     /** Grey alternative routes on the map and their label pill text. */
@@ -124,7 +128,7 @@ export const HC_THEME: Theme = {
     warning: '#5C4206', warningBg: '#F6E9CE', warningBorder: 'rgba(92, 66, 6, 0.4)',
     warningStrong: '#7A5A12', warningMild: '#A8781C', warningBgOn: '#EFD9A8',
     scrim: 'rgba(0, 0, 0, 0.45)', inkOverlay: 'rgba(0, 0, 0, 0.92)', primaryHalo: 'rgba(0, 70, 184, 0.4)',
-    shadow: '#000000',
+    shadow: '#000000', ink: '#000000',
     altRoute: '#5F646C', altRouteText: '#2B2F35',
     attributionBg: 'rgba(255, 255, 255, 0.95)', labelBg: 'rgba(255, 255, 255, 0.96)', labelDimBg: 'rgba(241, 243, 242, 0.9)',
   },
@@ -151,11 +155,59 @@ export const HC_THEME: Theme = {
   type: N2_THEME.type,
 };
 
-export type ThemeMode = 'n2' | 'hc';
+/**
+ * Dark mode (다크 모드). Same keys as N2. Pages and cards turn dark navy-grey with light text; primary becomes a light
+ * blue with dark labels on it (white on a blue light enough to read as a link on dark would fall below 4.5:1).
+ * The map itself (OSM raster, facility glyphs, map art, photo overlays) stays light, so those groups keep N2 values and
+ * pins drawn on it use `ink`. Every text pairing here clears WCAG AA.
+ */
+export const DARK_THEME: Theme = {
+  color: {
+    ...N2_THEME.color,
+    bg: '#0F1720', surface: '#18222D', sunken: '#1F2A36',
+    text: '#E8EEF2', muted: '#A3B0BB', faint: '#8794A0', disabled: '#5D6976',
+    primary: '#5B9BFF', primaryPressed: '#4A8BF0', soft: '#1A2C47', softStrong: '#223A5E', primaryLight: '#86B3FF',
+    sage: '#5CC097', sageSoft: 'rgba(92, 192, 151, 0.16)',
+    border: '#2B3744', borderStrong: '#3A4756', divider: '#232E3A',
+    field: '#222D39', control: '#4D5A68',
+    warning: '#E8C877', warningBg: '#2E2712', warningBorder: 'rgba(232, 200, 119, 0.22)',
+    scrim: 'rgba(0, 0, 0, 0.5)', primaryHalo: 'rgba(91, 155, 255, 0.35)',
+    onPrimary: '#0B1520',
+    shadow: '#000000',
+  },
+  facility: N2_THEME.facility,
+  mapArt: N2_THEME.mapArt,
+  photo: N2_THEME.photo,
+  glass: {
+    ...N2_THEME.glass,
+    fill: 'rgba(24, 34, 45, 0.92)', fillStrong: 'rgba(24, 34, 45, 0.97)', fillSoft: 'rgba(24, 34, 45, 0.85)',
+    blurFill: 'rgba(24, 34, 45, 0.85)', ghost: 'rgba(24, 34, 45, 0.9)', control: 'rgba(24, 34, 45, 0.95)',
+    rim: 'rgba(255, 255, 255, 0.08)', edge: 'rgba(255, 255, 255, 0.1)', track: 'rgba(255, 255, 255, 0.08)',
+    tint: 'rgba(91, 155, 255, 0.12)', line: 'rgba(91, 155, 255, 0.3)',
+  },
+  tone: {
+    blue: { fg: '#86B3FF', bg: '#1A2C47' }, green: { fg: '#6FCF9F', bg: '#16302A' }, red: { fg: '#FF8A80', bg: '#3A1E1E' },
+    amber: { fg: '#E8C877', bg: '#33290F' }, navy: { fg: '#E8EEF2', bg: '#26323E' }, neutral: { fg: '#A3B0BB', bg: '#222D39' },
+  },
+  band: {
+    blue: { ...N2_THEME.band.blue, liveCard: '#1A2C47' },
+    night: { ...N2_THEME.band.night, bg: '#0A121E', line: '#1E2A3C', liveCard: '#283218' },
+  },
+  space: N2_THEME.space,
+  radius: N2_THEME.radius,
+  radii: N2_THEME.radii,
+  type: N2_THEME.type,
+};
+
+export type ThemeMode = 'n2' | 'hc' | 'dark';
 let currentMode: ThemeMode = 'n2';
 let largeText = false;
 
-export function themeFor(mode: ThemeMode): Theme { return mode === 'hc' ? HC_THEME : N2_THEME; }
+export function themeFor(mode: ThemeMode): Theme { return mode === 'hc' ? HC_THEME : mode === 'dark' ? DARK_THEME : N2_THEME; }
+/** 고대비가 켜져 있으면 고대비(밝은 화면)가 다크 모드보다 우선한다. */
+export function modeFor(settings: { highContrast: boolean; darkMode?: boolean }): ThemeMode {
+  return settings.highContrast ? 'hc' : settings.darkMode ? 'dark' : 'n2';
+}
 export function getThemeMode(): ThemeMode { return currentMode; }
 export function setThemeMode(mode: ThemeMode): void { currentMode = mode; }
 /** 큰 글씨 모드. `themedStyles`가 켜져 있을 때 fontSize·lineHeight를 1.15배로 키운다. */

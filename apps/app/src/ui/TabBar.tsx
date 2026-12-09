@@ -4,6 +4,7 @@ import { Image } from 'expo-image';
 import { FESTIVAL_ICON_OFF } from './festivalIcon.ts';
 import { TABS, type Tab } from '../state/model.ts';
 import { themedStyles } from './themedStyles.ts';
+import { theme as t } from './theme.ts';
 import { screenLayout } from './layout.ts';
 const SHORT_LABELS: Record<Tab, string> = { '지도·길찾기': '지도', '논술': '논술', '축제': '축제', '학교행사': '행사', '내정보': '내정보' };
 // TABS(state/model.ts) 순서(논술·축제·지도·길찾기·학교행사·내정보)와 같은 순서로 맞춘다.
@@ -34,7 +35,8 @@ export const TabBar = memo(function TabBar({ tab, onChange }: { tab: Tab; onChan
 const TabButton = memo(function TabButton({ name, index, on, onPress }: { name: Tab; index: number; on: boolean; onPress: (name: Tab) => void }) {
   return <Pressable accessibilityRole="tab" accessibilityLabel={name} accessibilityState={{ selected: on }} onPress={() => onPress(name)}
     style={({ pressed }) => [s.tab, pressed && s.pressed]}>
-    <Image accessible={false} source={on ? ICONS[index]!.on : ICONS[index]!.off} style={[s.icon, index === 2 && s.mapIcon]} contentFit="contain" />
+    {/* 아이콘(PNG)은 글자와 같은 색으로 칠한다 — 다크 모드에서도 꺼진 탭 아이콘이 바탕에 묻히지 않는다. */}
+    <Image accessible={false} source={on ? ICONS[index]!.on : ICONS[index]!.off} tintColor={on ? t.color.primary : t.color.muted} style={[s.icon, index === 2 && s.mapIcon]} contentFit="contain" />
     <Text numberOfLines={1} style={[s.label, on && s.active]}>{SHORT_LABELS[name]}</Text>
   </Pressable>;
 });

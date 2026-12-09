@@ -98,7 +98,7 @@ export function Segmented<T extends string>({ values, value, onChange, labels, l
 }
 export function Badge({ label, tone = 'neutral', solid = false }: { label: string; tone?: Tone; solid?: boolean }) {
   const c = t.tone[tone];
-  return <View style={[s.badge, { backgroundColor: solid ? c.fg : c.bg }]}><Text numberOfLines={1} style={[s.badgeText, { color: solid ? t.color.onSolid : c.fg }]}>{label}</Text></View>;
+  return <View style={[s.badge, { backgroundColor: solid ? c.fg : c.bg }]}><Text numberOfLines={1} style={[s.badgeText, { color: solid ? t.color.surface : c.fg }]}>{label}</Text></View>;
 }
 /** Section title with an optional caption and a trailing element (count badge, small action). */
 export function SectionHeader({ title, caption, trailing }: { title: string; caption?: string | null; trailing?: ReactNode }) {
@@ -244,14 +244,14 @@ export const s = themedStyles((t) => ({
   buttonCompact: { minHeight: 44, paddingVertical: 10, paddingHorizontal: 14 },
   buttonPressed: { backgroundColor: t.color.primaryPressed }, disabled: { opacity: 0.4 },
   secondary: { backgroundColor: t.color.soft }, ghost: { backgroundColor: t.color.surface, borderWidth: 1, borderColor: t.color.border }, secondaryPressed: { backgroundColor: t.color.softStrong },
-  buttonText: { color: 'white', fontSize: t.type.body, fontWeight: '600', textAlign: 'center', flexShrink: 1, lineHeight: 21 },
+  buttonText: { color: t.color.onPrimary, fontSize: t.type.body, fontWeight: '600', textAlign: 'center', flexShrink: 1, lineHeight: 21 },
   link: { color: t.color.primary, fontSize: 14, fontWeight: '600', textAlign: 'center', flexShrink: 1, lineHeight: 20 },
   cellRow: { flex: 1, minWidth: 0 }, cellStacked: { alignSelf: 'stretch' },
   chips: { gap: 8, paddingVertical: 2 },
   chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: t.radii.pill, borderWidth: 1, borderColor: t.color.border, backgroundColor: t.color.surface },
   wrappedChips: { flexDirection: 'row', flexWrap: 'wrap' },
   selected: { backgroundColor: t.color.text, borderColor: t.color.text },
-  chipText: { color: t.color.text, fontSize: 14, fontWeight: '500' }, chipTextSelected: { color: 'white', fontWeight: '600' },
+  chipText: { color: t.color.text, fontSize: 14, fontWeight: '500' }, chipTextSelected: { color: t.color.surface, fontWeight: '600' },
   segTrack: { padding: 3, backgroundColor: t.color.field }, segRow: { flexDirection: 'row', gap: 3 },
   seg: { flex: 1, minHeight: 44, minWidth: 0, borderRadius: 8, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
   segOn: { backgroundColor: t.color.surface, shadowColor: t.color.shadow, shadowOpacity: 0.08, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, elevation: 1 },

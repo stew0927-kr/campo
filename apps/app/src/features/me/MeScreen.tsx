@@ -110,6 +110,14 @@ export function MeScreen({ active = true, contentMode = 'demo' }: { active?: boo
     </View>
 
     <View style={st.section}>
+      <SectionHeader title="화면" />
+      <Card style={st.card}>
+        <SwitchRow label="다크 모드" hint="어두운 바탕에 밝은 글자로 바꿉니다. 고대비를 켜면 고대비가 먼저 적용됩니다." value={a11y.darkMode}
+          onChange={(next) => dispatch({ type: 'a11y', a11y: { darkMode: next } })} />
+      </Card>
+    </View>
+
+    <View style={st.section}>
       <SectionHeader title="접근성" />
       <Card style={st.card}>
         {A11Y_OPTIONS.map((option) => <SwitchRow key={option.key} label={option.label} hint={option.hint} value={a11y[option.key]}

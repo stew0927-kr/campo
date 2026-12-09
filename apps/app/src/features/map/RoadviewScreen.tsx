@@ -158,7 +158,7 @@ const s = themedStyles(({ photo: p }) => ({
   cardTitle: { flexShrink: 1, fontSize: 19, fontWeight: '900', color: t.color.text, letterSpacing: -0.3 },
   tag: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 },
   // 실내·실외는 색이 아니라 글자(「실내」「실외」)로 구분한다(N2: 분류별 색 없음).
-  tagIndoor: { backgroundColor: t.color.text }, tagOutdoor: { backgroundColor: t.color.text },
+  tagIndoor: { backgroundColor: t.color.ink }, tagOutdoor: { backgroundColor: t.color.ink },
   tagText: { color: t.color.onSolid, fontSize: 12, fontWeight: '800' },
   cardLine: { fontSize: 14, color: t.color.muted, lineHeight: 20 },
   cardGuide: { fontSize: 15, color: t.color.text, fontWeight: '800', lineHeight: 21 },

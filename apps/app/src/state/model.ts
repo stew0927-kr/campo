@@ -37,7 +37,7 @@ export interface AppState {
 // 가운데 탭(지도·길찾기)에서 시작한다. TABS의 순서(화면 배치용)와는 독립적으로 고정한다.
 // a11y는 deviceA11y.ts의 DEFAULT_A11Y와 같은 값(순환 import를 피하려고 타입만 가져온다).
 export const INITIAL_STATE: AppState = { tab: '지도·길찾기', defaultMode: 'shortest', favorites: [], intent: null, sequence: 0, lastEstimate: null,
-  a11y: { largeText: false, highContrast: false, reduceMotion: false, darkMode: false } };
+  a11y: { largeText: false, highContrast: false, reduceMotion: false, darkMode: false, language: 'ko' } };
 export type Action =
   | { type: 'tab'; tab: Tab }
   | { type: 'navigate'; destination: Destination }
@@ -66,8 +66,9 @@ export function appReducer(state: AppState, action: Action): AppState {
       const highContrast = action.a11y.highContrast ?? prev.highContrast;
       const reduceMotion = action.a11y.reduceMotion ?? prev.reduceMotion;
       const darkMode = action.a11y.darkMode ?? prev.darkMode;
+      const language = action.a11y.language ?? prev.language;
       return largeText === prev.largeText && highContrast === prev.highContrast && reduceMotion === prev.reduceMotion && darkMode === prev.darkMode
-        ? state : { ...state, a11y: { largeText, highContrast, reduceMotion, darkMode } };
+        && language === prev.language ? state : { ...state, a11y: { largeText, highContrast, reduceMotion, darkMode, language } };
     }
     case 'clearEstimate': return state.lastEstimate === null ? state : { ...state, lastEstimate: null };
     case 'restoreFavorites': return { ...state, favorites: action.favorites };

@@ -2,6 +2,7 @@ import { Children, createContext, useContext, useEffect, useRef, useState, type 
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import { Aura, Glass } from './glass.tsx';
 import { Icon, type IconName } from './icons.tsx';
+import { tr, trNode } from '../i18n/strings.ts';
 import { screenLayout } from './layout.ts';
 import { theme as t, type Theme, type Tone } from './theme.ts';
 import { themedStyles } from './themedStyles.ts';
@@ -31,6 +32,7 @@ export function Page({ title, subtitle, eyebrow, trailing, children, resetKey, q
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   useEffect(() => { scroll.current?.scrollTo({ y: 0, animated: false }); }, [resetKey]);
   const colors = band ? t.band[bandTone] : null;
+  title = tr(title); subtitle = subtitle && tr(subtitle); eyebrow = eyebrow && tr(eyebrow);
   const header = <View style={s.pageHeader}>
     <View style={{ flex: 1, gap: 2 }}>
       {eyebrow && <Text style={[s.eyebrow, colors && { color: colors.muted }]}>{eyebrow}</Text>}
@@ -71,19 +73,20 @@ export function ActionCell({ children }: { children: ReactNode }) {
 export function Card({ children, style, tint, strength, raised }: { raised?: boolean; children: ReactNode; style?: StyleProp<ViewStyle>; tint?: string; strength?: 'soft' | 'regular' | 'strong' }) {
   return <Glass style={[s.card, style]} {...(raised === undefined ? {} : { raised })} {...(tint ? { tint } : {})} {...(strength ? { strength } : {})}>{children}</Glass>;
 }
-export function Heading({ children }: { children: ReactNode }) { return <Text accessibilityRole="header" style={s.heading}>{children}</Text>; }
-export function Body({ children, strong = false }: { children: ReactNode; strong?: boolean }) { return <Text style={[s.body, strong && s.bodyStrong]}>{children}</Text>; }
-export function Caption({ children }: { children: ReactNode }) { return <Text style={s.caption}>{children}</Text>; }
-export function Notice({ children }: { children: ReactNode }) { return <View style={s.notice}><Text style={s.warning}>{children}</Text></View>; }
+export function Heading({ children }: { children: ReactNode }) { return <Text accessibilityRole="header" style={s.heading}>{trNode(children)}</Text>; }
+export function Body({ children, strong = false }: { children: ReactNode; strong?: boolean }) { return <Text style={[s.body, strong && s.bodyStrong]}>{trNode(children)}</Text>; }
+export function Caption({ children }: { children: ReactNode }) { return <Text style={s.caption}>{trNode(children)}</Text>; }
+export function Notice({ children }: { children: ReactNode }) { return <View style={s.notice}><Text style={s.warning}>{trNode(children)}</Text></View>; }
 type ButtonTone = 'primary' | 'secondary' | 'ghost';
 /** `label` overrides what screen readers say when the visible title is short (e.g. 「길찾기」 next to a gate name). */
 export function Button({ title, onPress, disabled = false, secondary = false, tone, compact = false, label }: { title: string; onPress: () => void; disabled?: boolean; secondary?: boolean; tone?: ButtonTone; compact?: boolean; label?: string }) {
   const kind: ButtonTone = tone ?? (secondary ? 'secondary' : 'primary');
+  title = tr(title);
   return <Pressable accessibilityRole="button" {...(label ? { accessibilityLabel: label } : {})} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={({ pressed }) => [s.button, compact && s.buttonCompact, kind === 'secondary' && s.secondary, kind === 'ghost' && s.ghost, pressed && !disabled && (kind === 'primary' ? s.buttonPressed : s.secondaryPressed), disabled && s.disabled]}><Text style={kind === 'primary' ? s.buttonText : s.link}>{title}</Text></Pressable>;
 }
 /** Scrollable filter pills on a glass track. */
 export function Chips<T extends string>({ values, value, onChange, wrap = false, labels }: { values: readonly T[]; value: T; onChange: (value: T) => void; wrap?: boolean; labels?: Partial<Record<T, string>> }) {
-  const chips = values.map((item) => <Pressable key={item} accessibilityRole="button" accessibilityState={{ selected: value === item }} onPress={() => onChange(item)} style={[s.chip, value === item && s.selected]}><Text style={[s.chipText, value === item && s.chipTextSelected]}>{labels?.[item] ?? item}</Text></Pressable>);
+  const chips = values.map((item) => <Pressable key={item} accessibilityRole="button" accessibilityState={{ selected: value === item }} onPress={() => onChange(item)} style={[s.chip, value === item && s.selected]}><Text style={[s.chipText, value === item && s.chipTextSelected]}>{tr(labels?.[item] ?? item)}</Text></Pressable>);
   return wrap ? <View style={[s.chips, s.wrappedChips]}>{chips}</View>
     : <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>{chips}</ScrollView>;
 }
@@ -92,16 +95,18 @@ export function Segmented<T extends string>({ values, value, onChange, labels, l
   return <Glass radius={16} strength="soft" raised={false} style={s.segTrack}>
     <View accessibilityRole="tablist" accessibilityLabel={label} style={s.segRow}>{values.map((item) => {
       const on = item === value;
-      return <Pressable key={item} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange(item)} style={[s.seg, on && s.segOn, on && strong && s.selected]}><Text numberOfLines={strong ? undefined : 1} style={[s.segText, on && s.segTextOn, on && strong && s.chipTextSelected]}>{labels?.[item] ?? item}</Text></Pressable>;
+      return <Pressable key={item} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange(item)} style={[s.seg, on && s.segOn, on && strong && s.selected]}><Text numberOfLines={strong ? undefined : 1} style={[s.segText, on && s.segTextOn, on && strong && s.chipTextSelected]}>{tr(labels?.[item] ?? item)}</Text></Pressable>;
     })}</View>
   </Glass>;
 }
 export function Badge({ label, tone = 'neutral', solid = false }: { label: string; tone?: Tone; solid?: boolean }) {
   const c = t.tone[tone];
+  label = tr(label);
   return <View style={[s.badge, { backgroundColor: solid ? c.fg : c.bg }]}><Text numberOfLines={1} style={[s.badgeText, { color: solid ? t.color.surface : c.fg }]}>{label}</Text></View>;
 }
 /** Section title with an optional caption and a trailing element (count badge, small action). */
 export function SectionHeader({ title, caption, trailing }: { title: string; caption?: string | null; trailing?: ReactNode }) {
+  title = tr(title); caption = caption && tr(caption);
   return <View style={s.section}>
     <View style={{ flex: 1, gap: 2 }}><Text accessibilityRole="header" style={s.sectionTitle}>{title}</Text>{caption ? <Text style={s.caption}>{caption}</Text> : null}</View>
     {trailing}
@@ -110,6 +115,7 @@ export function SectionHeader({ title, caption, trailing }: { title: string; cap
 /** Summary card for the one thing each tab is about: a flat white card with a small label, a title and inline stats. */
 export function Hero({ eyebrow, title, subtitle, children }: { eyebrow?: string | null; title: string; subtitle?: string | null; children?: ReactNode }) {
   const band = useBand();
+  eyebrow = eyebrow && tr(eyebrow); subtitle = subtitle && tr(subtitle);
   // 색 띠 안에서는 카드 없이 띠 위에 바로 글자를 둔다(흰 글자·옅은 보조 글자).
   return <View style={band ? s.heroOnBand : s.hero}>
     {eyebrow ? <Text style={[s.heroEyebrow, band && { color: band.muted }]}>{eyebrow}</Text> : null}
@@ -121,6 +127,7 @@ export function Hero({ eyebrow, title, subtitle, children }: { eyebrow?: string 
 /** One fact inside a hero: value over a small label, separated from its neighbours by a hairline (no boxes). */
 export function HeroStat({ value, label, wrap = false }: { value: string; label: string; wrap?: boolean }) {
   const band = useBand();
+  value = tr(value); label = tr(label);
   return <View style={[s.heroStat, wrap && { flexGrow: 1, flexBasis: 'auto' }]}>
     <Text numberOfLines={wrap ? 0 : 1} style={[s.heroStatValue, band && { color: band.fg }]}>{value}</Text>
     <Text numberOfLines={wrap ? 0 : 2} style={[s.heroStatLabel, band && { color: band.muted }]}>{label}</Text>
@@ -136,6 +143,7 @@ export function HeroStats({ children }: { children: ReactNode }) {
 /** Tinted notice banner: traffic changes, pinned notices, safety. `icon` is a drawn line icon (never emoji) in the tone colour. */
 export function Banner({ title, body, tone = 'amber', icon }: { title: string; body?: string | null; tone?: Tone; icon?: IconName }) {
   const c = t.tone[tone];
+  title = tr(title); body = body && tr(body);
   return <View accessibilityRole="alert" style={[s.banner, { backgroundColor: c.bg, borderColor: `${c.fg}33` }]}>
     {icon ? <Icon name={icon} color={c.fg} size={20} /> : null}
     <View style={{ flex: 1, gap: 2 }}><Text style={[s.bannerTitle, { color: c.fg }]}>{title}</Text>{body ? <Text style={[s.bannerBody, { color: t.color.text }]}>{body}</Text> : null}</View>
@@ -152,13 +160,13 @@ export function IconBubble({ glyph, icon, tone = 'blue', size = 40 }: { glyph?: 
 }
 /** Label/value line, e.g. 운영 10:00 ~ 20:00. */
 export function Meta({ label, value }: { label: string; value: string }) {
-  return <View style={s.meta}><Text style={s.metaLabel}>{label}</Text><Text style={s.metaValue}>{value}</Text></View>;
+  return <View style={s.meta}><Text style={s.metaLabel}>{tr(label)}</Text><Text style={s.metaValue}>{value}</Text></View>;
 }
 /** A glass search field with a leading glyph. */
 export function SearchField({ value, onChangeText, placeholder, label, clearLabel }: { value: string; onChangeText: (value: string) => void; placeholder: string; label: string; clearLabel?: string }) {
   return <Glass radius={t.radii.field + 4} strength="strong" raised={false} style={s.searchWrap}>
     <Text style={s.searchGlyph}>⌕</Text>
-    <TextInput accessibilityLabel={label} placeholder={placeholder} placeholderTextColor={clearLabel ? t.color.muted : t.color.faint} value={value} onChangeText={onChangeText} style={s.searchInput} />
+    <TextInput accessibilityLabel={tr(label)} placeholder={tr(placeholder)} placeholderTextColor={clearLabel ? t.color.muted : t.color.faint} value={value} onChangeText={onChangeText} style={s.searchInput} />
     {clearLabel && value.length > 0 && <Pressable accessibilityRole="button" accessibilityLabel={clearLabel} onPress={() => onChangeText('')} style={s.searchClear}>
       <Text style={s.searchGlyph}>×</Text>
     </Pressable>}
@@ -169,7 +177,7 @@ export function TimelineSlot({ time, caption, last = false, children }: { time: 
   return <View style={[s.tlRow, !last && s.tlGap]}>
     <View style={s.tlRail}>
       <Text style={s.tlTime}>{time}</Text>
-      {caption ? <Text style={s.tlCaption}>{caption}</Text> : null}
+      {caption ? <Text style={s.tlCaption}>{tr(caption)}</Text> : null}
     </View>
     <View style={s.tlBody}>{children}</View>
   </View>;
@@ -177,6 +185,7 @@ export function TimelineSlot({ time, caption, last = false, children }: { time: 
 /** Collapsible section so long rules (safety, items) do not stretch the page. Closed by default. `icon` draws a small tinted tile. */
 export function Disclosure({ title, caption, icon, tone = 'navy', defaultOpen = false, children }: { title: string; caption?: string | null; icon?: IconName; tone?: Tone; defaultOpen?: boolean; children: ReactNode }) {
   const [open, setOpen] = useState(defaultOpen);
+  title = tr(title); caption = caption && tr(caption);
   return <Glass style={s.disclosure}>
     <Pressable accessibilityRole="button" accessibilityLabel={`${title} ${open ? '접기' : '펼치기'}`} accessibilityState={{ expanded: open }} onPress={() => setOpen((old) => !old)} style={s.disclosureHead}>
       {icon ? <IconBubble icon={icon} tone={tone} size={32} /> : null}
@@ -189,10 +198,10 @@ export function Disclosure({ title, caption, icon, tone = 'navy', defaultOpen = 
 /** Bullet list for rules and notices. */
 export function Bullets({ items }: { items: readonly string[] }) {
   // 불릿은 고정 폭 칸(16)에 두어, 여러 줄로 넘어가는 항목도 본문 시작선이 모두 같다(매달린 들여쓰기).
-  return <View style={{ gap: 6 }}>{items.map((item, index) => <View key={`${index}:${item}`} style={{ flexDirection: 'row', alignItems: 'flex-start' }}><Text style={s.bullet}>•</Text><Text style={[s.body, { flex: 1, minWidth: 0 }]}>{item}</Text></View>)}</View>;
+  return <View style={{ gap: 6 }}>{items.map((item, index) => <View key={`${index}:${item}`} style={{ flexDirection: 'row', alignItems: 'flex-start' }}><Text style={s.bullet}>•</Text><Text style={[s.body, { flex: 1, minWidth: 0 }]}>{tr(item)}</Text></View>)}</View>;
 }
 export function Divider() { return <View style={s.divider} />; }
-export function Empty({ message }: { message: string }) { return <View style={s.empty}><Text style={s.emptyText}>{message}</Text></View>; }
+export function Empty({ message }: { message: string }) { return <View style={s.empty}><Text style={s.emptyText}>{tr(message)}</Text></View>; }
 export function Loading() { return <View accessibilityRole="progressbar" style={[s.cardFlat, { alignItems: 'center', paddingVertical: 28 }]}><ActivityIndicator color={t.color.primary} /><Body>안내를 불러오고 있습니다.</Body></View>; }
 /** Interactive checklist with progress; `onProgress` lets a parent show the count. */
 export function Checklist({ items, onProgress }: { items: readonly string[]; onProgress?: (done: number, total: number) => void }) {
@@ -212,7 +221,8 @@ export function Checklist({ items, onProgress }: { items: readonly string[]; onP
  * unless a visible `description` is passed.
  */
 export function SwitchRow({ label, description, hint, value, onChange, disabled = false }: { label: string; description?: string; hint?: string; value: boolean; onChange: (value: boolean) => void; disabled?: boolean }) {
-  const note = description ?? hint;
+  label = tr(label); description = description && tr(description);
+  const note = description ?? (hint && tr(hint));
   return <Pressable accessibilityRole="switch" accessibilityLabel={label} {...(note ? { accessibilityHint: note } : {})} accessibilityState={{ checked: value, disabled }} disabled={disabled} onPress={() => onChange(!value)}
     style={[s.toggleRow, disabled && { opacity: 0.5 }]}>
     {description ? <View style={s.toggleCopy}><Text style={s.toggleText}>{label}</Text><Text style={s.toggleDesc}>{description}</Text></View>

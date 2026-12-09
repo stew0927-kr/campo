@@ -8,6 +8,7 @@ import { ActionCell, ActionRow, Badge, Body, Button, Caption, Card, Chips, Empty
 import type { IconName } from '../../ui/icons.tsx';
 import { theme as t, type Tone } from '../../ui/theme.ts';
 import { themedStyles } from '../../ui/themedStyles.ts';
+import { LANGS, LANG_NAMES, tr } from '../../i18n/strings.ts';
 import { AppInfoScreen } from './AppInfoScreen.tsx';
 
 const PROFILES: { mode: DefaultMode; title: string; description: string; icon: IconName }[] = [
@@ -17,12 +18,13 @@ const PROFILES: { mode: DefaultMode; title: string; description: string; icon: I
 ];
 // 앱 전체 설정: App 루트가 이 값으로 테마 모드를 바꾼다(화면별 예외 없음). 보이는 부가 설명은 두지 않고(글씨 양 줄이기),
 // 화면 읽기용 힌트만 붙인다.
-const A11Y_OPTIONS: { key: keyof A11ySettings; label: string; hint: string }[] = [
+type SwitchKey = Exclude<keyof A11ySettings, 'language'>;
+const A11Y_OPTIONS: { key: SwitchKey; label: string; hint: string }[] = [
   { key: 'largeText', label: '큰 글씨', hint: '앱 전체 글자를 15% 키웁니다.' },
   { key: 'highContrast', label: '고대비', hint: '글자와 경계를 더 진하게 그립니다.' },
   { key: 'reduceMotion', label: '동작 줄이기', hint: '화면 전환과 시트 움직임을 끕니다.' },
 ];
-function a11yPatch(key: keyof A11ySettings, value: boolean): Partial<A11ySettings> {
+function a11yPatch(key: SwitchKey, value: boolean): Partial<A11ySettings> {
   const patch: Partial<A11ySettings> = {};
   patch[key] = value;
   return patch;
@@ -89,11 +91,11 @@ export function MeScreen({ active = true, contentMode = 'demo' }: { active?: boo
   }, [removed, canUndo]);
   return <Page quiet title="내정보">
     <View style={[s.hero, st.summary]}>
-      <Text style={st.summaryLabel}>현재 기본 이동 방식</Text>
-      <Text accessibilityRole="header" style={s.heroTitle}>{currentProfile.title}</Text>
+      <Text style={st.summaryLabel}>{tr('현재 기본 이동 방식')}</Text>
+      <Text accessibilityRole="header" style={s.heroTitle}>{tr(currentProfile.title)}</Text>
       <View style={st.summaryMeta}>
-        <Text style={st.summaryLabel}>즐겨찾기 <Text style={st.summaryValue}>{allFavorites.length}개</Text></Text>
-        <Text style={st.summaryLabel}>위치 권한 <Text style={st.summaryValue}>{permission.label}</Text></Text>
+        <Text style={st.summaryLabel}>{tr('즐겨찾기')} <Text style={st.summaryValue}>{tr(`${allFavorites.length}개`)}</Text></Text>
+        <Text style={st.summaryLabel}>{tr('위치 권한')} <Text style={st.summaryValue}>{tr(permission.label)}</Text></Text>
       </View>
     </View>
 
@@ -103,7 +105,7 @@ export function MeScreen({ active = true, contentMode = 'demo' }: { active?: boo
         const on = defaultMode === profile.mode;
         return <Pressable key={profile.mode} accessibilityRole="radio" accessibilityLabel={profile.title} accessibilityHint={profile.description} accessibilityState={{ checked: on }} onPress={() => { if (!on) dispatch({ type: 'mode', mode: profile.mode }); }} style={({ pressed }) => [st.mode, on && st.modeOn, pressed && st.pressed]}>
           <IconBubble icon={profile.icon} tone={on ? 'blue' : 'neutral'} size={44} />
-          <View style={st.rowContent}><Text style={st.rowTitle}>{profile.title}</Text><Text style={st.modeDesc}>{profile.description}</Text></View>
+          <View style={st.rowContent}><Text style={st.rowTitle}>{tr(profile.title)}</Text><Text style={st.modeDesc}>{tr(profile.description)}</Text></View>
           <View importantForAccessibility="no-hide-descendants" style={[st.radio, on && st.radioOn]}>{on && <View style={st.radioDot} />}</View>
         </Pressable>;
       })}</View>
@@ -114,6 +116,17 @@ export function MeScreen({ active = true, contentMode = 'demo' }: { active?: boo
       <Card style={st.card}>
         <SwitchRow label="다크 모드" hint="어두운 바탕에 밝은 글자로 바꿉니다. 고대비를 켜면 고대비가 먼저 적용됩니다." value={a11y.darkMode}
           onChange={(next) => dispatch({ type: 'a11y', a11y: { darkMode: next } })} />
+        <View style={st.languageRow}>
+          <Text style={st.languageLabel}>{tr('언어') === 'Language' ? 'Language' : `${tr('언어')} · Language`}</Text>
+          {/* 언어 이름은 각 언어로 쓴다(번역하지 않는다). 지도 이름·공지 같은 서버 콘텐츠와 길안내 문장은 한국어로 남는다. */}
+          <View accessibilityRole="radiogroup" accessibilityLabel="Language" style={st.languages}>{LANGS.map((lang) => {
+            const on = a11y.language === lang;
+            return <Pressable key={lang} accessibilityRole="radio" accessibilityLabel={LANG_NAMES[lang]} accessibilityState={{ checked: on }} hitSlop={4}
+              onPress={() => { if (!on) dispatch({ type: 'a11y', a11y: { language: lang } }); }} style={[st.language, on && st.languageOn]}>
+              <Text style={[st.languageText, on && st.languageTextOn]}>{LANG_NAMES[lang]}</Text>
+            </Pressable>;
+          })}</View>
+        </View>
       </Card>
     </View>
 
@@ -201,6 +214,13 @@ const st = themedStyles((t) => ({
   rowContent: { flex: 1, minWidth: 0, gap: t.space.xs },
   pressed: { backgroundColor: t.color.soft },
   rowTitle: { fontSize: 15, lineHeight: 21, fontWeight: '700', color: t.color.text },
+  languageRow: { gap: 8, paddingTop: 12, marginTop: 4, borderTopWidth: 1, borderTopColor: t.color.divider },
+  languageLabel: { fontSize: 15, lineHeight: 21, fontWeight: '600', color: t.color.text },
+  languages: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  language: { minHeight: 36, paddingHorizontal: 12, justifyContent: 'center', borderRadius: t.radii.pill, borderWidth: 1, borderColor: t.color.border, backgroundColor: t.color.surface },
+  languageOn: { backgroundColor: t.color.text, borderColor: t.color.text },
+  languageText: { fontSize: 14, fontWeight: '500', color: t.color.text },
+  languageTextOn: { color: t.color.surface, fontWeight: '700' },
   secondaryText: { fontSize: t.type.small, lineHeight: 19, color: t.color.muted },
   modeDesc: { fontSize: t.type.small, lineHeight: 18, color: t.color.muted },
   radio: { width: 24, height: 24, borderRadius: t.radii.pill, borderWidth: 2, borderColor: t.color.muted, alignItems: 'center', justifyContent: 'center' },

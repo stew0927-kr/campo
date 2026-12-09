@@ -20,6 +20,7 @@ import { BoothMap } from './BoothMap.tsx';
 import { BoothBody, BoothDayChips } from './BoothDayParts.tsx';
 import { FestivalViewSwitch, type ViewGlyph } from './FestivalViewSwitch.tsx';
 import { FESTIVAL_BAND, liveSlotIndex, showsLive } from './festivalBand.ts';
+import { tr } from '../../i18n/strings.ts';
 import { drawnOverlay } from './overlay.ts';
 import {
   BOOTH_CATEGORIES, boothCategoryChips, boothCategoryLabel, boothDestination, boothDetailModel, boothNodeId, boothRowsForDay, boothZoneLabel, boothZones,
@@ -216,7 +217,7 @@ function FestivalChoices<T extends string>({ label, values, value, labels, onCha
   return <View accessibilityLabel={label} style={[stretch ? st.segTrack : st.wrap, onBand && { backgroundColor: band.track }]}>
     {values.map((item) => {
       const selected = value === item;
-      const title = labels?.[item] ?? item;
+      const title = tr(labels?.[item] ?? item);
       return <Pressable key={item} accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ selected }} hitSlop={stretch ? undefined : 4}
         onPress={() => onChange(item)} style={[stretch ? st.seg : st.choice, stretch && { flexGrow: 1, minWidth: minimum }, selected && (stretch ? st.segOn : st.choiceSelected),
           selected && onBand && { backgroundColor: band.segOn }]}>

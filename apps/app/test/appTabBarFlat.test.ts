@@ -24,7 +24,7 @@ describe('flat tab bar (헤이영 캠퍼스 style)', () => {
     expect(styles).toContain("active: { color: t.color.primary, fontWeight: '700' }");
     expect(styles).toMatch(/label: \{ color: t\.color\.muted, fontSize: 11, fontWeight: '500'/);
     expect(TAB_BAR).toContain('numberOfLines={1}');
-    expect(TAB_BAR).toContain('{SHORT_LABELS[name]}');
+    expect(TAB_BAR).toContain('{tr(SHORT_LABELS[name])}');
     expect(styles).toMatch(/label: \{[^}]*flexShrink: 1/);
   });
 

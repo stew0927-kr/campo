@@ -4,6 +4,7 @@
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { screenLayout } from '../../ui/layout.ts';
 import { useBand } from '../../ui/kit.tsx';
+import { tr } from '../../i18n/strings.ts';
 import { themedStyles } from '../../ui/themedStyles.ts';
 import { VIEW_SWITCH, viewSwitchHeight, viewSwitchLayout } from './viewSwitch.ts';
 
@@ -15,6 +16,8 @@ export function FestivalViewSwitch<T extends string>({ label, values, value, lab
 }) {
   const window = useWindowDimensions();
   const { padding } = screenLayout(window.width, window.height, window.fontScale);
+  // 언어가 바뀌면 탭 이름도 바꾼다(폭 계산도 바뀐 이름으로).
+  labels = Object.fromEntries(values.map((item) => [item, tr(labels[item])])) as Record<T, string>;
   const titles = values.map((item) => labels[item]);
   const layout = viewSwitchLayout(titles, window.width - padding * 2, window.fontScale);
   const height = viewSwitchHeight(window.fontScale);

@@ -5,6 +5,7 @@ import { Body, Card, Heading, IconBubble, Notice, SectionHeader } from '../../ui
 import type { IconName } from '../../ui/icons.tsx';
 import { theme as t, type Tone } from '../../ui/theme.ts';
 import { themedStyles } from '../../ui/themedStyles.ts';
+import { tr } from '../../i18n/strings.ts';
 import licenses from './licenses.json';
 export const PRIVACY_URL = 'https://stew0927-kr.github.io/campo-legal/privacy.html';
 export const TERMS_URL = 'https://stew0927-kr.github.io/campo-legal/terms.html';
@@ -26,7 +27,7 @@ const CONTACT_URL = `mailto:${CONTACT_EMAIL}`;
 function FineLink({ title, expanded, onPress }: { title: string; expanded?: boolean; onPress: () => void }) {
   return <Pressable accessibilityRole={expanded === undefined ? 'link' : 'button'} accessibilityLabel={expanded === undefined ? `${title} · 외부 링크 열기` : title}
     accessibilityState={expanded === undefined ? undefined : { expanded }} hitSlop={10} onPress={onPress} style={({ pressed }) => [st.fineLink, pressed && st.pressed]}>
-    <Text style={st.fineLinkText}>{title}{expanded === undefined ? ' ↗' : ''}</Text>
+    <Text style={st.fineLinkText}>{tr(title)}{expanded === undefined ? ' ↗' : ''}</Text>
   </Pressable>;
 }
 
@@ -39,7 +40,7 @@ function SettingRow({ title, value, icon, tone = 'navy', first = false, external
     <Pressable accessibilityRole={external || value ? 'link' : 'button'} accessibilityLabel={label} accessibilityHint={value ? '이메일 앱을 엽니다.' : undefined} accessibilityState={expanded === undefined ? undefined : { expanded }} onPress={onPress} style={({ pressed }) => [st.press, pressed && st.pressed]}>
       {icon && <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden><IconBubble icon={icon} tone={tone} size={32} /></View>}
       <View style={st.rowContent}>
-        <Text style={st.title}>{title}</Text>
+        <Text style={st.title}>{tr(title)}</Text>
         {value && <Text style={st.caption}>{value}</Text>}
       </View>
       <Text importantForAccessibility="no" accessibilityElementsHidden allowFontScaling={false} style={st.chevron}>{external ? '↗' : expanded === undefined ? '›' : expanded ? '⌃' : '⌄'}</Text>
@@ -83,14 +84,14 @@ export function AppInfoScreen({ contentMode = 'demo' }: { contentMode?: 'demo' |
       * 링크는 글자는 작아도 hitSlop으로 누를 수 있는 높이(44dp)를 지킨다.
       */}
     <View style={st.fine}>
-      <Text accessibilityRole="header" style={st.fineHeading}>지도 출처</Text>
+      <Text accessibilityRole="header" style={st.fineHeading}>{tr('지도 출처')}</Text>
       <Text style={st.fineText}>지도 배경은 OpenFreeMap의 벡터 타일을 사용합니다. © OpenStreetMap 기여자 · © OpenMapTiles</Text>
-      <Text style={st.fineText}>캠퍼스 보행·실내 지도 데이터는 CAMPO 팀이 구축하고 관리합니다.</Text>
+      <Text style={st.fineText}>{tr('캠퍼스 보행·실내 지도 데이터는 CAMPO 팀이 구축하고 관리합니다.')}</Text>
       <View style={st.fineLinks}>{MAP_LINKS.map((link) => <FineLink key={link.url} title={link.name} onPress={() => void open(link.url)} />)}</View>
       {MAP_LINKS.some((link) => failedLink === link.url) && <Notice>{linkError(failedLink!)}</Notice>}
     </View>
     <View style={st.fine}>
-      <Text accessibilityRole="header" style={st.fineHeading}>오픈소스 라이브러리</Text>
+      <Text accessibilityRole="header" style={st.fineHeading}>{tr('오픈소스 라이브러리')}</Text>
       <View style={st.fineLinks}>
         {LINKS.map((link) => <FineLink key={link.url} title={link.name} onPress={() => void open(link.url)} />)}
         <FineLink title={showLicenses ? '라이선스 전문 접기' : '라이선스 전문 보기'} expanded={showLicenses} onPress={() => setShowLicenses((old) => !old)} />

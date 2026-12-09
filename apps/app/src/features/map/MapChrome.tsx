@@ -6,6 +6,7 @@ import { Image } from 'expo-image';
 import type { CampusBuilding, CampusPlace, TravelMode } from '../../contracts.ts';
 import { floating, theme as t } from '../../ui/theme.ts';
 import { themedStyles } from '../../ui/themedStyles.ts';
+import { tr } from '../../i18n/strings.ts';
 import { FESTIVAL_ICON_OFF } from '../../ui/festivalIcon.ts';
 import { STACK_CORNER, STACK_ICON_SIZE, STACK_PLATE_H, STACK_PLATE_W, diamond, stackPlates } from './stackIcon.ts';
 import { Button, Empty, Notice, SwitchRow } from '../../ui/kit.tsx';
@@ -126,10 +127,10 @@ export function SearchBar({ onSearch, onRoute }: { onSearch: () => void; onRoute
   return <View style={[c.searchRow, stacked && c.searchRowStack]}>
     <Pressable accessibilityRole="button" accessibilityLabel="장소 검색 열기" onPress={onSearch} style={({ pressed }) => [c.searchPill, stacked && c.searchPillStack, pressed && { backgroundColor: t.color.sunken }]}>
       <SearchIcon color={t.color.primary} />
-      <Text numberOfLines={1} style={c.searchText}>{stacked ? '장소 검색' : SEARCH_PLACEHOLDER}</Text>
+      <Text numberOfLines={1} style={c.searchText}>{tr(stacked ? '장소 검색' : SEARCH_PLACEHOLDER)}</Text>
     </Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel="길찾기" onPress={onRoute} style={({ pressed }) => [c.routeButton, pressed && { backgroundColor: t.color.primaryPressed }]}>
-      <Text style={c.routeButtonText}>길찾기</Text>
+      <Text style={c.routeButtonText}>{tr('길찾기')}</Text>
     </Pressable>
   </View>;
 }
@@ -300,7 +301,7 @@ function Chevron({ up }: { up: boolean }) {
 export function RestroomChip({ onPress }: { onPress: () => void }) {
   return <Pressable accessibilityRole="button" accessibilityLabel="가장 가까운 화장실 찾기" onPress={onPress} style={({ pressed }) => [c.quickChip, pressed && { backgroundColor: t.color.sunken }]}>
     <View style={c.wcBadge}><Text style={c.wcText}>WC</Text></View>
-    <Text style={c.quickChipText}>가장 가까운 화장실</Text>
+    <Text style={c.quickChipText}>{tr('가장 가까운 화장실')}</Text>
   </Pressable>;
 }
 /** 꺼짐: 옅은 세이지 배지(sageSoft) 위 세이지 글리프(N2: 축제 강조는 sage). */
@@ -328,7 +329,7 @@ export function FacilitiesChip({ open, onPress }: { open: boolean; onPress: () =
   return <Pressable accessibilityRole="button" accessibilityLabel="주변 시설" accessibilityState={{ expanded: open }} onPress={onPress}
     style={({ pressed }) => [c.quickChip, pressed && { backgroundColor: t.color.sunken }]}>
     <View style={c.wcBadge}><Text style={c.wcText}>{open ? '×' : '＋'}</Text></View>
-    <Text style={c.quickChipText}>주변 시설</Text>
+    <Text style={c.quickChipText}>{tr('주변 시설')}</Text>
   </Pressable>;
 }
 
@@ -542,7 +543,7 @@ export function PlaceSearch({ target, query, onQuery, results: allResults, place
         <Pressable accessibilityRole="button" accessibilityLabel="검색 닫기" hitSlop={4} onPress={onClose} style={c.searchBack}><BackIcon /></Pressable>
         <View style={c.searchField}>
           <SearchIcon color={t.color.faint} />
-          <TextInput value={query} onChangeText={onQuery} placeholder={SEARCH_PLACEHOLDER} placeholderTextColor={t.color.muted} accessibilityLabel="장소 검색어" accessibilityHint={SEARCH_HINT[target]} style={c.searchInput} autoCorrect={false} returnKeyType="search" />
+          <TextInput value={query} onChangeText={onQuery} placeholder={tr(SEARCH_PLACEHOLDER)} placeholderTextColor={t.color.muted} accessibilityLabel="장소 검색어" accessibilityHint={SEARCH_HINT[target]} style={c.searchInput} autoCorrect={false} returnKeyType="search" />
           {query.length > 0 && <Pressable accessibilityRole="button" accessibilityLabel="검색어 지우기" hitSlop={11} onPress={() => onQuery('')} style={c.clear}><CloseIcon color="white" /></Pressable>}
         </View>
       </View>

@@ -3,6 +3,7 @@
 // 크기는 viewSwitch.ts가 정한다: 한 줄에 들어가면 칸을 고르게 늘리고, 좁은 화면·큰 글자면 제 너비로 가로 스크롤.
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { screenLayout } from '../../ui/layout.ts';
+import { useBand } from '../../ui/kit.tsx';
 import { themedStyles } from '../../ui/themedStyles.ts';
 import { VIEW_SWITCH, viewSwitchHeight, viewSwitchLayout } from './viewSwitch.ts';
 
@@ -17,15 +18,18 @@ export function FestivalViewSwitch<T extends string>({ label, values, value, lab
   const titles = values.map((item) => labels[item]);
   const layout = viewSwitchLayout(titles, window.width - padding * 2, window.fontScale);
   const height = viewSwitchHeight(window.fontScale);
-  return <View style={s.track}>
+  // 색 띠(축제 탭 위쪽) 안이면 띠 색에 맞춘 글자·밑줄 색을 쓴다.
+  const band = useBand();
+  return <View style={[s.track, band && { borderBottomColor: band.line }]}>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" accessibilityLabel={label}
       contentContainerStyle={[s.row, layout.fits && s.rowFill]}>
       {values.map((item, index) => {
         const on = item === value;
         return <Pressable key={item} accessibilityRole="tab" accessibilityLabel={labels[item]} accessibilityState={{ selected: on }}
           hitSlop={{ top: VIEW_SWITCH.hitSlop, bottom: VIEW_SWITCH.hitSlop }} onPress={() => onChange(item)}
-          style={({ pressed }) => [s.cell, { minHeight: height, minWidth: layout.cellWidths[index] }, layout.fits && s.cellFill, on && s.cellOn, pressed && !on && s.cellPressed]}>
-          <Text numberOfLines={1} style={[s.text, on && s.textOn]}>{labels[item]}</Text>
+          style={({ pressed }) => [s.cell, { minHeight: height, minWidth: layout.cellWidths[index] }, layout.fits && s.cellFill, on && s.cellOn,
+            on && band && { borderBottomColor: band.accent }, pressed && !on && (band ? { backgroundColor: band.track } : s.cellPressed)]}>
+          <Text numberOfLines={1} style={[s.text, band && { color: band.tabOff }, on && s.textOn, on && band && { color: band.accent }]}>{labels[item]}</Text>
         </Pressable>;
       })}
     </ScrollView>

@@ -1,9 +1,9 @@
-import { Children, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { Children, createContext, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import { Aura, Glass } from './glass.tsx';
 import { Icon, type IconName } from './icons.tsx';
 import { screenLayout } from './layout.ts';
-import { theme as t, type Tone } from './theme.ts';
+import { theme as t, type Theme, type Tone } from './theme.ts';
 import { themedStyles } from './themedStyles.ts';
 export { Glass, registerGlassBackdrop } from './glass.tsx';
 
@@ -12,22 +12,42 @@ export { Glass, registerGlassBackdrop } from './glass.tsx';
  * shadows, gradients, glows or emoji, one accent colour, and a small type scale (page 22 · section 17 · body 15 ·
  * secondary 13). Every pressable is still at least 44pt tall.
  */
-export function Page({ title, subtitle, eyebrow, trailing, children, resetKey, quiet = false }: { quiet?: boolean; title: string; subtitle?: string; eyebrow?: string; trailing?: ReactNode; children: ReactNode; resetKey?: string | number | null }) {
+/** Colours of the coloured header band a component sits in (null = normal page). Hero and festival controls read it. */
+export type BandTone = keyof Theme['band'];
+export type BandColors = Theme['band'][BandTone];
+export const BandContext = createContext<BandColors | null>(null);
+export function useBand(): BandColors | null { return useContext(BandContext); }
+
+/**
+ * A tab page. With `band`, the title and the `band` content (summary, day picker, view tabs) sit in a full-width coloured
+ * strip at the top (`bandTone`, default 한양 남색); `children` follow below on the grey page as usual.
+ */
+export function Page({ title, subtitle, eyebrow, trailing, children, resetKey, quiet = false, band, bandTone = 'blue' }: {
+  quiet?: boolean; title: string; subtitle?: string; eyebrow?: string; trailing?: ReactNode; children: ReactNode; resetKey?: string | number | null;
+  band?: ReactNode; bandTone?: BandTone;
+}) {
   const window = useWindowDimensions();
   const layout = screenLayout(window.width, window.height, window.fontScale);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   useEffect(() => { scroll.current?.scrollTo({ y: 0, animated: false }); }, [resetKey]);
+  const colors = band ? t.band[bandTone] : null;
+  const header = <View style={s.pageHeader}>
+    <View style={{ flex: 1, gap: 2 }}>
+      {eyebrow && <Text style={[s.eyebrow, colors && { color: colors.muted }]}>{eyebrow}</Text>}
+      <Text accessibilityRole="header" style={[s.title, colors && { color: colors.fg }]}>{title}</Text>
+      {subtitle && <Text style={[s.subtitle, colors && { color: colors.muted }]}>{subtitle}</Text>}
+    </View>
+    {trailing}
+  </View>;
   return <View style={s.page}>
     {!quiet && <Aura />}
     <ScrollView ref={scroll} style={s.scroll} contentContainerStyle={[s.pageContent, { padding: layout.padding, maxWidth: layout.maxContentWidth, width: '100%', alignSelf: 'center' }, quiet && { paddingBottom: t.space.lg }]} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets nestedScrollEnabled>
-      <View style={s.pageHeader}>
-        <View style={{ flex: 1, gap: 2 }}>
-          {eyebrow && <Text style={s.eyebrow}>{eyebrow}</Text>}
-          <Text accessibilityRole="header" style={s.title}>{title}</Text>
-          {subtitle && <Text style={s.subtitle}>{subtitle}</Text>}
+      {colors ? <BandContext.Provider value={colors}>
+        <View style={[s.band, { backgroundColor: colors.bg, marginLeft: -layout.padding, marginRight: -layout.padding, marginTop: -layout.padding, paddingLeft: layout.padding, paddingRight: layout.padding, paddingTop: layout.padding }]}>
+          {header}
+          {band}
         </View>
-        {trailing}
-      </View>
+      </BandContext.Provider> : header}
       {children}
     </ScrollView>
   </View>;
@@ -89,21 +109,29 @@ export function SectionHeader({ title, caption, trailing }: { title: string; cap
 }
 /** Summary card for the one thing each tab is about: a flat white card with a small label, a title and inline stats. */
 export function Hero({ eyebrow, title, subtitle, children }: { eyebrow?: string | null; title: string; subtitle?: string | null; children?: ReactNode }) {
-  return <View style={s.hero}>
-    {eyebrow ? <Text style={s.heroEyebrow}>{eyebrow}</Text> : null}
-    <Text accessibilityRole="header" style={s.heroTitle}>{title}</Text>
-    {subtitle ? <Text style={s.heroSubtitle}>{subtitle}</Text> : null}
+  const band = useBand();
+  // 색 띠 안에서는 카드 없이 띠 위에 바로 글자를 둔다(흰 글자·옅은 보조 글자).
+  return <View style={band ? s.heroOnBand : s.hero}>
+    {eyebrow ? <Text style={[s.heroEyebrow, band && { color: band.muted }]}>{eyebrow}</Text> : null}
+    <Text accessibilityRole="header" style={[s.heroTitle, band && { color: band.fg }]}>{title}</Text>
+    {subtitle ? <Text style={[s.heroSubtitle, band && { color: band.muted }]}>{subtitle}</Text> : null}
     {children}
   </View>;
 }
 /** One fact inside a hero: value over a small label, separated from its neighbours by a hairline (no boxes). */
 export function HeroStat({ value, label, wrap = false }: { value: string; label: string; wrap?: boolean }) {
-  return <View style={[s.heroStat, wrap && { flexGrow: 1, flexBasis: 'auto' }]}><Text numberOfLines={wrap ? 0 : 1} style={s.heroStatValue}>{value}</Text><Text numberOfLines={wrap ? 0 : 2} style={s.heroStatLabel}>{label}</Text></View>;
+  const band = useBand();
+  return <View style={[s.heroStat, wrap && { flexGrow: 1, flexBasis: 'auto' }]}>
+    <Text numberOfLines={wrap ? 0 : 1} style={[s.heroStatValue, band && { color: band.fg }]}>{value}</Text>
+    <Text numberOfLines={wrap ? 0 : 2} style={[s.heroStatLabel, band && { color: band.muted }]}>{label}</Text>
+  </View>;
 }
 /** Row of hero facts. Each fact after the first gets a hairline on its left (the first sits on the card's edge). */
 export function HeroStats({ children }: { children: ReactNode }) {
   const items = Children.toArray(children);
-  return <View style={s.heroStats}>{items.map((child, index) => <View key={index} style={[s.heroStatCell, index === 0 ? s.heroStatFirst : s.heroStatNext]}>{child}</View>)}</View>;
+  const band = useBand();
+  const line = band ? { borderLeftColor: band.line } : null;
+  return <View style={[s.heroStats, band && { borderTopColor: band.line }]}>{items.map((child, index) => <View key={index} style={[s.heroStatCell, index === 0 ? s.heroStatFirst : [s.heroStatNext, line]]}>{child}</View>)}</View>;
 }
 /** Tinted notice banner: traffic changes, pinned notices, safety. `icon` is a drawn line icon (never emoji) in the tone colour. */
 export function Banner({ title, body, tone = 'amber', icon }: { title: string; body?: string | null; tone?: Tone; icon?: IconName }) {
@@ -233,6 +261,8 @@ export const s = themedStyles((t) => ({
   section: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingTop: 8, paddingHorizontal: 2 },
   sectionTitle: { fontSize: t.type.heading, lineHeight: 24, fontWeight: '700', color: t.color.text, letterSpacing: -0.2 },
   hero: { borderRadius: t.radii.hero, backgroundColor: t.color.surface, padding: 16, gap: 6 },
+  heroOnBand: { gap: 6 },
+  band: { gap: 14 },
   heroEyebrow: { fontSize: t.type.micro, fontWeight: '500', color: t.color.muted },
   heroTitle: { fontSize: 17, lineHeight: 24, fontWeight: '700', color: t.color.text, letterSpacing: -0.2 },
   heroSubtitle: { fontSize: t.type.small, lineHeight: 19, color: t.color.muted },

@@ -9,7 +9,7 @@ import { useAppActions } from '../../state/AppState.tsx';
 import { useScreenBack } from '../../ui/useScreenBack.ts';
 import {
   Badge, Banner, Body, Bullets, Button, Caption, Card, Disclosure, Empty, Hero, HeroStat, HeroStats, IconBubble, Meta, Page,
-  SearchField, SectionHeader, TimelineSlot,
+  SearchField, SectionHeader, TimelineSlot, useBand,
 } from '../../ui/kit.tsx';
 import type { IconName } from '../../ui/icons.tsx';
 import { theme as t, type Tone } from '../../ui/theme.ts';
@@ -19,6 +19,7 @@ import { useFestivalOverlay } from '../../hooks/useFestivalOverlay.ts';
 import { BoothMap } from './BoothMap.tsx';
 import { BoothBody, BoothDayChips } from './BoothDayParts.tsx';
 import { FestivalViewSwitch, type ViewGlyph } from './FestivalViewSwitch.tsx';
+import { FESTIVAL_BAND, liveSlotIndex, showsLive } from './festivalBand.ts';
 import { drawnOverlay } from './overlay.ts';
 import {
   BOOTH_CATEGORIES, boothCategoryChips, boothCategoryLabel, boothDestination, boothDetailModel, boothNodeId, boothRowsForDay, boothZoneLabel, boothZones,
@@ -115,12 +116,12 @@ export function FestivalScreen({ data, active = true, sourceMode = 'demo', sourc
   const notice = <SourceNotice sourceMode={sourceMode} sourceNotice={sourceNotice} onReload={onReload}
     reloading={reloading} demoText={CONTENT_NOTICE} />;
 
-  return <Page quiet resetKey={selected?.id ?? selectedBooth} title="축제" subtitle={festival ? `${shortDate(festival.startsOn)} – ${shortDate(festival.endsOn)} · 한양대학교 서울캠퍼스` : ''}>
-    {!festival ? <Empty message="공개된 축제 정보가 없습니다." /> : selectedBooth !== null ?
-      <BoothDetail key={selectedBooth} input={boothInput} boothKey={selectedBooth} initialDayId={currentDay?.id ?? null} nodes={nodes} demo={demo}
-        notice={notice} onBack={closeDetail} /> : selected ?
-      <StallDetail stall={selected} demo={demo} hasPosition={hasPosition(selected)} fromServices={view === '이용 안내'}
-        notice={notice} onBack={closeDetail} onFlow={(flow) => dispatch({ type: 'navigate', destination: flowDestination(selected, flow, demo) })} /> : <>
+  const detailOpen = !!(selected || (selectedBooth !== null && boothInput));
+  const liveIndex = showsLive(FESTIVAL_BAND) ? liveSlotIndex(timetableSlots(performances), Date.now(), currentDay?.closesAt) : -1;
+  const liveAt = liveIndex >= 0 ? festivalClock(timetableSlots(performances)[liveIndex]!.startsAt) : null;
+  return <Page quiet resetKey={selected?.id ?? selectedBooth} title="축제" subtitle={festival ? `${shortDate(festival.startsOn)} – ${shortDate(festival.endsOn)} · 한양대학교 서울캠퍼스` : ''}
+    bandTone={FESTIVAL_BAND} trailing={liveAt && !detailOpen ? <LiveBadge at={liveAt} /> : undefined}
+    band={!festival || detailOpen ? undefined : <>
       <Hero eyebrow={currentDay ? dayLabel(currentDay, days.indexOf(currentDay)) : null} title={festival.name}>
         <View style={st.wrap}>
           {demo && <Badge label="예시 일정" />}
@@ -132,14 +133,20 @@ export function FestivalScreen({ data, active = true, sourceMode = 'demo', sourc
           <HeroStat wrap value={hours ?? '공지 전'} label={dayHours ? '운영 시간' : guide.wristband?.hours ? '팔찌 수령 운영 시간' : '운영 시간'} />
         </HeroStats>
       </Hero>
-      {/* 긴급(alert) 공지는 놓치면 안 되므로 Hero 바로 아래에 펼친 채로 둔다. */}
-      {dayNotices.filter((dayNotice) => dayNotice.tone === 'alert').map((dayNotice) =>
-        <Banner key={dayNotice.id} tone={NOTICE_TONE.alert!.tone} icon={NOTICE_TONE.alert!.icon} title={dayNotice.title} body={dayNotice.body ?? null} />)}
-      {notice}
       {days.length > 1 && <FestivalChoices label="축제 일차" values={days.map((d) => d.id)} value={currentDay?.id ?? ''} onChange={pickDay}
         labels={Object.fromEntries(days.map((d, i) => [d.id, dayLabel(d, i)]))} stretch />}
       <FestivalViewSwitch label="축제 안내 보기" values={VIEWS} value={view} onChange={setView} labels={VIEW_LABELS} glyphs={VIEW_GLYPHS} />
-      {view === '타임테이블' && <Timetable performances={performances} guide={guide} demo={demo}
+    </>}>
+    {!festival ? <Empty message="공개된 축제 정보가 없습니다." /> : selectedBooth !== null ?
+      <BoothDetail key={selectedBooth} input={boothInput} boothKey={selectedBooth} initialDayId={currentDay?.id ?? null} nodes={nodes} demo={demo}
+        notice={notice} onBack={closeDetail} /> : selected ?
+      <StallDetail stall={selected} demo={demo} hasPosition={hasPosition(selected)} fromServices={view === '이용 안내'}
+        notice={notice} onBack={closeDetail} onFlow={(flow) => dispatch({ type: 'navigate', destination: flowDestination(selected, flow, demo) })} /> : <>
+      {/* 요약(Hero)·일차·안내 전환 줄은 Page의 색 띠(band) 안에 있다. 긴급(alert) 공지는 놓치면 안 되므로 Hero 바로 아래에 펼친 채로 둔다. */}
+      {dayNotices.filter((dayNotice) => dayNotice.tone === 'alert').map((dayNotice) =>
+        <Banner key={dayNotice.id} tone={NOTICE_TONE.alert!.tone} icon={NOTICE_TONE.alert!.icon} title={dayNotice.title} body={dayNotice.body ?? null} />)}
+      {notice}
+      {view === '타임테이블' && <Timetable performances={performances} guide={guide} demo={demo} liveIndex={liveIndex}
         notices={dayNotices.filter((dayNotice) => dayNotice.tone !== 'alert')} onNotices={() => setView('이용 안내')} />}
       {view === '입장·동선' && <EntryAndFlows guide={guide} dayId={currentDay?.id} demo={demo} onNavigate={(destination) => dispatch({ type: 'navigate', destination })} />}
       {view === '부스 찾기' && <>
@@ -189,27 +196,42 @@ export function FestivalScreen({ data, active = true, sourceMode = 'demo', sourc
   </Page>;
 }
 
+/** 색 띠 오른쪽의 LIVE 표시(밤 색 띠, 공연 중일 때만). */
+function LiveBadge({ at }: { at: string }) {
+  const band = t.band[FESTIVAL_BAND];
+  return <View accessibilityLabel={`지금 공연 중, ${at} 시작`} style={[st.live, { backgroundColor: band.accent }]}>
+    <Text style={[st.liveText, { color: band.accentText }]}>LIVE {at}</Text>
+  </View>;
+}
+
 function FestivalChoices<T extends string>({ label, values, value, labels, onChange, stretch = false }: {
   label: string; values: readonly T[]; value: T; labels?: Partial<Record<T, string>>; onChange: (value: T) => void; stretch?: boolean;
 }) {
   const { width, fontScale } = useWindowDimensions();
   const minimum = values.length > 2 && (width <= 360 || fontScale > 1.3) ? '45%' : undefined;
   // stretch(날짜) = 회색 트랙 안의 세그먼트(고른 칸만 흰 바탕), 아니면(분류·구역) 작은 알약 칩. 칩은 보이는 높이 36에 hitSlop 4로 44dp를 채운다.
-  return <View accessibilityLabel={label} style={stretch ? st.segTrack : st.wrap}>
+  // 색 띠 안의 날짜 세그먼트는 띠 색(반투명 트랙 + 고른 칸 segOn)을 쓴다.
+  const band = useBand();
+  const onBand = stretch && band;
+  return <View accessibilityLabel={label} style={[stretch ? st.segTrack : st.wrap, onBand && { backgroundColor: band.track }]}>
     {values.map((item) => {
       const selected = value === item;
       const title = labels?.[item] ?? item;
       return <Pressable key={item} accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ selected }} hitSlop={stretch ? undefined : 4}
-        onPress={() => onChange(item)} style={[stretch ? st.seg : st.choice, stretch && { flexGrow: 1, minWidth: minimum }, selected && (stretch ? st.segOn : st.choiceSelected)]}>
-        <Text style={[stretch ? st.segText : st.choiceText, selected && (stretch ? st.segTextOn : st.choiceTextSelected)]}>{title}</Text>
+        onPress={() => onChange(item)} style={[stretch ? st.seg : st.choice, stretch && { flexGrow: 1, minWidth: minimum }, selected && (stretch ? st.segOn : st.choiceSelected),
+          selected && onBand && { backgroundColor: band.segOn }]}>
+        <Text style={[stretch ? st.segText : st.choiceText, onBand && { color: band.muted }, selected && (stretch ? st.segTextOn : st.choiceTextSelected), selected && onBand && { color: band.segOnText }]}>{title}</Text>
       </Pressable>;
     })}
   </View>;
 }
 
-function Timetable({ performances, guide, demo, notices, onNotices }: {
+function Timetable({ performances, guide, demo, notices, onNotices, liveIndex = -1 }: {
   performances: FestivalPerformance[]; guide: NormalizedGuide; demo: boolean; notices: NormalizedGuide['notices']; onNotices: () => void;
+  /** 지금 공연 중인 시간대(밤 색 띠일 때만, 아니면 -1). 그 카드만 옅은 라임 바탕 + 「지금 공연 중」. */
+  liveIndex?: number;
 }) {
+  const live = t.band[FESTIVAL_BAND];
   const slots = timetableSlots(performances);
   const stage = performances.find((row) => row.stageLabel)?.stageLabel ?? null;
   return <>
@@ -222,7 +244,8 @@ function Timetable({ performances, guide, demo, notices, onNotices }: {
     <SectionHeader title="메인 무대 타임테이블" caption={stage} trailing={slots.length > 0 ? <Badge label={`${performances.length}팀`} tone="blue" /> : null} />
     {slots.length === 0 && <Empty message="이 날짜의 공연 정보가 아직 공개되지 않았습니다." />}
     {slots.map((slot, index) => <TimelineSlot key={slot.startsAt} time={festivalClock(slot.startsAt)} caption="부터" last={index === slots.length - 1}>
-      <Card raised={false} style={st.slotCard}>
+      <Card raised={false} style={[st.slotCard, index === liveIndex && { backgroundColor: live.liveCard }]}>
+        {index === liveIndex && <View style={[st.liveTag, { backgroundColor: live.accent }]}><Text style={[st.liveTagText, { color: live.accentText }]}>지금 공연 중</Text></View>}
         {groupRows(slot.rows).map((block, index) => <View key={block.rows[0]!.id} style={[st.lineup, index > 0 && st.rowDivider]}>
           {block.group && <Badge label={block.group} tone={LINEUP_TONE} solid={block.group === '아티스트'} />}
           {block.rows.map((row, rowIndex) => <View key={row.id}>
@@ -454,6 +477,10 @@ const st = themedStyles((t) => ({
   choiceSelected: { backgroundColor: t.color.text, borderColor: t.color.text },
   choiceText: { color: t.color.muted, fontSize: t.type.small, fontWeight: '500', textAlign: 'center' },
   segTrack: { flexDirection: 'row', flexWrap: 'wrap', gap: 3, padding: 3, borderRadius: t.radii.button, backgroundColor: t.color.field },
+  live: { alignSelf: 'flex-end', borderRadius: t.radii.pill, paddingHorizontal: 10, paddingVertical: 4 },
+  liveText: { fontSize: 12, lineHeight: 16, fontWeight: '700' },
+  liveTag: { alignSelf: 'flex-start', borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2 },
+  liveTagText: { fontSize: 12, lineHeight: 16, fontWeight: '700' },
   seg: { minHeight: 40, paddingHorizontal: 10, justifyContent: 'center', borderRadius: 8 },
   segOn: { backgroundColor: t.color.surface, shadowColor: t.color.shadow, shadowOpacity: 0.08, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
   segText: { color: t.color.muted, fontSize: 14, fontWeight: '500', textAlign: 'center' },

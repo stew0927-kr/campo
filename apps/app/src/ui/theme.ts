@@ -84,6 +84,16 @@ export const N2_THEME = {
     blue: { fg: '#0B6BFF', bg: '#E8F0FF' }, green: { fg: '#237A55', bg: '#E7F2ED' }, red: { fg: '#B3372F', bg: '#FBEAE8' },
     amber: { fg: '#7A5A12', bg: '#FBF3E2' }, navy: { fg: '#14202B', bg: '#E9EEEC' }, neutral: { fg: '#65726F', bg: '#EEF1F0' },
   },
+  /**
+   * Coloured header bands (축제 탭 위쪽). `blue` = 한양 남색 띠(기본), `night` = 밤하늘 남색 + 라임(지금 공연 중 강조).
+   * Every text colour here clears 4.5:1 on its band background.
+   */
+  band: {
+    blue: { bg: '#0E4A84', fg: '#FFFFFF', muted: '#C9D8EA', tabOff: '#B3C7DE', line: 'rgba(255, 255, 255, 0.22)', track: 'rgba(255, 255, 255, 0.14)',
+      segOn: '#FFFFFF', segOnText: '#0E4A84', accent: '#FFFFFF', accentText: '#0E4A84', liveCard: '#E8F0F8' },
+    night: { bg: '#101B2D', fg: '#FFFFFF', muted: '#9AA8BD', tabOff: '#9AA8BD', line: '#24324A', track: '#1E2A40',
+      segOn: '#D4F25C', segOnText: '#101B2D', accent: '#D4F25C', accentText: '#101B2D', liveCard: '#F4F9DE' },
+  },
   space: { xs: 4, sm: 8, md: 16, lg: 24 },
   /** Radius follows hierarchy: floating pills > sheets > cards > buttons. Flat redesign: smaller, quieter corners. */
   radius: 12,
@@ -134,6 +144,7 @@ export const HC_THEME: Theme = {
     blue: { fg: '#0046B8', bg: '#DDE8FA' }, green: { fg: '#14603F', bg: '#DDEFE6' }, red: { fg: '#8E1A13', bg: '#F7DFDC' },
     amber: { fg: '#5C4206', bg: '#F6E9CE' }, navy: { fg: '#000000', bg: '#E3E8E6' }, neutral: { fg: '#333D3B', bg: '#E9EDEC' },
   },
+  band: N2_THEME.band,
   space: N2_THEME.space,
   radius: N2_THEME.radius,
   radii: N2_THEME.radii,

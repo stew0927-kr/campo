@@ -133,7 +133,7 @@ function EventCard({ event, onOpen }: { event: SchoolEvent; onOpen: () => void }
 function PinnedCard({ event, onOpen }: { event: SchoolEvent; onOpen: () => void }) {
   return <Pressable accessibilityRole="button" accessibilityLabel="행사 상세 보기" accessibilityHint={`${event.title} 상세`}
     onPress={onOpen} style={({ pressed }) => [st.card, pressed && st.pressedCard]}>
-    <View style={st.wrap}><Badge label="📌 고정" tone="navy" /><Badge label={event.category} tone={EVENT_BADGE_TONE} /></View>
+    <View style={st.wrap}><Badge label="고정" tone="navy" solid /><Badge label={event.category} tone={EVENT_BADGE_TONE} /></View>
     <Text accessibilityRole="header" style={st.title}>{event.title}</Text>
     <Text style={st.summary}>{event.placeLabel ?? '장소 미정'}</Text>
     <Text style={st.summary}>{event.allDay ? `${eventDate(event.startsAt)} · 종일` : `${eventDate(event.startsAt)} ${eventClock(event.startsAt)} (한국시간)`}</Text>

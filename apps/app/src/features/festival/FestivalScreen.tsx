@@ -11,6 +11,7 @@ import {
   Badge, Banner, Body, Bullets, Button, Caption, Card, Disclosure, Empty, Hero, HeroStat, HeroStats, IconBubble, Meta, Page,
   SearchField, SectionHeader, TimelineSlot,
 } from '../../ui/kit.tsx';
+import type { IconName } from '../../ui/icons.tsx';
 import { theme as t, type Tone } from '../../ui/theme.ts';
 import { themedStyles } from '../../ui/themedStyles.ts';
 import { useFestivalCampus } from '../../hooks/useFestivalCampus.ts';
@@ -36,7 +37,7 @@ const FLOW_LABEL: Record<StallFlow, string> = { enter: '입장 동선', queue: '
 const VIEWS = ['타임테이블', '입장·동선', '부스 찾기', '이용 안내'] as const;
 const VIEW_LABELS: Record<(typeof VIEWS)[number], string> = { 타임테이블: '타임테이블', '입장·동선': '입장·동선', '부스 찾기': '부스', '이용 안내': '이용안내' };
 const VIEW_GLYPHS: Record<(typeof VIEWS)[number], ViewGlyph> = { 타임테이블: 'clock', '입장·동선': 'route', '부스 찾기': 'booth', '이용 안내': 'info' };
-const NOTICE_TONE: Record<string, { tone: Tone; icon: string }> = { traffic: { tone: 'amber', icon: '🚌' }, alert: { tone: 'red', icon: '⚠️' }, info: { tone: 'blue', icon: 'ℹ️' } };
+const NOTICE_TONE: Record<string, { tone: Tone; icon: IconName }> = { traffic: { tone: 'amber', icon: 'bus' }, alert: { tone: 'red', icon: 'alert' }, info: { tone: 'blue', icon: 'info' } };
 /*
  * N2: 메뉴·분류(공연 그룹, 부스 종류, 동선 종류)마다 색을 나누지 않는다. 모두 한 계열(ink/navy)로 쓰고,
  * 구분은 글자(라벨)와 위계(solid·굵기)로 한다. 색이 남는 것은 상태뿐이다: 대기 동선 = 경고(amber), 비상 대피 = 위험(red).
@@ -178,7 +179,7 @@ export function FestivalScreen({ data, active = true, sourceMode = 'demo', sourc
           const { tone, icon } = NOTICE_TONE[dayNotice.tone ?? 'info'] ?? NOTICE_TONE.info!;
           return !dayNotice.body
             ? <Banner key={dayNotice.id} tone={tone} icon={icon} title={dayNotice.title} body={null} />
-            : <Disclosure key={dayNotice.id} tone={tone} glyph={icon} title={dayNotice.title} caption={dayNotice.tone === 'traffic' ? '교통 안내' : null}><Body>{dayNotice.body}</Body></Disclosure>;
+            : <Disclosure key={dayNotice.id} tone={tone} icon={icon} title={dayNotice.title} caption={dayNotice.tone === 'traffic' ? '교통 안내' : null}><Body>{dayNotice.body}</Body></Disclosure>;
         })}
         {festival.summary && <Disclosure title="축제 소개" tone="navy"><Body>{festival.summary}</Body></Disclosure>}
         <Services guide={guide} stalls={dayStalls} hasPosition={hasPosition} onOpen={(row) => setSelectedId(row.id)} />
@@ -363,9 +364,9 @@ function StallDetail({ stall, demo, hasPosition, fromServices, notice, onBack, o
     </Hero>
     <Card raised={false}>
       {stall.description ? <Body>{stall.description}</Body> : <Body>부스 소개가 아직 공개되지 않았습니다.</Body>}
-      {stall.condition && <Banner tone="green" icon="🎁" title="참여 조건" body={stall.condition} />}
+      {stall.condition && <Banner tone="green" icon="gift" title="참여 조건" body={stall.condition} />}
       {perks.length > 0 && <><Body strong>받을 수 있는 것</Body><Bullets items={perks} /></>}
-      {stall.queueNote && <Banner tone="amber" icon="⏳" title="대기 안내" body={stall.queueNote} />}
+      {stall.queueNote && <Banner tone="amber" icon="clock" title="대기 안내" body={stall.queueNote} />}
       {!hasPosition && <Caption>지도 위치가 아직 등록되지 않았습니다. 길찾기를 열어 목적지를 검색하거나 지도에서 직접 선택해 주세요.</Caption>}
       <DestinationActions destination={stallDestination(stall, demo)} star />
     </Card>
@@ -410,7 +411,7 @@ function Services({ guide, stalls, hasPosition, onOpen }: { guide: NormalizedGui
           <Text style={st.bandStepMark}>•</Text><Text style={st.bandStepText}>{step}</Text>
         </View>)}
       </View>}
-      {band.cautions && band.cautions.length > 0 && <Banner tone="red" icon="⚠️" title="부정 수령 주의" body={band.cautions.join('\n')} />}
+      {band.cautions && band.cautions.length > 0 && <Banner tone="red" icon="alert" title="부정 수령 주의" body={band.cautions.join('\n')} />}
       {(!wristbandBooth || !hasPosition(wristbandBooth)) && <Caption>팔찌 부스의 지도 위치가 아직 등록되지 않았습니다.</Caption>}
       {wristbandBooth && <Button compact title={hasPosition(wristbandBooth) ? '팔찌 부스 위치 보기' : '팔찌 부스 정보 보기'} onPress={() => onOpen(wristbandBooth)} />}
     </Card> : <Empty message={`팔찌 수령 안내가 ${pending}`} />}
@@ -427,20 +428,20 @@ function Services({ guide, stalls, hasPosition, onOpen }: { guide: NormalizedGui
       {item.hours && <Meta label="운영 시간" value={item.hours} />}
       {goodsBooth && <Button compact secondary title="굿즈 부스 위치 보기" onPress={() => onOpen(goodsBooth)} />}
     </Card>)}
-    {guide.goodsNotes.length > 0 && <Disclosure title="결제·환불 유의사항" glyph="💳" tone="amber"><Bullets items={guide.goodsNotes} /></Disclosure>}
+    {guide.goodsNotes.length > 0 && <Disclosure title="결제·환불 유의사항" icon="card" tone="amber"><Bullets items={guide.goodsNotes} /></Disclosure>}
 
     <SectionHeader title="노천극장 이용 안내" caption="눌러서 펼쳐 보세요." />
-    <Disclosure title="반입 금지 물품" caption={guide.prohibitedItems.length ? `${guide.prohibitedItems.length}종 · 입장 전 확인` : null} glyph="⛔" tone="red" defaultOpen={guide.prohibitedItems.length > 0}>
+    <Disclosure title="반입 금지 물품" caption={guide.prohibitedItems.length ? `${guide.prohibitedItems.length}종 · 입장 전 확인` : null} icon="ban" tone="red" defaultOpen={guide.prohibitedItems.length > 0}>
       {/* 이모지 아이콘 대신 글자 칸으로 보인다(평면 디자인). */}
       {guide.prohibitedItems.length === 0 ? <Body>{pending}</Body> : <View style={st.itemGrid}>{guide.prohibitedItems.map((item) => <View key={item} style={st.itemCell}>
         <Text style={st.itemLabel}>{item}</Text>
       </View>)}</View>}
     </Disclosure>
-    {guide.stageRules.length > 0 && <Disclosure title="노천극장 유의사항" glyph="🎟️" tone="blue"><Bullets items={guide.stageRules} /></Disclosure>}
-    <Disclosure title="안전사고·비상 대피 요령" caption={evacuation.length ? '비상구 위치 포함' : guide.safety.length ? null : '아직 공지되지 않았습니다'} glyph="🚨" tone="red" defaultOpen={evacuation.length + guide.safety.length > 0}>
+    {guide.stageRules.length > 0 && <Disclosure title="노천극장 유의사항" icon="ticket" tone="blue"><Bullets items={guide.stageRules} /></Disclosure>}
+    <Disclosure title="안전사고·비상 대피 요령" caption={evacuation.length ? '비상구 위치 포함' : guide.safety.length ? null : '아직 공지되지 않았습니다'} icon="siren" tone="red" defaultOpen={evacuation.length + guide.safety.length > 0}>
       {guide.safety.length + evacuation.length === 0 ? <Body>{pending}</Body> : <Bullets items={[...evacuation, ...guide.safety]} />}
     </Disclosure>
-    <Disclosure title="분실물·미수령 안내" caption={guide.afterCare.length ? `${guide.afterCare.length}건` : '아직 공지되지 않았습니다'} glyph="🧳" tone="neutral">
+    <Disclosure title="분실물·미수령 안내" caption={guide.afterCare.length ? `${guide.afterCare.length}건` : '아직 공지되지 않았습니다'} icon="bag" tone="neutral">
       {guide.afterCare.length === 0 ? <Body>{pending}</Body> : <Bullets items={guide.afterCare} />}
     </Disclosure>
   </>;

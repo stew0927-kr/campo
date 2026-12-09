@@ -5,14 +5,15 @@ import { useAppActions, useAppSelector } from '../../state/AppState.tsx';
 import type { A11ySettings } from '../../state/deviceA11y.ts';
 import type { DefaultMode, Destination } from '../../state/model.ts';
 import { ActionCell, ActionRow, Badge, Body, Button, Caption, Card, Chips, Empty, IconBubble, Notice, Page, SectionHeader, SwitchRow, s } from '../../ui/kit.tsx';
+import type { IconName } from '../../ui/icons.tsx';
 import { theme as t, type Tone } from '../../ui/theme.ts';
 import { themedStyles } from '../../ui/themedStyles.ts';
 import { AppInfoScreen } from './AppInfoScreen.tsx';
 
-const PROFILES: { mode: DefaultMode; title: string; description: string; glyph: string }[] = [
-  { mode: 'shortest', title: '일반 보행', description: '예상 이동 시간이 짧은 길을 찾습니다. 계단이 포함될 수 있습니다.', glyph: '🚶' },
-  { mode: 'step_free', title: '계단 회피', description: '계단 없는 길을 먼저 찾습니다. 찾지 못하면 계단을 줄인 길을 안내할 수 있습니다.', glyph: '↗' },
-  { mode: 'wheelchair', title: '휠체어 보행', description: '지도에 표시된 계단과 단차를 피하고 경사를 고려합니다. 현장 여건을 확인해 주세요.', glyph: '♿' },
+const PROFILES: { mode: DefaultMode; title: string; description: string; icon: IconName }[] = [
+  { mode: 'shortest', title: '일반 보행', description: '예상 이동 시간이 짧은 길을 찾습니다. 계단이 포함될 수 있습니다.', icon: 'walk' },
+  { mode: 'step_free', title: '계단 회피', description: '계단 없는 길을 먼저 찾습니다. 찾지 못하면 계단을 줄인 길을 안내할 수 있습니다.', icon: 'ramp' },
+  { mode: 'wheelchair', title: '휠체어 보행', description: '지도에 표시된 계단과 단차를 피하고 경사를 고려합니다. 현장 여건을 확인해 주세요.', icon: 'wheelchair' },
 ];
 // 앱 전체 설정: App 루트가 이 값으로 테마 모드를 바꾼다(화면별 예외 없음). 보이는 부가 설명은 두지 않고(글씨 양 줄이기),
 // 화면 읽기용 힌트만 붙인다.
@@ -29,11 +30,11 @@ function a11yPatch(key: keyof A11ySettings, value: boolean): Partial<A11ySetting
 type Permission = { label: string; tone: Tone; detail: string };
 const CHECKING: Permission = { label: '확인 중', tone: 'neutral', detail: '위치 권한 상태를 확인하고 있습니다.' };
 const UNAVAILABLE: Permission = { label: '확인 불가', tone: 'neutral', detail: '위치 권한을 확인하지 못했습니다. 다시 확인해 주세요.' };
-const KIND: Record<string, { label: string; glyph: string; tone: Tone }> = {
+const KIND: Record<string, { label: string; icon: IconName; tone: Tone }> = {
   // N2: 즐겨찾기 종류는 색이 아니라 글리프·라벨로 구분한다(모두 navy).
-  place: { label: '장소', glyph: '📍', tone: 'navy' }, stall: { label: '부스', glyph: '🎪', tone: 'navy' }, event: { label: '행사', glyph: '📅', tone: 'navy' },
+  place: { label: '장소', icon: 'pin', tone: 'navy' }, stall: { label: '부스', icon: 'tent', tone: 'navy' }, event: { label: '행사', icon: 'calendar', tone: 'navy' },
 };
-const kindOf = (kind: string) => KIND[kind] ?? { label: '기타', glyph: '⭐', tone: 'navy' as Tone };
+const kindOf = (kind: string) => KIND[kind] ?? { label: '기타', icon: 'star' as IconName, tone: 'navy' as Tone };
 const CATEGORIES = ['전체', '장소', '부스', '행사', '기타'] as const;
 
 export function MeScreen({ active = true, contentMode = 'demo' }: { active?: boolean; contentMode?: 'demo' | 'live' }) {
@@ -101,7 +102,7 @@ export function MeScreen({ active = true, contentMode = 'demo' }: { active?: boo
       <View accessibilityRole="radiogroup" style={st.section}>{PROFILES.map((profile) => {
         const on = defaultMode === profile.mode;
         return <Pressable key={profile.mode} accessibilityRole="radio" accessibilityLabel={profile.title} accessibilityHint={profile.description} accessibilityState={{ checked: on }} onPress={() => { if (!on) dispatch({ type: 'mode', mode: profile.mode }); }} style={({ pressed }) => [st.mode, on && st.modeOn, pressed && st.pressed]}>
-          <IconBubble glyph={profile.glyph} tone={on ? 'blue' : 'neutral'} size={44} />
+          <IconBubble icon={profile.icon} tone={on ? 'blue' : 'neutral'} size={44} />
           <View style={st.rowContent}><Text style={st.rowTitle}>{profile.title}</Text><Text style={st.modeDesc}>{profile.description}</Text></View>
           <View importantForAccessibility="no-hide-descendants" style={[st.radio, on && st.radioOn]}>{on && <View style={st.radioDot} />}</View>
         </Pressable>;
@@ -167,7 +168,7 @@ function FavoriteRow({ item, first, onGo, onRemove }: { item: Destination; first
   const location = item.locationLabel || (item.searchTerm !== item.name ? item.searchTerm : null);
   return <View style={[st.fav, !first && st.favDivider]}>
     <View style={st.favHead}>
-      <IconBubble glyph={kind.glyph} tone={kind.tone} size={40} />
+      <IconBubble icon={kind.icon} tone={kind.tone} size={40} />
       <View style={st.rowContent}>
         <Text style={st.rowTitle}>{item.name}</Text>
         <Text style={st.secondaryText}>{[kind.label, item.campus === 'festival' ? '축제 지도' : '일반 지도', item.demo && '예시', location].filter(Boolean).join(' · ')}</Text>

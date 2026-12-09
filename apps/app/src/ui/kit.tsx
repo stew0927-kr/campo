@@ -1,6 +1,7 @@
 import { Children, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import { Aura, Glass } from './glass.tsx';
+import { Icon, type IconName } from './icons.tsx';
 import { screenLayout } from './layout.ts';
 import { theme as t, type Tone } from './theme.ts';
 import { themedStyles } from './themedStyles.ts';
@@ -104,19 +105,22 @@ export function HeroStats({ children }: { children: ReactNode }) {
   const items = Children.toArray(children);
   return <View style={s.heroStats}>{items.map((child, index) => <View key={index} style={[s.heroStatCell, index === 0 ? s.heroStatFirst : s.heroStatNext]}>{child}</View>)}</View>;
 }
-/**
- * Tinted notice banner: traffic changes, pinned notices, safety. `icon` is accepted for older callers but not drawn — the
- * flat redesign tells banners apart by tone and title, not emoji.
- */
-export function Banner({ title, body, tone = 'amber' }: { title: string; body?: string | null; tone?: Tone; icon?: string }) {
+/** Tinted notice banner: traffic changes, pinned notices, safety. `icon` is a drawn line icon (never emoji) in the tone colour. */
+export function Banner({ title, body, tone = 'amber', icon }: { title: string; body?: string | null; tone?: Tone; icon?: IconName }) {
   const c = t.tone[tone];
   return <View accessibilityRole="alert" style={[s.banner, { backgroundColor: c.bg, borderColor: `${c.fg}33` }]}>
+    {icon ? <Icon name={icon} color={c.fg} size={20} /> : null}
     <View style={{ flex: 1, gap: 2 }}><Text style={[s.bannerTitle, { color: c.fg }]}>{title}</Text>{body ? <Text style={[s.bannerBody, { color: t.color.text }]}>{body}</Text> : null}</View>
   </View>;
 }
-/** Small rounded tile with a letter or number, used as a leading mark (gate letters, step numbers). */
-export function IconBubble({ glyph, tone = 'blue', size = 40 }: { glyph: string; tone?: Tone; size?: number }) {
-  return <View style={{ width: size, height: size, borderRadius: Math.round(size / 4), backgroundColor: t.tone[tone].bg, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: Math.round(size * 0.42), color: t.tone[tone].fg, fontWeight: '700' }}>{glyph}</Text></View>;
+/**
+ * Small rounded tile used as a leading mark: a letter or number (`glyph`: gate letters, step numbers) or a drawn line
+ * icon (`icon`). Emoji are not used anywhere in the app.
+ */
+export function IconBubble({ glyph, icon, tone = 'blue', size = 40 }: { glyph?: string; icon?: IconName; tone?: Tone; size?: number }) {
+  return <View style={{ width: size, height: size, borderRadius: Math.round(size / 4), backgroundColor: t.tone[tone].bg, alignItems: 'center', justifyContent: 'center' }}>
+    {icon ? <Icon name={icon} color={t.tone[tone].fg} size={Math.round(size * 0.55)} /> : <Text style={{ fontSize: Math.round(size * 0.42), color: t.tone[tone].fg, fontWeight: '700' }}>{glyph}</Text>}
+  </View>;
 }
 /** Label/value line, e.g. 운영 10:00 ~ 20:00. */
 export function Meta({ label, value }: { label: string; value: string }) {
@@ -142,14 +146,12 @@ export function TimelineSlot({ time, caption, last = false, children }: { time: 
     <View style={s.tlBody}>{children}</View>
   </View>;
 }
-/**
- * Collapsible section so long rules (safety, items) do not stretch the page. Closed by default. `glyph`/`tone` are kept
- * for callers; the flat redesign no longer draws a leading emoji bubble.
- */
-export function Disclosure({ title, caption, defaultOpen = false, children }: { title: string; caption?: string | null; glyph?: string; tone?: Tone; defaultOpen?: boolean; children: ReactNode }) {
+/** Collapsible section so long rules (safety, items) do not stretch the page. Closed by default. `icon` draws a small tinted tile. */
+export function Disclosure({ title, caption, icon, tone = 'navy', defaultOpen = false, children }: { title: string; caption?: string | null; icon?: IconName; tone?: Tone; defaultOpen?: boolean; children: ReactNode }) {
   const [open, setOpen] = useState(defaultOpen);
   return <Glass style={s.disclosure}>
     <Pressable accessibilityRole="button" accessibilityLabel={`${title} ${open ? '접기' : '펼치기'}`} accessibilityState={{ expanded: open }} onPress={() => setOpen((old) => !old)} style={s.disclosureHead}>
+      {icon ? <IconBubble icon={icon} tone={tone} size={32} /> : null}
       <View style={{ flex: 1, gap: 1 }}><Text style={s.rowTitle}>{title}</Text>{caption ? <Text numberOfLines={2} style={s.caption}>{caption}</Text> : null}</View>
       <Text style={s.chevron}>{open ? '⌃' : '⌄'}</Text>
     </Pressable>

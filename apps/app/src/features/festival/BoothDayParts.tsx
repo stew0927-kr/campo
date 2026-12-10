@@ -46,7 +46,7 @@ const s = themedStyles((t) => ({
   chip: { minHeight: 36, paddingHorizontal: 14, borderRadius: 18, justifyContent: 'center', backgroundColor: t.color.sunken },
   chipOn: { backgroundColor: t.color.text },
   chipText: { fontSize: 14, fontWeight: '700', color: t.color.text },
-  chipTextOn: { color: 'white' },
+  chipTextOn: { color: t.color.surface },
   meta: { gap: 2 },
   metaLine: { fontSize: 14, lineHeight: 20, color: t.color.text },
   metaKey: { fontWeight: '800', color: t.color.muted },

@@ -1,4 +1,5 @@
 import { Text, View } from 'react-native';
+import { tr } from '../../i18n/strings.ts';
 import { Button } from '../../ui/kit.tsx';
 import { theme as t } from '../../ui/theme.ts';
 import { themedStyles } from '../../ui/themedStyles.ts';
@@ -13,8 +14,8 @@ export function SourceNotice({ sourceMode = 'demo', sourceNotice, onReload, relo
 
   return <View style={[st.banner, demo && st.demo]}>
     <View style={st.copy} accessibilityLiveRegion="polite">
-      <Text accessibilityRole="header" style={[st.title, demo && st.demoTitle]}>{demo ? '예시 정보 안내' : '데이터 출처 안내'}</Text>
-      <Text style={st.body}>{text}</Text>
+      <Text accessibilityRole="header" style={[st.title, demo && st.demoTitle]}>{tr(demo ? '예시 정보 안내' : '데이터 출처 안내')}</Text>
+      <Text style={st.body}>{text && tr(text)}</Text>
     </View>
     {(demo || sourceNotice) && onReload && <Button compact secondary disabled={reloading}
       title={reloading ? '불러오는 중…' : '다시 불러오기'} onPress={onReload} />}

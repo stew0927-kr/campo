@@ -54,9 +54,9 @@ describe('a11y reducer', () => {
   it('starts with every setting off and merges a partial change', () => {
     expect(INITIAL_STATE.a11y).toEqual(DEFAULT_A11Y);
     const large = appReducer(INITIAL_STATE, { type: 'a11y', a11y: { largeText: true } });
-    expect(large.a11y).toEqual({ largeText: true, highContrast: false, reduceMotion: false });
+    expect(large.a11y).toEqual({ largeText: true, highContrast: false, reduceMotion: false, darkMode: false, language: 'ko' as const });
     const both = appReducer(large, { type: 'a11y', a11y: { highContrast: true } });
-    expect(both.a11y).toEqual({ largeText: true, highContrast: true, reduceMotion: false });
+    expect(both.a11y).toEqual({ largeText: true, highContrast: true, reduceMotion: false, darkMode: false, language: 'ko' as const });
     expect(both.tab).toBe(INITIAL_STATE.tab);
   });
   it('returns the same state object when nothing changes (no re-render)', () => {
@@ -70,7 +70,7 @@ describe('a11y device storage sync (AppStateProvider a11yStorage)', () => {
   it('restores the saved settings without writing them back, then saves later changes', async () => {
     vi.stubGlobal('__DEV__', false);
     const store = createAppStore();
-    const saved = { largeText: true, highContrast: true, reduceMotion: false };
+    const saved = { largeText: true, highContrast: true, reduceMotion: false, darkMode: false, language: 'ko' as const };
     const { storage, writes, release } = fakeStorage(saved);
     const sync = syncA11yStorage(store, storage);
     release();
@@ -79,19 +79,19 @@ describe('a11y device storage sync (AppStateProvider a11yStorage)', () => {
     expect(writes).toEqual([]);
     store.dispatch({ type: 'a11y', a11y: { reduceMotion: true } });
     await sync.settled();
-    expect(writes).toEqual([{ largeText: true, highContrast: true, reduceMotion: true }]);
+    expect(writes).toEqual([{ largeText: true, highContrast: true, reduceMotion: true, darkMode: false, language: 'ko' as const }]);
     sync.stop();
   });
   it('does not overwrite a toggle made before the saved value was read', async () => {
     vi.stubGlobal('__DEV__', false);
     const store = createAppStore();
-    const { storage, writes, release } = fakeStorage({ largeText: true, highContrast: true, reduceMotion: true });
+    const { storage, writes, release } = fakeStorage({ largeText: true, highContrast: true, reduceMotion: true, darkMode: false, language: 'ko' as const });
     const sync = syncA11yStorage(store, storage);
     store.dispatch({ type: 'a11y', a11y: { highContrast: true } });
     release();
     await sync.settled();
-    expect(store.get().a11y).toEqual({ largeText: false, highContrast: true, reduceMotion: false });
-    expect(writes).toEqual([{ largeText: false, highContrast: true, reduceMotion: false }]);
+    expect(store.get().a11y).toEqual({ largeText: false, highContrast: true, reduceMotion: false, darkMode: false, language: 'ko' as const });
+    expect(writes).toEqual([{ largeText: false, highContrast: true, reduceMotion: false, darkMode: false, language: 'ko' as const }]);
     sync.stop();
   });
   it('keeps the defaults when nothing is saved', async () => {
@@ -120,7 +120,7 @@ describe('내정보 › 접근성 section', () => {
     const store = createAppStore();
     render(store);
     pressHandlers.get('큰 글씨')!();
-    expect(store.get().a11y).toEqual({ largeText: true, highContrast: false, reduceMotion: false });
+    expect(store.get().a11y).toEqual({ largeText: true, highContrast: false, reduceMotion: false, darkMode: false, language: 'ko' as const });
     let html = render(store);
     expect(checked(html, '큰 글씨')).toBe('true');
     expect(checked(html, '고대비')).toBe('false');
@@ -128,7 +128,7 @@ describe('내정보 › 접근성 section', () => {
     pressHandlers.get('동작 줄이기')!();
     html = render(store);
     for (const label of SWITCHES) expect(checked(html, label)).toBe('true');
-    expect(store.get().a11y).toEqual({ largeText: true, highContrast: true, reduceMotion: true });
+    expect(store.get().a11y).toEqual({ largeText: true, highContrast: true, reduceMotion: true, darkMode: false, language: 'ko' as const });
     // Pressing again turns it back off.
     pressHandlers.get('큰 글씨')!();
     expect(checked(render(store), '큰 글씨')).toBe('false');

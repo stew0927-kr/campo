@@ -6,6 +6,7 @@ import { Image } from 'expo-image';
 import type { CampusBuilding, CampusPlace, TravelMode } from '../../contracts.ts';
 import { floating, theme as t } from '../../ui/theme.ts';
 import { themedStyles } from '../../ui/themedStyles.ts';
+import { tr } from '../../i18n/strings.ts';
 import { FESTIVAL_ICON_OFF } from '../../ui/festivalIcon.ts';
 import { STACK_CORNER, STACK_ICON_SIZE, STACK_PLATE_H, STACK_PLATE_W, diamond, stackPlates } from './stackIcon.ts';
 import { Button, Empty, Notice, SwitchRow } from '../../ui/kit.tsx';
@@ -126,10 +127,10 @@ export function SearchBar({ onSearch, onRoute }: { onSearch: () => void; onRoute
   return <View style={[c.searchRow, stacked && c.searchRowStack]}>
     <Pressable accessibilityRole="button" accessibilityLabel="장소 검색 열기" onPress={onSearch} style={({ pressed }) => [c.searchPill, stacked && c.searchPillStack, pressed && { backgroundColor: t.color.sunken }]}>
       <SearchIcon color={t.color.primary} />
-      <Text numberOfLines={1} style={c.searchText}>{stacked ? '장소 검색' : SEARCH_PLACEHOLDER}</Text>
+      <Text numberOfLines={1} style={c.searchText}>{tr(stacked ? '장소 검색' : SEARCH_PLACEHOLDER)}</Text>
     </Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel="길찾기" onPress={onRoute} style={({ pressed }) => [c.routeButton, pressed && { backgroundColor: t.color.primaryPressed }]}>
-      <Text style={c.routeButtonText}>길찾기</Text>
+      <Text style={c.routeButtonText}>{tr('길찾기')}</Text>
     </Pressable>
   </View>;
 }
@@ -300,7 +301,7 @@ function Chevron({ up }: { up: boolean }) {
 export function RestroomChip({ onPress }: { onPress: () => void }) {
   return <Pressable accessibilityRole="button" accessibilityLabel="가장 가까운 화장실 찾기" onPress={onPress} style={({ pressed }) => [c.quickChip, pressed && { backgroundColor: t.color.sunken }]}>
     <View style={c.wcBadge}><Text style={c.wcText}>WC</Text></View>
-    <Text style={c.quickChipText}>가장 가까운 화장실</Text>
+    <Text style={c.quickChipText}>{tr('가장 가까운 화장실')}</Text>
   </Pressable>;
 }
 /** 꺼짐: 옅은 세이지 배지(sageSoft) 위 세이지 글리프(N2: 축제 강조는 sage). */
@@ -328,7 +329,7 @@ export function FacilitiesChip({ open, onPress }: { open: boolean; onPress: () =
   return <Pressable accessibilityRole="button" accessibilityLabel="주변 시설" accessibilityState={{ expanded: open }} onPress={onPress}
     style={({ pressed }) => [c.quickChip, pressed && { backgroundColor: t.color.sunken }]}>
     <View style={c.wcBadge}><Text style={c.wcText}>{open ? '×' : '＋'}</Text></View>
-    <Text style={c.quickChipText}>주변 시설</Text>
+    <Text style={c.quickChipText}>{tr('주변 시설')}</Text>
   </Pressable>;
 }
 
@@ -542,7 +543,7 @@ export function PlaceSearch({ target, query, onQuery, results: allResults, place
         <Pressable accessibilityRole="button" accessibilityLabel="검색 닫기" hitSlop={4} onPress={onClose} style={c.searchBack}><BackIcon /></Pressable>
         <View style={c.searchField}>
           <SearchIcon color={t.color.faint} />
-          <TextInput value={query} onChangeText={onQuery} placeholder={SEARCH_PLACEHOLDER} placeholderTextColor={t.color.muted} accessibilityLabel="장소 검색어" accessibilityHint={SEARCH_HINT[target]} style={c.searchInput} autoCorrect={false} returnKeyType="search" />
+          <TextInput value={query} onChangeText={onQuery} placeholder={tr(SEARCH_PLACEHOLDER)} placeholderTextColor={t.color.muted} accessibilityLabel="장소 검색어" accessibilityHint={SEARCH_HINT[target]} style={c.searchInput} autoCorrect={false} returnKeyType="search" />
           {query.length > 0 && <Pressable accessibilityRole="button" accessibilityLabel="검색어 지우기" hitSlop={11} onPress={() => onQuery('')} style={c.clear}><CloseIcon color="white" /></Pressable>}
         </View>
       </View>
@@ -678,7 +679,7 @@ const c = themedStyles((t) => ({
   searchText: { flex: 1, fontSize: t.type.body, color: t.color.muted, fontWeight: '500' },
   pillText: { fontSize: 14, color: t.color.text, fontWeight: '700' },
   routeButton: { minHeight: 52, minWidth: 84, borderRadius: 26, paddingHorizontal: t.space.md, backgroundColor: t.color.primary, alignItems: 'center', justifyContent: 'center', ...floating },
-  routeButtonText: { color: 'white', fontSize: 14, fontWeight: '800' },
+  routeButtonText: { color: t.color.onPrimary, fontSize: 14, fontWeight: '800' },
   endpointCard: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: t.color.surface, borderRadius: 20, paddingHorizontal: 6, paddingVertical: 6, borderWidth: 1, borderColor: t.color.border, ...floating },
   iconButton: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   endpointRow: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 8 },
@@ -740,7 +741,7 @@ const c = themedStyles((t) => ({
   modeWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: t.space.xs },
   mode: { minHeight: 44, justifyContent: 'center', alignItems: 'center', paddingVertical: t.space.sm, paddingHorizontal: t.space.md, borderRadius: 12, backgroundColor: t.color.sunken },
   modeOn: { backgroundColor: t.color.primary },
-  modeText: { fontSize: t.type.small, lineHeight: Math.round(t.type.small * 1.35), textAlign: 'center', fontWeight: '600', color: t.color.text }, modeTextOn: { color: 'white' },
+  modeText: { fontSize: t.type.small, lineHeight: Math.round(t.type.small * 1.35), textAlign: 'center', fontWeight: '600', color: t.color.text }, modeTextOn: { color: t.color.onPrimary },
   genderCaption: { fontSize: 13, fontWeight: '800', color: t.color.muted },
   segment: { flexDirection: 'row', backgroundColor: t.color.field, borderRadius: 12, padding: 3 },
   segmentItem: { minHeight: 38, minWidth: 54, paddingHorizontal: 12, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },

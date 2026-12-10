@@ -41,7 +41,7 @@ interface StateContext extends Omit<Actions, 'store'> {
 }
 const Context = createContext<Actions | null>(null);
 const sameA11y = (a: AppState['a11y'], b: AppState['a11y']) =>
-  a.largeText === b.largeText && a.highContrast === b.highContrast && a.reduceMotion === b.reduceMotion;
+  a.largeText === b.largeText && a.highContrast === b.highContrast && a.reduceMotion === b.reduceMotion && a.darkMode === b.darkMode && a.language === b.language;
 /**
  * Accessibility settings ↔ device storage, the same pattern as the default mode: restore once (unless the user already
  * toggled before the read finished), then write every change in order. Returns `{ stop, settled }`; `settled` resolves

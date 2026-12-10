@@ -83,24 +83,25 @@ export function EssayScreen({ data, active = true, sourceMode = 'demo', sourceNo
         {query !== '' && <Button compact secondary title="검색어 초기화" onPress={() => setQuery('')} />}
       </View> : <View style={st.group}>
         <SectionHeader title="시험 목록" trailing={<Badge label={`${items.length}개`} />} />
-        {items.map((item) => <ExamRow key={item.id} exam={item} onOpen={() => setSelectedId(item.id)} />)}
+        <View style={st.list}>{items.map((item, index) => <ExamRow key={item.id} exam={item} first={index === 0} onOpen={() => setSelectedId(item.id)} />)}</View>
       </View>}
     </>}
   </Page>;
 }
 
-function ExamRow({ exam, onOpen }: { exam: EssaySession; onOpen: () => void }) {
-  // 카드 전체가 상세를 여는 버튼이다(사용자는 카드 본문을 누른다. 별도 버튼을 찾지 않아도 된다).
+/** 시험 한 줄(목록 카드 안). 줄 전체가 상세를 여는 버튼이다(별도 버튼을 찾지 않아도 된다). */
+function ExamRow({ exam, first, onOpen }: { exam: EssaySession; first: boolean; onOpen: () => void }) {
   return <Pressable accessibilityRole="button" accessibilityLabel="고사장 상세 보기" accessibilityHint={`${exam.trackLabel} 상세`}
-    onPress={onOpen} style={({ pressed }) => [st.card, pressed && st.pressedCard]}>
-    <Text accessibilityRole="header" style={st.rowTitle}>{exam.trackLabel}</Text>
-    <Text style={s.bodyStrong}>{[exam.buildingCode, exam.roomLabel].filter(Boolean).join(' · ') || '고사장 미정'}</Text>
-    <View style={st.wrap}>
-      <Text style={s.caption}>시험 시간 {essayClock(exam.startsAt)}–{essayClock(exam.endsAt)}</Text>
-      <Text style={[s.caption, exam.checkInBy && st.redText]}>입실 마감 {exam.checkInBy ? essayClock(exam.checkInBy) : '미정'}</Text>
+    onPress={onOpen} style={({ pressed }) => [st.row, !first && st.rowDivider, pressed && st.pressedCard]}>
+    <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+      <View style={st.rowHead}>
+        <Text accessibilityRole="header" style={st.rowTitle}>{exam.trackLabel}</Text>
+        <Text style={[st.deadline, exam.checkInBy ? st.deadlineOn : null]}>입실 마감 {exam.checkInBy ? essayClock(exam.checkInBy) : '미정'}</Text>
+      </View>
+      <Text style={st.rowMeta}>{[exam.buildingCode, exam.roomLabel].filter(Boolean).join(' · ') || '고사장 미정'} · {essayClock(exam.startsAt)}–{essayClock(exam.endsAt)}</Text>
+      {exam.items.length > 0 && <Caption>준비물 {exam.items.slice(0, 2).join(' · ')}{exam.items.length > 2 ? ` 외 ${exam.items.length - 2}개` : ''}</Caption>}
     </View>
-    {exam.items.length > 0 && <Caption>준비물 {exam.items.slice(0, 2).join(' · ')}{exam.items.length > 2 ? ` 외 ${exam.items.length - 2}개` : ''}</Caption>}
-    <Text style={st.rowMore}>상세 보기 ›</Text>
+    <Text style={st.rowMore}>›</Text>
   </Pressable>;
 }
 
@@ -180,23 +181,30 @@ function EssayActions({ exam, demo }: { exam: EssaySession; demo: boolean }) {
 
 const st = themedStyles((t) => ({
   group: { gap: t.space.sm },
-  card: { padding: 14, gap: t.space.sm, borderRadius: t.radii.card, borderWidth: 1, borderColor: t.color.border, backgroundColor: t.color.surface },
+  card: { padding: 14, gap: t.space.sm, borderRadius: t.radii.card, backgroundColor: t.color.surface },
+  list: { borderRadius: t.radii.card, backgroundColor: t.color.surface, overflow: 'hidden' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 14 },
+  rowDivider: { borderTopWidth: 1, borderTopColor: t.color.divider },
+  rowHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 2 },
+  rowMeta: { fontSize: t.type.small, lineHeight: 19, color: t.color.muted },
+  deadline: { fontSize: 12, lineHeight: 16, fontWeight: '600', color: t.color.muted, backgroundColor: t.color.sunken, borderRadius: 4, paddingHorizontal: 6, paddingVertical: 1, overflow: 'hidden' },
+  deadlineOn: { color: t.tone.red.fg, backgroundColor: t.tone.red.bg },
   pressedCard: { backgroundColor: t.color.sunken },
-  rowMore: { fontSize: t.type.small, fontWeight: '700', color: t.color.primary },
-  rowTitle: { color: t.color.text, fontSize: t.type.heading, fontWeight: '800' },
+  rowMore: { fontSize: 20, color: t.color.faint },
+  rowTitle: { color: t.color.text, fontSize: t.type.body, fontWeight: '700' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: t.space.sm },
   back: { alignSelf: 'flex-start' },
   backButton: { minHeight: 48, justifyContent: 'center', paddingHorizontal: t.space.sm },
-  venue: { backgroundColor: t.color.text, borderRadius: t.radii.hero, padding: t.space.md, gap: t.space.sm, borderTopWidth: 1, borderTopColor: t.glass.heroRim },
-  venueTitle: { fontSize: t.type.title, fontWeight: '800', color: t.color.onSolid },
+  venue: { backgroundColor: t.color.surface, borderRadius: t.radii.hero, padding: t.space.md, gap: t.space.sm },
+  venueTitle: { fontSize: 20, lineHeight: 27, fontWeight: '700', color: t.color.text },
   venueTimes: { flexDirection: 'row', gap: t.space.sm },
-  timeCell: { flexGrow: 1, flexShrink: 1, minWidth: 0, backgroundColor: t.glass.heroCell, borderRadius: t.radii.field, padding: t.space.sm, gap: 2 },
-  venueMeta: { color: t.glass.onHero, fontSize: t.type.small },
-  venueTime: { color: t.color.onSolid, fontSize: t.type.heading, fontWeight: '800' },
-  venueDeadline: { color: t.color.onDarkDanger },
+  timeCell: { flexGrow: 1, flexShrink: 1, minWidth: 0, backgroundColor: t.color.sunken, borderRadius: t.radii.field, padding: t.space.sm, gap: 2 },
+  venueMeta: { color: t.color.muted, fontSize: t.type.small },
+  venueTime: { color: t.color.text, fontSize: t.type.heading, fontWeight: '700' },
+  venueDeadline: { color: t.tone.red.fg },
   warning: { flexDirection: 'row', alignItems: 'flex-start', padding: 12, gap: t.space.sm, borderRadius: t.radii.field, backgroundColor: t.tone.red.bg },
   warningCopy: { flex: 1, lineHeight: 20 },
-  redText: { color: t.tone.red.fg, fontWeight: '800' },
+  redText: { color: t.tone.red.fg, fontWeight: '700' },
   actions: { flexDirection: 'row', alignItems: 'stretch', gap: t.space.sm },
   stacked: { flexDirection: 'column' },
   routeAction: { flex: 1, minWidth: 0 },

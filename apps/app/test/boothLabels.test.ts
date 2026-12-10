@@ -63,8 +63,9 @@ describe('FestivalScreen은 표시 이름 함수만 쓴다', () => {
   it('분류 칩은 boothCategoryChips로 그리고, 카드 배지는 boothZoneLabel·boothCategoryLabel을 쓴다', () => {
     expect(screen).toContain('const categories = boothCategoryChips(dayRows);');
     expect(screen).toContain('values={categories} value={currentCategory}');
-    expect(screen).toContain('<Badge label={boothZoneLabel(row.zone)}');
-    expect(screen).toContain('<Badge label={boothCategoryLabel(row.category)}');
+    // Flat redesign: one grey meta line 「부스 · 한마당」 instead of two badges, built from the same label helpers.
+    expect(screen).toContain('boothZoneLabel(row.zone)');
+    expect(screen).toContain('boothCategoryLabel(row.category)');
     expect(screen).not.toContain('label={row.zone}');
     expect(screen).not.toContain('한마당 주점');
   });

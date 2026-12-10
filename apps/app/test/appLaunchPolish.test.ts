@@ -55,14 +55,14 @@ describe('축제 탭 안내 전환 줄: 한 줄 · 낮은 높이 · 라벨이 �
     expect(labelWidth('부스', 13)).toBe(Math.ceil(2 * 13 * 1.02));
     expect(labelWidth('입장·동선', 13)).toBeLessThan(labelWidth('타임테이블', 13));
   });
-  it('고른 칸만 CAMPO 네이비로 채우고 흰 글자(대비 4.5:1 이상). 탭 역할·선택 상태·한 줄 라벨', () => {
-    expect(theme.color.brand).toBe('#0E4A84');
-    expect(contrast('#FFFFFF', theme.color.brand)).toBeGreaterThan(4.5);
+  it('밑줄 탭: 고른 칸만 진한 글자와 2px 밑줄(색 채운 버튼 없음). 탭 역할·선택 상태·한 줄 라벨', () => {
     expect(contrast(theme.color.text, '#FFFFFF')).toBeGreaterThan(4.5);
-    expect(SWITCH).toContain('cellOn: { backgroundColor: t.color.brand }');
+    expect(contrast(theme.color.muted, '#FFFFFF')).toBeGreaterThan(4.5);
+    expect(SWITCH).toContain('cellOn: { borderBottomColor: t.color.text }');
+    expect(SWITCH).not.toContain('t.color.brand');
     expect(SWITCH).toContain('accessibilityRole="tablist"');
     expect(SWITCH).toContain('accessibilityRole="tab" accessibilityLabel={labels[item]} accessibilityState={{ selected: on }}');
-    expect(SWITCH).toContain('<Text numberOfLines={1} style={[s.text, on && s.textOn]}>{labels[item]}</Text>');
+    expect(SWITCH).toContain('<Text numberOfLines={1} style={[s.text, band && { color: band.tabOff }, on && s.textOn, on && band && { color: band.accent }]}>{labels[item]}</Text>');
     // 한 줄에 들어가면 칸을 늘리고, 아니면 가로 스크롤.
     expect(SWITCH).toContain('<ScrollView horizontal');
     expect(SWITCH).toContain('contentContainerStyle={[s.row, layout.fits && s.rowFill]}');
@@ -78,12 +78,12 @@ describe('축제 탭 안내 전환 줄: 한 줄 · 낮은 높이 · 라벨이 �
     expect(timetable).toBeGreaterThan(sw);
     // 전환 줄과 본문 사이에는 접힌 안내·공지가 끼지 않는다(전환하면 바로 본문).
     expect(FESTIVAL.slice(sw, timetable)).not.toContain('Disclosure');
-    // 긴급(alert) 공지는 놓치면 안 되므로 Hero 바로 아래, 전환 줄보다 위에 펼친 채로 둔다.
-    const hero = FESTIVAL.indexOf('</Hero>') + '</Hero>'.length;
+    // 2026-12-09 색 띠: Hero·일차·전환 줄은 Page의 band(한양 남색 띠) 안에 있고, 긴급(alert) 공지는 띠 바로 아래 본문 맨 위,
+    // 타임테이블보다 위에 펼친 채로 둔다.
     const alerts = FESTIVAL.indexOf("{dayNotices.filter((dayNotice) => dayNotice.tone === 'alert')");
-    expect(alerts).toBeGreaterThan(hero);
-    expect(alerts).toBeLessThan(sw);
-    expect(FESTIVAL.slice(hero, alerts).trim().split('\n').every((line) => line.trim().startsWith('{/*'))).toBe(true);
+    expect(FESTIVAL.indexOf('band={')).toBeLessThan(FESTIVAL.indexOf('<Hero'));
+    expect(alerts).toBeGreaterThan(sw);
+    expect(alerts).toBeLessThan(timetable);
     // 교통·일반 공지와 축제 소개는 목적지 아래로 내려 접힌 채로 남는다(2026-12-05 1라운드: 첫 화면에 목적지가 보이도록).
     const services = FESTIVAL.indexOf("{view === '이용 안내'");
     expect(FESTIVAL.indexOf("{dayNotices.filter((dayNotice) => dayNotice.tone !== 'alert')")).toBeGreaterThan(services);

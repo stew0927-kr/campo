@@ -25,7 +25,7 @@ describe('deviceA11y', () => {
     expect(await deviceA11y.read()).toBeNull();
   });
   it('writes JSON to campo-a11y-v1.json and reads the same settings back', async () => {
-    const settings = { largeText: true, highContrast: false, reduceMotion: true };
+    const settings = { largeText: true, highContrast: false, reduceMotion: true, darkMode: false, language: 'ko' as const };
     await deviceA11y.write(settings);
     expect(JSON.parse(fsMock.files.get(PATH)!)).toEqual(settings);
     expect(await deviceA11y.read()).toEqual(settings);

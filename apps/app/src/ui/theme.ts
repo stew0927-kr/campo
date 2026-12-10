@@ -10,7 +10,7 @@
 export const N2_THEME = {
   color: {
     bg: '#F6F7F6', surface: '#FFFFFF', sunken: '#EFF2F0',
-    text: '#14202B', muted: '#6C7A78', faint: '#8C9896', disabled: '#A5AEAC',
+    text: '#14202B', muted: '#65726F', faint: '#8C9896', disabled: '#A5AEAC',
     primary: '#0B6BFF', primaryPressed: '#0A5CDB', soft: '#E8F0FF', softStrong: '#D4E4FF', primaryLight: '#86B3FF',
     sage: '#2E8B6B', sageSoft: 'rgba(46, 139, 107, 0.12)',
     border: '#E2E7E5', borderStrong: '#D3DAD8', divider: '#EDF0EF',
@@ -23,6 +23,10 @@ export const N2_THEME = {
     scrim: 'rgba(20, 32, 43, 0.32)', inkOverlay: 'rgba(20, 32, 43, 0.9)', primaryHalo: 'rgba(11, 107, 255, 0.35)',
     /** Text/glyphs drawn on solid primary, ink, sage or brand fills. */
     onSolid: '#FFFFFF', onDarkDanger: '#F6CFCA',
+    /** Label colour on a primary button (white here; dark ink in dark mode, whose primary is a light blue). */
+    onPrimary: '#FFFFFF',
+    /** Dark ink for pins and tags drawn on the map or a photo, which stay light in every mode. */
+    ink: '#14202B',
     /** Shadow base (rgb 20, 32, 43); opacity is set by each shadow. */
     shadow: '#14202B',
     /** Grey alternative routes on the map and their label pill text. */
@@ -82,13 +86,24 @@ export const N2_THEME = {
   /** Status tints for badges and banners (text color on a light tint of the same hue). Desaturated for N2. */
   tone: {
     blue: { fg: '#0B6BFF', bg: '#E8F0FF' }, green: { fg: '#237A55', bg: '#E7F2ED' }, red: { fg: '#B3372F', bg: '#FBEAE8' },
-    amber: { fg: '#7A5A12', bg: '#FBF3E2' }, navy: { fg: '#14202B', bg: '#E9EEEC' }, neutral: { fg: '#6C7A78', bg: '#EEF1F0' },
+    amber: { fg: '#7A5A12', bg: '#FBF3E2' }, navy: { fg: '#14202B', bg: '#E9EEEC' }, neutral: { fg: '#65726F', bg: '#EEF1F0' },
+  },
+  /**
+   * Coloured header bands (축제 탭 위쪽). `blue` = 한양 남색 띠(기본), `night` = 밤하늘 남색 + 라임(지금 공연 중 강조).
+   * Every text colour here clears 4.5:1 on its band background.
+   */
+  band: {
+    blue: { bg: '#0E4A84', fg: '#FFFFFF', muted: '#C9D8EA', tabOff: '#B3C7DE', line: 'rgba(255, 255, 255, 0.22)', track: 'rgba(255, 255, 255, 0.14)',
+      segOn: '#FFFFFF', segOnText: '#0E4A84', accent: '#FFFFFF', accentText: '#0E4A84', liveCard: '#E8F0F8' },
+    night: { bg: '#101B2D', fg: '#FFFFFF', muted: '#9AA8BD', tabOff: '#9AA8BD', line: '#24324A', track: '#1E2A40',
+      segOn: '#D4F25C', segOnText: '#101B2D', accent: '#D4F25C', accentText: '#101B2D', liveCard: '#F4F9DE' },
   },
   space: { xs: 4, sm: 8, md: 16, lg: 24 },
-  /** Radius follows hierarchy: floating pills > sheets > cards > buttons. */
-  radius: 16,
-  radii: { pill: 999, sheet: 24, hero: 28, glass: 22, card: 16, button: 12, field: 12 },
-  type: { display: 30, title: 24, heading: 17, body: 15, small: 13, micro: 12 },
+  /** Radius follows hierarchy: floating pills > sheets > cards > buttons. Flat redesign: smaller, quieter corners. */
+  radius: 12,
+  radii: { pill: 999, sheet: 20, hero: 14, glass: 12, card: 12, button: 10, field: 10 },
+  /** Type scale (flat redesign): page title 22, section 17, body 15, secondary 13, caption 12. */
+  type: { display: 24, title: 22, heading: 17, body: 15, small: 13, micro: 12 },
 } as const;
 
 /** Deep-widened token shape: same keys as N2, any string/number values (so other palettes can fill it). */
@@ -113,7 +128,7 @@ export const HC_THEME: Theme = {
     warning: '#5C4206', warningBg: '#F6E9CE', warningBorder: 'rgba(92, 66, 6, 0.4)',
     warningStrong: '#7A5A12', warningMild: '#A8781C', warningBgOn: '#EFD9A8',
     scrim: 'rgba(0, 0, 0, 0.45)', inkOverlay: 'rgba(0, 0, 0, 0.92)', primaryHalo: 'rgba(0, 70, 184, 0.4)',
-    shadow: '#000000',
+    shadow: '#000000', ink: '#000000',
     altRoute: '#5F646C', altRouteText: '#2B2F35',
     attributionBg: 'rgba(255, 255, 255, 0.95)', labelBg: 'rgba(255, 255, 255, 0.96)', labelDimBg: 'rgba(241, 243, 242, 0.9)',
   },
@@ -133,17 +148,66 @@ export const HC_THEME: Theme = {
     blue: { fg: '#0046B8', bg: '#DDE8FA' }, green: { fg: '#14603F', bg: '#DDEFE6' }, red: { fg: '#8E1A13', bg: '#F7DFDC' },
     amber: { fg: '#5C4206', bg: '#F6E9CE' }, navy: { fg: '#000000', bg: '#E3E8E6' }, neutral: { fg: '#333D3B', bg: '#E9EDEC' },
   },
+  band: N2_THEME.band,
   space: N2_THEME.space,
   radius: N2_THEME.radius,
   radii: N2_THEME.radii,
   type: N2_THEME.type,
 };
 
-export type ThemeMode = 'n2' | 'hc';
+/**
+ * Dark mode (다크 모드). Same keys as N2. Pages and cards turn dark navy-grey with light text; primary becomes a light
+ * blue with dark labels on it (white on a blue light enough to read as a link on dark would fall below 4.5:1).
+ * The map itself (OSM raster, facility glyphs, map art, photo overlays) stays light, so those groups keep N2 values and
+ * pins drawn on it use `ink`. Every text pairing here clears WCAG AA.
+ */
+export const DARK_THEME: Theme = {
+  color: {
+    ...N2_THEME.color,
+    bg: '#0F1720', surface: '#18222D', sunken: '#1F2A36',
+    text: '#E8EEF2', muted: '#A3B0BB', faint: '#8794A0', disabled: '#5D6976',
+    primary: '#5B9BFF', primaryPressed: '#4A8BF0', soft: '#1A2C47', softStrong: '#223A5E', primaryLight: '#86B3FF',
+    sage: '#5CC097', sageSoft: 'rgba(92, 192, 151, 0.16)',
+    border: '#2B3744', borderStrong: '#3A4756', divider: '#232E3A',
+    field: '#222D39', control: '#4D5A68',
+    warning: '#E8C877', warningBg: '#2E2712', warningBorder: 'rgba(232, 200, 119, 0.22)',
+    scrim: 'rgba(0, 0, 0, 0.5)', primaryHalo: 'rgba(91, 155, 255, 0.35)',
+    onPrimary: '#0B1520',
+    shadow: '#000000',
+  },
+  facility: N2_THEME.facility,
+  mapArt: N2_THEME.mapArt,
+  photo: N2_THEME.photo,
+  glass: {
+    ...N2_THEME.glass,
+    fill: 'rgba(24, 34, 45, 0.92)', fillStrong: 'rgba(24, 34, 45, 0.97)', fillSoft: 'rgba(24, 34, 45, 0.85)',
+    blurFill: 'rgba(24, 34, 45, 0.85)', ghost: 'rgba(24, 34, 45, 0.9)', control: 'rgba(24, 34, 45, 0.95)',
+    rim: 'rgba(255, 255, 255, 0.08)', edge: 'rgba(255, 255, 255, 0.1)', track: 'rgba(255, 255, 255, 0.08)',
+    tint: 'rgba(91, 155, 255, 0.12)', line: 'rgba(91, 155, 255, 0.3)',
+  },
+  tone: {
+    blue: { fg: '#86B3FF', bg: '#1A2C47' }, green: { fg: '#6FCF9F', bg: '#16302A' }, red: { fg: '#FF8A80', bg: '#3A1E1E' },
+    amber: { fg: '#E8C877', bg: '#33290F' }, navy: { fg: '#E8EEF2', bg: '#26323E' }, neutral: { fg: '#A3B0BB', bg: '#222D39' },
+  },
+  band: {
+    blue: { ...N2_THEME.band.blue, liveCard: '#1A2C47' },
+    night: { ...N2_THEME.band.night, bg: '#0A121E', line: '#1E2A3C', liveCard: '#283218' },
+  },
+  space: N2_THEME.space,
+  radius: N2_THEME.radius,
+  radii: N2_THEME.radii,
+  type: N2_THEME.type,
+};
+
+export type ThemeMode = 'n2' | 'hc' | 'dark';
 let currentMode: ThemeMode = 'n2';
 let largeText = false;
 
-export function themeFor(mode: ThemeMode): Theme { return mode === 'hc' ? HC_THEME : N2_THEME; }
+export function themeFor(mode: ThemeMode): Theme { return mode === 'hc' ? HC_THEME : mode === 'dark' ? DARK_THEME : N2_THEME; }
+/** 고대비가 켜져 있으면 고대비(밝은 화면)가 다크 모드보다 우선한다. */
+export function modeFor(settings: { highContrast: boolean; darkMode?: boolean }): ThemeMode {
+  return settings.highContrast ? 'hc' : settings.darkMode ? 'dark' : 'n2';
+}
 export function getThemeMode(): ThemeMode { return currentMode; }
 export function setThemeMode(mode: ThemeMode): void { currentMode = mode; }
 /** 큰 글씨 모드. `themedStyles`가 켜져 있을 때 fontSize·lineHeight를 1.15배로 키운다. */

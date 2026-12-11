@@ -2,7 +2,8 @@ import { useEffect, useId, useState, type ReactNode } from 'react';
 import { ACCESS_LABELS, ACCESS_PLACEHOLDERS, ACCESS_PRESETS, ACCESS_PROPS, FLIGHT_SEC_MAX, FLIGHT_SEC_MIN, FLOOR_FLIGHT_SEC, type AccessProp } from '@campo/core';
 import { elevationBadges, flagBlocked } from '../model/elevation.ts';
 import { edgeWidthApplies, parseEdgeWidthInput } from '../model/edgeWidth.ts';
-import type { CommonEdits } from '../model/ops.ts';
+import { parsePlazaLayer } from '../model/plaza.ts';
+import { layerApplies, type CommonEdits } from '../model/ops.ts';
 import type { AnyProps } from '../model/session.ts';
 
 const SOURCES = [
@@ -141,6 +142,7 @@ export function PropertiesPanel({ feature, selectedCount, onEdit, onFlag, widthE
       )}
       {p.kind === 'edge' && edgeWidthApplies(p) && onWidth && <EdgeWidthField key={feature.id} widths={[p.width_m]} onCommit={onWidth} />}
       {p.kind === 'edge' && <ElevationSection props={p} onFlag={onFlag} />}
+      {layerApplies(p) && <LayerField key={feature.id} layer={p.layer ?? 0} onCommit={(layer) => onEdit({ layer })} />}
       {p.kind === 'node' && (
         <>
           <AccessSection key={feature.id} filled={ACCESS_PROPS.filter((name) => !!p[name]).length}>
@@ -161,6 +163,58 @@ export function PropertiesPanel({ feature, selectedCount, onEdit, onFlag, widthE
       </label>
       {p.kind === 'edge' && <p className="field-help">'있음'은 현장에서 확인했을 때만 골라 주세요. 모르면 '모름'으로 두세요.</p>}
     </form>
+  );
+}
+
+/**
+ * 레이어 (layer) of one outdoor point or way. Typing is kept here and written on Enter or when the field is left; empty is
+ * 0, which removes the key. A value that is not an integer from -100 to 100 is not saved: the message is shown under the
+ * field. Nothing is asked when the value would not change.
+ */
+function LayerField({ layer, onCommit }: { layer: number; onCommit: (layer: number | null) => void }) {
+  const shown = layer === 0 ? '' : String(layer);
+  const [draft, setDraft] = useState(shown);
+  const [error, setError] = useState<string | null>(null);
+  const errorId = useId();
+  useEffect(() => {
+    setDraft(shown);
+    setError(null);
+  }, [shown]);
+  const commit = () => {
+    const parsed = parsePlazaLayer(draft);
+    if (typeof parsed === 'object') {
+      setError(parsed.error);
+      return;
+    }
+    setError(null);
+    if (parsed !== layer) onCommit(parsed === 0 ? null : parsed);
+  };
+  return (
+    <div className="field layer-field">
+      <label>레이어 (layer)
+        <input
+          aria-label="레이어"
+          inputMode="numeric"
+          value={draft}
+          placeholder="0"
+          aria-invalid={error !== null}
+          aria-describedby={error ? errorId : undefined}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            if (error) setError(null);
+          }}
+          onBlur={commit}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              commit();
+            }
+          }}
+        />
+      </label>
+      {error ? <p id={errorId} className="field-error" role="alert">{error}</p>
+        : <p className="field-help">같은 레이어의 평지와만 자동으로 이어집니다. 비우면 0(지상)입니다.</p>}
+    </div>
   );
 }
 

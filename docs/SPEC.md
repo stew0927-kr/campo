@@ -62,9 +62,11 @@ v0.1은 아래가 모두 되면 끝이다.
 | kind | geometry | 필수 속성 | 선택 속성 |
 |---|---|---|---|
 | `building` | Polygon | `name`, `code`, `levels`(정수 배열), `ground_levels`(지면과 닿는 층 배열) | `ext.moct_bldg_id`, `ext.floor_height_m`, `ext.plinth_floors`(기반층, 아래 참고), `floor_outlines`(층별 외곽선, 아래 참고) |
-| `node` | Point | `node_type`, `building_id`(바깥은 null), `level`(바깥은 null) | `name`, `ref`, `shaft_id`, `space_name`, `needs_check`, `hours`, `closed_period`, `access_condition`, `sync_group` |
-| `edge` | LineString | `highway`, `from`, `to`, `bidirectional`, `step_free` | `edge_type`, `level_from`, `level_to`, `step_count`, `covered`, `hours`, `building_from`, `building_to`, `needs_check`, `flat_exact`, `is_breakline`, `width_m`, `elev_diff_m`, `elev_sigma_m`, `grade_pct` |
-| `plaza` | Polygon `[바깥, ...구멍]` | (공통 속성만) | `name`, `surface`(표시 전용), `fixed_height_m`, `needs_check`. 평지(완전 평지 영역), 자세한 규칙은 docs/v0.2/SPEC-v0.2.md 2.8 |
+| `node` | Point | `node_type`, `building_id`(바깥은 null), `level`(바깥은 null) | `name`, `ref`, `shaft_id`, `space_name`, `needs_check`, `hours`, `closed_period`, `access_condition`, `sync_group`, `layer` |
+| `edge` | LineString | `highway`, `from`, `to`, `bidirectional`, `step_free` | `edge_type`, `level_from`, `level_to`, `step_count`, `covered`, `hours`, `building_from`, `building_to`, `needs_check`, `flat_exact`, `is_breakline`, `width_m`, `elev_diff_m`, `elev_sigma_m`, `grade_pct`, `layer` |
+| `plaza` | Polygon `[바깥, ...구멍]` | (공통 속성만) | `name`, `surface`(표시 전용), `fixed_height_m`, `layer`, `needs_check`. 평지(완전 평지 영역), 자세한 규칙은 docs/v0.2/SPEC-v0.2.md 2.8 |
+
+야외 층위 `layer`(지점·구간·평지의 선택 속성, 정수 −100~100, 없으면 0): 같은 `layer`끼리만 평지가 자동으로 지점·구간·다른 평지와 이어진다. 건물 안 지점과 실내·포탈 구간은 항상 0으로 본다. 길찾기의 구간 그래프는 읽지 않는다. 자세한 규칙은 docs/v0.2/SPEC-v0.2.md 2.1·2.8.
 
 지점의 출입 정보와 층 연동(모두 선택 속성, 없는 예전 파일도 그대로 읽는다)
 

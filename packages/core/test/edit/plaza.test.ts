@@ -114,7 +114,7 @@ describe('setProps on a plaza', () => {
 
   it('refuses other keys and bad values', () => {
     const s = withPlaza();
-    expect(setProps(['plaza_a'], { needs_check: true }).disabled(s)).toMatch(/이름·표면·고정 높이만/);
+    expect(setProps(['plaza_a'], { needs_check: true }).disabled(s)).toMatch(/이름·표면·고정 높이·레이어만/);
     expect(setProps(['plaza_a'], { building_id: 'x' }).disabled(s)).toMatch(/바꿀 수 없습니다/);
     expect(setProps(['plaza_a'], { surface: 'lava' }).disabled(s)).toMatch(/표면은/);
     expect(setProps(['plaza_a'], { fixed_height_m: 3001 }).disabled(s)).toMatch(/고정 높이/);

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { MAX_SNAP_DISTANCE_M, computeRoute } from '../src/route/routeEngine.ts';
 import type { CampusRuntime } from '../src/campus/types.ts';
 import { loadBundledCampus } from '../src/campus/loadBundledCampus.ts';
-import { META, bundleFrom, edgeFeature, fixtureRuntime, nodeFeature } from './helpers.ts';
+import { endpointFor } from '../src/features/map/model.ts';
+import { META, bundleFrom, edgeFeature, fixtureRuntime, nodeFeature, plazaFeature } from './helpers.ts';
 
 const GATE = 'n_out_0001';
 const ROOM_408 = 'n_A_4_408door';
@@ -325,6 +326,36 @@ describe('computeRoute', () => {
       expect(state.status).toBe('ok');
       expect(state.route!.startPlazaId).toBeUndefined();
       expect(state.route!.snappedStartM).toBeGreaterThan(0);
+    });
+  });
+
+  describe('이름 붙은 평지를 출발지·도착지로 고르면 평지를 건너 길로 이어진다', () => {
+    // n1 —— e1 —— n2 보도 가운데를 평지 사각형이 가로지른다(코어의 평지 접점이 생긴다).
+    const campus = () => loadBundledCampus(bundleFrom(META, [
+      nodeFeature('n1', 127.0, 37.0),
+      nodeFeature('n2', 127.001, 37.0),
+      edgeFeature('e1', 'n1', 'n2', [[127.0, 37.0], [127.001, 37.0]]),
+      plazaFeature('plaza_amph', [[127.0004, 36.99995], [127.0006, 36.99995], [127.0006, 37.00005], [127.0004, 37.00005]], '노천극장'),
+    ]));
+
+    it('노드 → 평지, 평지 → 노드 모두 ok이고 폴리라인이 있다', () => {
+      const runtime = campus();
+      const plaza = runtime.places.find((place) => place.nodeType === 'plaza');
+      expect(plaza?.name).toBe('노천극장');
+      const to = endpointFor(plaza!);
+      expect(to.kind).toBe('point');
+
+      const there = computeRoute(runtime, { from: { kind: 'node', nodeId: 'n1' }, to, mode: 'shortest' });
+      expect(there.status).toBe('ok');
+      expect(there.message).toBeNull();
+      expect(there.route!.polyline.length).toBeGreaterThanOrEqual(2);
+      expect(there.route!.distanceM).toBeGreaterThan(30);
+      expect(there.route!.nodeIds[0]).toBe('n1');
+
+      const back = computeRoute(runtime, { from: to, to: { kind: 'node', nodeId: 'n2' }, mode: 'step_free' });
+      expect(back.status).toBe('ok');
+      expect(back.route!.polyline.length).toBeGreaterThanOrEqual(2);
+      expect(back.route!.nodeIds[back.route!.nodeIds.length - 1]).toBe('n2');
     });
   });
 });

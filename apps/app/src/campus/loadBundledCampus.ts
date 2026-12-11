@@ -1,6 +1,17 @@
 // 번들된 캠퍼스 파일을 읽어 길찾기 그래프와 GPS 매칭 망까지 만든다. 화면·React와 상관없는 순수 함수라
 // Node에서 그대로 테스트한다(test/loadBundledCampus.test.ts).
-import { buildGraph, buildMatchNetwork, isCampusFile, parseCampus, type NodeFeature, type Position } from '@campo/core';
+import {
+  buildGraph,
+  buildMatchNetwork,
+  isCampusFile,
+  localFrame,
+  locateXY,
+  normalizePlazaRings,
+  parseCampus,
+  type NodeFeature,
+  type Position,
+  type XY,
+} from '@campo/core';
 import type { CampusBuilding, CampusPlace, CampusSummary } from '../contracts.ts';
 import type { BundledCampus, CampusRuntime } from './types.ts';
 
@@ -56,6 +67,65 @@ function placeName(node: NodeFeature, buildingName: string | undefined): string 
   return buildingName ? `${buildingName} ${label}` : label;
 }
 
+const validLngLat = (p: unknown): p is Position =>
+  Array.isArray(p) && p.length >= 2 && Number.isFinite(p[0]) && Number.isFinite(p[1])
+  && Math.abs(p[0] as number) <= 180 && Math.abs(p[1] as number) <= 90;
+
+/**
+ * 평지 안의 대표점 [경도, 위도]. 외곽 링의 무게중심이 평지의 고체 영역(구멍 제외, 테두리 포함) 안이면 그것,
+ * 아니면(오목한 모양·넓이 0 등) 외곽 링 꼭짓점 평균, 그것도 아니면 첫 꼭짓점. 좌표가 유효하지 않으면 null.
+ * 링이 4점 미만이면 null(features/map/outdoor.ts의 outdoorPlazas와 같은 기준).
+ */
+export function plazaRepresentativePoint(rings: readonly (readonly Position[])[]): Position | null {
+  const outerRaw = rings[0];
+  if (!Array.isArray(outerRaw) || outerRaw.length < 4) return null;
+  if (!rings.every((ring) => Array.isArray(ring) && ring.every(validLngLat))) return null;
+  const normalized = normalizePlazaRings(rings.map((ring) => ring.map((p): Position => [p[0], p[1]])));
+  const outer = normalized[0]!;
+  const frame = localFrame(outer[0]!);
+  const xy = normalized.map((ring) => ring.map(frame.toXY));
+  const inside = (p: XY) => Number.isFinite(p[0]) && Number.isFinite(p[1]) && locateXY(xy, p) === 'solid';
+  const toPos = (p: XY): Position | null => {
+    const pos = frame.toPos(p[0], p[1]);
+    return validLngLat(pos) ? pos : null;
+  };
+
+  // 외곽 링(닫힘, CCW)의 넓이 무게중심.
+  const ring = xy[0]!;
+  let area2 = 0;
+  let cx = 0;
+  let cy = 0;
+  for (let i = 0; i + 1 < ring.length; i++) {
+    const [x0, y0] = ring[i]!;
+    const [x1, y1] = ring[i + 1]!;
+    const c = x0 * y1 - x1 * y0;
+    area2 += c;
+    cx += (x0 + x1) * c;
+    cy += (y0 + y1) * c;
+  }
+  if (Math.abs(area2) > 1e-9) {
+    const centroid: XY = [cx / (3 * area2), cy / (3 * area2)];
+    if (inside(centroid)) {
+      const pos = toPos(centroid);
+      if (pos !== null) return pos;
+    }
+  }
+  // 꼭짓점 평균(닫는 점은 한 번만 센다).
+  const vertices = ring.slice(0, -1);
+  if (vertices.length > 0) {
+    const mean: XY = [
+      vertices.reduce((s, p) => s + p[0], 0) / vertices.length,
+      vertices.reduce((s, p) => s + p[1], 0) / vertices.length,
+    ];
+    if (inside(mean)) {
+      const pos = toPos(mean);
+      if (pos !== null) return pos;
+    }
+  }
+  const first = outer[0]!;
+  return validLngLat(first) ? [first[0], first[1]] : null;
+}
+
 export function loadBundledCampus(bundle: BundledCampus, options: { now?: Date } = {}): CampusRuntime {
   const files = Array.isArray(bundle.files) ? bundle.files : [];
   // 축제 오버레이(festival-overlay.json)는 지도 데이터가 아니라 표시 전용이다. 번들에는 함께 들어 있지만 지도로 읽지 않는다
@@ -100,6 +170,15 @@ export function loadBundledCampus(bundle: BundledCampus, options: { now?: Date }
     if (roomRef !== null) place.roomRef = roomRef;
     if (props.node_type === 'restroom' && props.restroom_gender !== undefined && props.restroom_gender !== null) place.restroomGender = props.restroom_gender;
     places.push(place);
+  }
+  // 이름 붙은 평지(예: 노천극장). 이름 없는 평지는 올리지 않는다. 길찾기 끝점은 평지 안의 점이다(features/map/model.ts endpointFor).
+  for (const plaza of graph.plazas.values()) {
+    const rawName = (plaza.properties as { name?: unknown }).name;
+    const name = typeof rawName === 'string' ? rawName.trim() : '';
+    if (name === '') continue;
+    const point = plazaRepresentativePoint(plaza.geometry.coordinates);
+    if (point === null) continue;
+    places.push({ id: plaza.id, name, nodeType: 'plaza', buildingId: null, level: null, lat: point[1], lng: point[0] });
   }
   places.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : a.id < b.id ? -1 : 1));
 

@@ -22,6 +22,7 @@ export function pickedRouteOption<T extends { id: WeightSetId }>(options: readon
   return options.find((o) => o.id === id) ?? options[0] ?? null;
 }
 export function placeDetail(place: CampusPlace, buildings: readonly CampusBuilding[]): string {
+  if (place.nodeType === 'plaza') return '평지';
   const building = buildings.find((item) => item.id === place.buildingId)?.name;
   const floor = place.level === null ? null : place.level < 0 ? `지하 ${-place.level}층` : `${place.level}층`;
   return [building, floor, place.roomRef ? `${place.roomRef}호` : null].filter(Boolean).join(' · ') || '캠퍼스 야외';
@@ -94,8 +95,9 @@ export function requestFor(from: CampusPlace | null, to: CampusPlace | null, mod
   return { from: endpointFor(from), to: endpointFor(to), mode };
 }
 
+/** 지도에서 고른 점·GPS·이름 붙은 평지(id가 노드가 아님)는 좌표로, 그 밖의 지점은 노드 id로 보낸다. */
 export function endpointFor(place: CampusPlace): import('../../contracts.ts').RouteEndpoint {
-  return place.nodeType === 'gps' || place.nodeType === 'point'
+  return place.nodeType === 'gps' || place.nodeType === 'point' || place.nodeType === 'plaza'
     ? { kind: 'point', lat: place.lat, lng: place.lng } : { kind: 'node', nodeId: place.id };
 }
 export function pointPlace(point: RoutePoint, name: string): CampusPlace {

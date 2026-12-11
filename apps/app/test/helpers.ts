@@ -54,3 +54,16 @@ export const edgeFeature = (id: string, from: string, to: string, lngLat: [numbe
 });
 
 export const META = { id: 'inline', schema_version: '0.2', name: '테스트 캠퍼스', center: [127.0, 37.0], bbox: [126.9, 36.9, 127.1, 37.1] };
+
+/** 평지(plaza). ring은 [경도, 위도] 꼭짓점이고 닫히지 않았으면 첫 점을 끝에 붙인다. name이 undefined면 이름 없는 평지. */
+export const plazaFeature = (id: string, ring: [number, number][], name?: string) => {
+  const closed = [...ring];
+  const first = ring[0]!, last = ring[ring.length - 1]!;
+  if (first[0] !== last[0] || first[1] !== last[1]) closed.push([first[0], first[1]]);
+  return {
+    type: 'Feature',
+    id,
+    geometry: { type: 'Polygon', coordinates: [closed] },
+    properties: { kind: 'plaza', source: 'editor', rev: 1, ...(name !== undefined ? { name } : {}) },
+  };
+};

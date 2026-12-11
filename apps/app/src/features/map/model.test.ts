@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { loadBundledCampus } from '../../campus/loadBundledCampus.ts';
 import { computeRoute } from '../../route/routeEngine.ts';
 import { DEMO_CAMPUS } from './demoCampus.ts';
-import { requestFor, routeBounds, routeLine, searchPlaces } from './model.ts';
+import { endpointFor, placeDetail, requestFor, routeBounds, routeLine, searchPlaces } from './model.ts';
 
 const runtime = loadBundledCampus(DEMO_CAMPUS);
 describe('map screen connection to the existing route engine', () => {
@@ -50,5 +50,22 @@ describe('map screen connection to the existing route engine', () => {
     expect(routeLine(result.route!.polyline)?.geometry.coordinates).toHaveLength(2);
     expect(runtime.info.name).toContain('가상');
     expect(runtime.places.every((p) => p.name.includes('가상'))).toBe(true);
+  });
+});
+
+describe('named plazas (평지) as places', () => {
+  const plaza = { id: 'plaza_amph', name: '노천극장', nodeType: 'plaza', buildingId: null, level: null, lat: 37.5571, lng: 127.0455 };
+  const outdoor = { id: 'n_gate', name: '정문', nodeType: 'outdoor', buildingId: null, level: null, lat: 37.556, lng: 127.044 };
+  it('routes to a plaza by its point, not as a node id', () => {
+    expect(endpointFor(plaza)).toEqual({ kind: 'point', lat: 37.5571, lng: 127.0455 });
+    expect(endpointFor(outdoor)).toEqual({ kind: 'node', nodeId: 'n_gate' });
+  });
+  it('describes a plaza as 평지 and keeps other outdoor places as before', () => {
+    expect(placeDetail(plaza, [])).toBe('평지');
+    expect(placeDetail(outdoor, [])).toBe('캠퍼스 야외');
+  });
+  it('finds a plaza by its name', () => {
+    expect(searchPlaces([outdoor, plaza], [], '노천극장').map((p) => p.id)).toEqual(['plaza_amph']);
+    expect(searchPlaces([outdoor, plaza], [], '평지').map((p) => p.id)).toEqual(['plaza_amph']);
   });
 });

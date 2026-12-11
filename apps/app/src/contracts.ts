@@ -120,6 +120,8 @@ export interface CampusSummary {
 /**
  * 지도에 표시하거나 출발·도착으로 고를 만한 지점: 이름이 있는 지점, 장소·출입구·화장실, 그리고 강의실 문(`nodeType: 'door'`).
  * `name`은 항상 화면에 그대로 쓸 수 있는 한국어다. 이름 없는 복도·계단 지점과 강의실이 아닌 문은 들어가지 않는다.
+ * 이름 붙은 평지(`outdoor.geojson`의 plaza)도 `nodeType: 'plaza'`로 들어온다: `id`는 평지 id(노드가 아님), `buildingId`·`level`은 null,
+ * `lat`/`lng`는 평지 안의 대표점이다. 길찾기 끝점으로는 노드가 아니라 그 점(`{ kind: 'point' }`)으로 보낸다(placeDetail은 '평지').
  */
 export interface CampusPlace {
   id: string;

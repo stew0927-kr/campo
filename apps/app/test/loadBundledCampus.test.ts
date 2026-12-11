@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { CampusDataError, loadBundledCampus } from '../src/campus/loadBundledCampus.ts';
-import { META, CORE_FIXTURE_DIR, bundleFrom, bundleOf, fixtureRuntime, nodeFeature } from './helpers.ts';
+import { CampusDataError, loadBundledCampus, plazaRepresentativePoint } from '../src/campus/loadBundledCampus.ts';
+import { localFrame, normalizePlazaRings, pointInRingXY } from '@campo/core';
+import { META, CORE_FIXTURE_DIR, bundleFrom, bundleOf, edgeFeature, fixtureRuntime, nodeFeature, plazaFeature } from './helpers.ts';
 
 describe('loadBundledCampus', () => {
   it('번들을 그래프·GPS 망·화면용 목록으로 읽는다', async () => {
@@ -109,5 +110,64 @@ describe('loadBundledCampus', () => {
     const names = Object.fromEntries(runtime.places.map((place) => [place.id, place.name]));
     expect(names).toEqual({ n_poi: '장소', n_wc: '화장실', n_gate: '출입구', n_door_ref: '101호' });
     expect(runtime.places.some((place) => /^[a-z_]+$/.test(place.name))).toBe(false);
+  });
+
+  describe('이름 붙은 평지', () => {
+    const square: [number, number][] = [[127.0004, 36.99995], [127.0006, 36.99995], [127.0006, 37.00005], [127.0004, 37.00005]];
+    const insideOuter = (rings: [number, number][][], lng: number, lat: number) => {
+      const normalized = normalizePlazaRings(rings);
+      const frame = localFrame(normalized[0]![0]!);
+      return pointInRingXY(frame.toXY([lng, lat]), normalized[0]!.map(frame.toXY));
+    };
+
+    it('이름 있는 평지만 plaza 장소로 넣고, 기존 지점은 그대로 둔다', () => {
+      const runtime = loadBundledCampus(bundleFrom(META, [
+        nodeFeature('n1', 127.0, 37.0, { name: '정문' }),
+        nodeFeature('n2', 127.001, 37.0),
+        edgeFeature('e1', 'n1', 'n2', [[127.0, 37.0], [127.001, 37.0]]),
+        plazaFeature('plaza_named', square, '  노천극장 '),
+        plazaFeature('plaza_unnamed', [[127.002, 37.001], [127.0022, 37.001], [127.0022, 37.0012], [127.002, 37.0012]]),
+        plazaFeature('plaza_blank', [[127.003, 37.001], [127.0032, 37.001], [127.0032, 37.0012], [127.003, 37.0012]], '   '),
+      ]));
+
+      expect(runtime.graph.plazas.size).toBe(3);
+      const plazas = runtime.places.filter((place) => place.nodeType === 'plaza');
+      expect(plazas.map((place) => place.id)).toEqual(['plaza_named']);
+      const plaza = plazas[0]!;
+      expect(plaza).toMatchObject({ name: '노천극장', buildingId: null, level: null });
+      expect(insideOuter([square], plaza.lng, plaza.lat)).toBe(true);
+      // 사각형이라 대표점은 무게중심이다.
+      expect(plaza.lng).toBeCloseTo(127.0005, 7);
+      expect(plaza.lat).toBeCloseTo(37.0, 7);
+
+      // 기존 노드 장소는 그대로, 정렬은 이름순.
+      expect(runtime.places.find((place) => place.id === 'n1')).toMatchObject({ name: '정문', nodeType: 'outdoor' });
+      expect(runtime.places.map((place) => place.name)).toEqual(['노천극장', '정문']);
+    });
+
+    it('무게중심·꼭짓점 평균이 모두 바깥인 오목한 평지는 첫 꼭짓점으로 떨어뜨린다', () => {
+      // U자 모양: 무게중심 (1.5, 1.36)과 꼭짓점 평균 (1.5, 1.75)이 모두 패인 곳(x 1–2, y 1–3)에 떨어진다.
+      const u = (x: number, y: number): [number, number] => [127.0 + x * 0.0001, 37.0 + y * 0.0001];
+      const uRing = [u(0, 0), u(3, 0), u(3, 3), u(2, 3), u(2, 1), u(1, 1), u(1, 3), u(0, 3)];
+      const runtime = loadBundledCampus(bundleFrom(META, [
+        nodeFeature('n1', 127.0, 37.0),
+        nodeFeature('n2', 127.001, 37.0),
+        edgeFeature('e1', 'n1', 'n2', [[127.0, 37.0], [127.001, 37.0]]),
+        plazaFeature('plaza_u', uRing, '유자 광장'),
+      ]));
+      const place = runtime.places.find((p) => p.id === 'plaza_u');
+      expect(place).toMatchObject({ nodeType: 'plaza', lng: uRing[0]![0], lat: uRing[0]![1] });
+    });
+
+    it('대표점: 볼록하면 무게중심, 4점 미만이거나 좌표가 잘못되면 null', () => {
+      const closedSquare = [...square, square[0]!];
+      const center = plazaRepresentativePoint([closedSquare])!;
+      expect(center[0]).toBeCloseTo(127.0005, 7);
+      expect(insideOuter([closedSquare], center[0], center[1])).toBe(true);
+      expect(plazaRepresentativePoint([[[127, 37], [127.001, 37], [127, 37]]])).toBeNull();
+      expect(plazaRepresentativePoint([])).toBeNull();
+      expect(plazaRepresentativePoint([[[127, 37], [Number.NaN, 37], [127.001, 37.001], [127, 37]]])).toBeNull();
+      expect(plazaRepresentativePoint([[[127, 37], [127, 95], [127.001, 37.001], [127, 37]]])).toBeNull();
+    });
   });
 });

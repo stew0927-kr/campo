@@ -56,6 +56,14 @@ export function viewingText(photo: RoutePhoto | null): string {
   return `${headingLabel(photo.heading_deg)} 방향을 보고 있습니다.`;
 }
 
+/**
+ * 로드뷰 하단 카드의 제목 아래 보조 줄. 사진이 있으면 없다(null) — 카드를 낮게 두어 미니 지도를 가리지 않는다.
+ * 사진 없이 지도만 보일 때는 위치(placeLine)가 유일한 단서라 한 줄 남긴다.
+ */
+export function roadviewCardLine(info: RoadviewPlaceInfo, hasPhoto: boolean): string | null {
+  return hasPhoto ? null : placeLine(info);
+}
+
 // ---- 로드뷰 한 장면 ----
 
 export interface RoadviewFrame {
@@ -178,6 +186,13 @@ export function framePhoto(frame: RoadviewFrame, photo: RoutePhoto): RouteStepPh
 // ---- 미니 지도 시야각 ----
 
 const M_PER_DEG_LAT = 111_320;
+/** 부채꼴 기본 반지름(m). 미니 지도(zoom 18.5)에서 지도를 덮지 않을 만큼(예전 28 m의 약 1/3). */
+export const VIEW_CONE_RADIUS_M = 9;
+
+/** 미니 지도 bearing: 사진이 보는 방향이 지도 위쪽으로 오게 한다(0~360). 방향을 모르면 북쪽(0). */
+export function miniMapBearing(headingDeg: number | null): number {
+  return headingDeg !== null && Number.isFinite(headingDeg) ? normalizeDeg(headingDeg) : 0;
+}
 
 /**
  * 사진이 보는 방향의 부채꼴(시야각) 다각형. 꼭짓점은 지점, 가운데 방향 heading, 폭 hfov.
@@ -187,7 +202,7 @@ export function viewCone(
   lngLat: [number, number],
   headingDeg: number | null,
   hfovDeg: number = DEFAULT_HFOV_DEG,
-  radiusM = 28,
+  radiusM = VIEW_CONE_RADIUS_M,
   segments = 12,
 ): GeoJSON.Feature<GeoJSON.Polygon> | null {
   if (headingDeg === null || !Number.isFinite(headingDeg)) return null;

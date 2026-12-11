@@ -185,6 +185,8 @@ interface Props {
   pathFinish: number;
   basemap: BasemapId;
   scope: Scope;
+  /** The selected building (shown floor's, else the one whose floor picker is open): it wins hit tests where outlines overlap. */
+  activeBuildingId: string | null;
   highlight: ReadonlySet<string>;
   /** Points 끊긴 지점 찾기 reports: ringed on the map. */
   broken: ReadonlySet<string>;
@@ -454,7 +456,7 @@ export function MapView(props: Props) {
       return nearestWithin(candidates, point, maxPx)?.node;
     };
     let oHeld = false;
-    const autoScope = (at: Position) => scopeAt(latest.current.state, at, latest.current.scope, oHeld);
+    const autoScope = (at: Position) => scopeAt(latest.current.state, at, latest.current.scope, oHeld, latest.current.activeBuildingId);
     /** 길 그리기 attaches to nodes of the path's own scope, and to entrances from the outdoors (SPEC-v0.2 5.2), within SNAP_PX. */
     const snapPath = (point: ScreenPoint, scope: Scope) => nearestNode(point, (n) => snappable(n, scope));
     // ---- 곡선 길: this file takes the clicks itself (Terra Draw stays 'static') and keeps the control points ----
@@ -729,7 +731,7 @@ export function MapView(props: Props) {
     // ---- click: pick a node, an edge or a building outline ----
     /** The node (within PICK_PX), else the nearest strongly drawn edge, else a building outline, under a screen point. */
     const pickAt = (point: ScreenPoint, canPick: (n: EditNode) => boolean, withBuildings: boolean) => {
-      const { state: st, scope: sc } = latest.current;
+      const { state: st, scope: sc, activeBuildingId } = latest.current;
       const node = nearestNode(point, canPick, PICK_PX);
       let edge: EditEdge | undefined;
       let building: EditBuilding | undefined;
@@ -755,17 +757,23 @@ export function MapView(props: Props) {
           }
         }
         if (!edge && withBuildings) {
+          const outlineDistance = (b: EditBuilding) => {
+            const pts = (b.polygon[0] ?? []).map((c) => toScreen(c));
+            let d = Infinity;
+            for (let i = 0; i + 1 < pts.length; i++) d = Math.min(d, distanceToSegment(point, pts[i]!, pts[i + 1]!));
+            return d;
+          };
           for (const b of Object.values(st.buildings)) {
             if (!buildingInScope(b, sc)) continue;
-            const pts = (b.polygon[0] ?? []).map((c) => toScreen(c));
-            for (let i = 0; i + 1 < pts.length; i++) {
-              const dist = distanceToSegment(point, pts[i]!, pts[i + 1]!);
-              if (dist <= best) {
-                best = dist;
-                building = b;
-              }
+            const dist = outlineDistance(b);
+            if (dist <= best) {
+              best = dist;
+              building = b;
             }
           }
+          // Where outlines overlap or run side by side, the selected building's outline wins over a nearer neighbour.
+          const active = activeBuildingId === null ? undefined : Object.values(st.buildings).find((b) => b.id === activeBuildingId);
+          if (active && buildingInScope(active, sc) && outlineDistance(active) <= PICK_PX) building = active;
         }
       }
       return { node, edge, building };

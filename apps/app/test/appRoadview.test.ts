@@ -6,7 +6,7 @@ import { computeRoute } from '../src/route/routeEngine.ts';
 import type { CampusRouteRequest } from '../src/contracts.ts';
 import { routeStepPhotos } from '../src/photos/routePhotos.ts';
 import { compassName, demoPhotoSvg, headingLabel } from '../src/photos/demoPhotoArt.ts';
-import { combineRoundTrip, framePhoto, photoSpots, placeLine, placeLookup, roadviewFrames, spotFrame, stepMarkerGroups, viewCone, viewingText } from '../src/photos/roadviewModel.ts';
+import { VIEW_CONE_RADIUS_M, combineRoundTrip, framePhoto, miniMapBearing, photoSpots, placeLine, placeLookup, roadviewCardLine, roadviewFrames, spotFrame, stepMarkerGroups, viewCone, viewingText } from '../src/photos/roadviewModel.ts';
 import { ROADVIEW_DEMO_CAMPUS, ROADVIEW_DEMO_CATALOG, ROADVIEW_DEMO_PHOTO_ROWS, RV } from '../src/features/map/roadviewDemo.ts';
 import { DEMO_CAMPUS } from '../src/features/map/demoCampus.ts';
 import { RESTROOM_NONE, nearestRestroom } from '../src/features/map/restroom.ts';
@@ -145,6 +145,36 @@ describe('로드뷰 장면과 지도 마커', () => {
     expect(south[1]).toBeLessThan(apex[1]);
     expect(viewCone(apex, 0, 60)!.properties).toEqual({ heading: 0, hfov: 60 });
     expect(viewCone(apex, null)).toBeNull();
+  });
+
+  it('부채꼴 기본 반지름은 예전(28 m)의 약 1/3이라 미니 지도를 덮지 않는다', () => {
+    expect(VIEW_CONE_RADIUS_M).toBeGreaterThanOrEqual(8);
+    expect(VIEW_CONE_RADIUS_M).toBeLessThanOrEqual(12);
+    const apex: [number, number] = [127.045, 37.556];
+    const ring = viewCone(apex, 0)!.geometry.coordinates[0]!;
+    const mLng = 111_320 * Math.cos((apex[1] * Math.PI) / 180);
+    const dist = ([lng, lat]: number[]) => Math.hypot((lng! - apex[0]) * mLng, (lat! - apex[1]) * 111_320);
+    for (const p of ring.slice(1, -1)) { expect(dist(p)).toBeGreaterThan(8); expect(dist(p)).toBeLessThan(12); }
+    expect(dist(ring[1 + 6]!)).toBeCloseTo(VIEW_CONE_RADIUS_M, 6); // 가운데(북쪽) 호 위 점
+  });
+
+  it('미니 지도는 사진이 보는 방향을 위로 돌리고(bearing = heading), 방향을 모르면 북쪽이다', () => {
+    expect(miniMapBearing(124)).toBe(124);
+    expect(miniMapBearing(-90)).toBe(270);
+    expect(miniMapBearing(370)).toBe(10);
+    expect(miniMapBearing(0)).toBe(0);
+    expect(miniMapBearing(null)).toBe(0);
+    expect(miniMapBearing(NaN)).toBe(0);
+    expect(miniMapBearing(Infinity)).toBe(0);
+  });
+
+  it('하단 카드는 사진이 있으면 제목 아래 위치·방향 줄을 없애고, 사진 없는 지점에서만 위치 한 줄을 남긴다', () => {
+    const frames = roadviewFrames(routeOf(RV.gate, RV.room201), routeStepPhotos(routeOf(RV.gate, RV.room201), ROADVIEW_DEMO_CATALOG), ROADVIEW_DEMO_CATALOG, lookup);
+    const indoor = frames.find((f) => f.place.indoor)!;
+    expect(roadviewCardLine(indoor.place, true)).toBeNull();
+    expect(roadviewCardLine(frames[0]!.place, true)).toBeNull();
+    expect(roadviewCardLine(indoor.place, false)).toBe(placeLine(indoor.place));
+    expect(roadviewCardLine(frames[0]!.place, false)).toBe('실외');
   });
 });
 

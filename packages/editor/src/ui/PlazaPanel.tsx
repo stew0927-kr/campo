@@ -1,7 +1,7 @@
-// 상세 정보 of a 평지(plaza): 이름, 표면, 고정 높이 (비우면 자동), 면적·둘레, 구멍 목록과 삭제, 평지 삭제.
+// 상세 정보 of a 평지(plaza): 이름, 표면, 고정 높이 (비우면 자동), 레이어 (비우면 0), 면적·둘레, 구멍 목록과 삭제, 평지 삭제.
 // Every change is asked of the Workspace as an edit (setProps, removePlazaHole, deletePlazas plans); nothing is written here.
 import { useEffect, useState } from 'react';
-import { PLAZA_SURFACES, type EditPlaza, type PlazaSurface } from '@campo/core';
+import { PLAZA_SURFACES, layerOf, type EditPlaza, type PlazaSurface } from '@campo/core';
 import { PLAZA_SURFACE_LABELS, formatArea, plazaFacts, type PlazaEdits } from '../model/plaza.ts';
 
 interface Props {
@@ -20,13 +20,29 @@ export function PlazaPanel({ plaza, onEdit, onRemoveHole, onDelete, onEditShape,
   const p = plaza.props;
   const [name, setName] = useState(p.name ?? '');
   const [height, setHeight] = useState(p.fixed_height_m === undefined ? '' : String(p.fixed_height_m));
+  const layerText = (l: number) => (l === 0 ? '' : String(l));
+  const [layer, setLayer] = useState(layerText(layerOf(p)));
   const [error, setError] = useState<string | null>(null);
+  const [layerError, setLayerError] = useState<string | null>(null);
   useEffect(() => setName(p.name ?? ''), [p.name, plaza.id]);
   useEffect(() => setHeight(p.fixed_height_m === undefined ? '' : String(p.fixed_height_m)), [p.fixed_height_m, plaza.id]);
+  useEffect(() => {
+    setLayer(layerText(layerOf(p)));
+    setLayerError(null);
+  }, [p.layer, plaza.id]);
   const facts = plazaFacts(plaza);
   const commit = (edits: PlazaEdits, unchanged: boolean) => {
     if (unchanged) return;
     setError(onEdit(edits) ?? null);
+  };
+  // 레이어: '' and '0' are both the default; nothing is asked when the text says what is already there.
+  const commitLayer = () => {
+    const t = layer.trim();
+    if ((t === '' ? '0' : t) === String(layerOf(p))) {
+      setLayerError(null);
+      return;
+    }
+    setLayerError(onEdit({ layer }) ?? null);
   };
 
   return (
@@ -72,6 +88,25 @@ export function PlazaPanel({ plaza, onEdit, onRemoveHole, onDelete, onEditShape,
         />
       </label>
       {error && <p className="field-error" role="alert">{error}</p>}
+      <label className="field">레이어
+        <input
+          aria-label="레이어"
+          inputMode="numeric"
+          value={layer}
+          placeholder="0"
+          aria-invalid={layerError !== null}
+          onChange={(e) => setLayer(e.target.value)}
+          onBlur={commitLayer}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              commitLayer();
+            }
+          }}
+        />
+      </label>
+      {layerError && <p className="field-error" role="alert">{layerError}</p>}
+      <p className="field-help">같은 레이어의 평지·지점·길만 자동으로 이어집니다. 비우면 0(지상)입니다.</p>
       <p className="field-help">비워 두면 자동입니다: 평지 위 지점들의 높이, 지점이 없으면 평지 안 지형의 가운데값으로 정합니다. 표면은 안내용이고 길찾기에는 쓰이지 않습니다.</p>
       <dl className="plaza-facts">
         <div><dt>면적</dt><dd data-fact="area">{formatArea(facts.areaM2)}</dd></div>

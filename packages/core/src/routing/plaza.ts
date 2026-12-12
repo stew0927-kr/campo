@@ -1,6 +1,8 @@
 // 평지 위의 점에서 길망까지: 평지가 길과 닿는 접점, 구멍을 돌아가는 가시성 그래프, 접점까지의 최단 직선 경로.
 // 맞닿거나 겹친 평지(이어진 평지, SPEC-v0.2 2.8)는 한 묶음으로 봅니다: 묶음의 고체 영역 합집합 안을 곧게 걸어 건너가고,
 // 묶음의 어느 평지에 있는 접점이든 씁니다(평지 A → A·B 공유 경계 → 평지 B → B의 접점 → 길). 층 번호·높이는 읽지 않습니다.
+// 야외 층위 layer(layerOf, 없으면 0)만 봅니다: 묶음·접점·전이는 같은 layer끼리만 만들고, layer가 다른 지점·구간은 XY가
+// 겹치거나 테두리를 가로질러도 평지에 닿지 않습니다. layer 사이는 명시적 지점·구간(계단·경사로)으로만 이어집니다.
 import { PROFILES, WALK_SPEED_MPS, perProfile } from '../costs.ts';
 import type { CampusGraph, PartialWalk, PlazaCrossing, PlazaLinkData, WalkLinkData } from '../graph.ts';
 import {
@@ -18,7 +20,7 @@ import {
   type XY,
 } from '../plaza/geometry.ts';
 import { PLAZA_JOIN_TOL_M } from '../plaza/joins.ts';
-import type { PlazaFeature, Position } from '../types.ts';
+import { layerOf, type PlazaFeature, type Position } from '../types.ts';
 
 export const PLAZA_NODE_TOL_M = PLAZA_JOIN_TOL_M;
 export const PLAZA_CONTACT_MERGE_M = 0.05;
@@ -101,8 +103,11 @@ function closestOnRings(rings: readonly XY[][], p: XY): XY {
   return best;
 }
 
-/** Where one plaza (its rings on the cluster's plane) meets the network. Same rules as for a lone plaza (SPEC-v0.2 2.8). */
-function plazaContactsOn(g: CampusGraph, frame: LocalFrame, rings: XY[][]): { node: { c: PlazaContact; xy: XY }[]; edge: { c: PlazaContact; xy: XY }[] } {
+/**
+ * Where one plaza (its rings on the cluster's plane, its outdoor `layer`) meets the network. Same rules as for a lone plaza
+ * (SPEC-v0.2 2.8), and only outdoor nodes and edges of the plaza's layer (layerOf) count.
+ */
+function plazaContactsOn(g: CampusGraph, frame: LocalFrame, rings: XY[][], layer: number): { node: { c: PlazaContact; xy: XY }[]; edge: { c: PlazaContact; xy: XY }[] } {
   const nodeContacts: { c: PlazaContact; xy: XY }[] = [];
   const asNode = (nodeId: string): { c: PlazaContact; xy: XY } | null => {
     const n = g.nodes.get(nodeId);
@@ -120,6 +125,7 @@ function plazaContactsOn(g: CampusGraph, frame: LocalFrame, rings: XY[][]): { no
   [bx0, by0, bx1, by1] = [bx0 - PLAZA_NODE_TOL_M, by0 - PLAZA_NODE_TOL_M, bx1 + PLAZA_NODE_TOL_M, by1 + PLAZA_NODE_TOL_M];
   for (const [id, n] of g.nodes) {
     if (n.properties.building_id !== null) continue;
+    if (layerOf(n.properties) !== layer) continue;
     const q = frame.toXY(n.geometry.coordinates);
     if (q[0] < bx0 || q[0] > bx1 || q[1] < by0 || q[1] > by1) continue;
     if (locateXY(rings, q, PLAZA_NODE_TOL_M) !== 'solid') continue;
@@ -135,6 +141,7 @@ function plazaContactsOn(g: CampusGraph, frame: LocalFrame, rings: XY[][]): { no
     seen.add(data.edge.id);
     const edge = data.edge;
     if (edge.properties.edge_type === 'indoor') return;
+    if (layerOf(edge.properties) !== layer) return;
     const pts = edge.geometry.coordinates.map((p) => frame.toXY(p));
     if (pts.length < 2) return;
     if (pts.every((p) => p[0] < bx0) || pts.every((p) => p[0] > bx1) || pts.every((p) => p[1] < by0) || pts.every((p) => p[1] > by1)) return;
@@ -165,12 +172,15 @@ function plazaContactsOn(g: CampusGraph, frame: LocalFrame, rings: XY[][]): { no
   return { node: nodeContacts, edge: edgeContacts };
 }
 
-/** Every contact of the cluster's plazas, without repeats (a node on two plazas, a seam crossed by one edge). */
-function computeContacts(g: CampusGraph, frame: LocalFrame, domains: XY[][][]): { contacts: PlazaContact[]; xy: XY[] } {
+/**
+ * Every contact of the cluster's plazas, without repeats (a node on two plazas, a seam crossed by one edge). `layers[k]` is
+ * the layer of plaza k (all equal: a cluster is one layer).
+ */
+function computeContacts(g: CampusGraph, frame: LocalFrame, domains: XY[][][], layers: number[]): { contacts: PlazaContact[]; xy: XY[] } {
   const nodeContacts: { c: PlazaContact; xy: XY }[] = [];
   const edgeContacts: { c: PlazaContact; xy: XY }[] = [];
-  for (const rings of domains) {
-    const got = plazaContactsOn(g, frame, rings);
+  for (const [k, rings] of domains.entries()) {
+    const got = plazaContactsOn(g, frame, rings, layers[k]!);
     nodeContacts.push(...got.node);
     edgeContacts.push(...got.edge);
   }
@@ -246,7 +256,9 @@ function plazasOf(g: CampusGraph): GraphPlazas {
   let hit = cache.get(g);
   if (hit) return hit;
   const groups = new Map<string, string[]>();
-  for (const group of plazaClusters([...g.plazas.values()].map((p) => ({ id: p.id, polygon: p.geometry.coordinates })))) {
+  // Linked plazas of one layer only: plazas of different layers never form one cluster, however they overlap in XY.
+  const all = [...g.plazas.values()].map((p) => ({ id: p.id, polygon: p.geometry.coordinates, layer: layerOf(p.properties) }));
+  for (const group of plazaClusters(all)) {
     for (const id of group) groups.set(id, group);
   }
   hit = { byPlaza: new Map(), groups };
@@ -269,7 +281,7 @@ function dataOf(g: CampusGraph, plazaId: string): ClusterData | null {
   const frame = localFrame(normalized[0]![0]![0]!);
   const domains = normalized.map((rings) => rings.map((r) => r.map(frame.toXY)));
   const tolM = ids.length > 1 ? PLAZA_LINK_TOL_M : PLAZA_EPS_M;
-  const { contacts, xy } = computeContacts(g, frame, domains);
+  const { contacts, xy } = computeContacts(g, frame, domains, plazas.map((p) => layerOf(p.properties)));
   const vis: VisNode[] = [
     ...bendCandidates({ domains, frame, tolM }),
     ...contacts.map((c, i): VisNode => {
@@ -293,14 +305,30 @@ function dataOf(g: CampusGraph, plazaId: string): ClusterData | null {
 }
 
 /**
+ * Order of plazas for plazaAt when one point lies on plazas of several layers: ① layer 0 first ② then the smaller |layer|
+ * ③ then the smaller layer ④ then id.
+ */
+function plazaAtOrder(g: CampusGraph): string[] {
+  const rank = (id: string) => layerOf(g.plazas.get(id)!.properties);
+  return [...g.plazas.keys()].sort((a, b) => {
+    const [la, lb] = [rank(a), rank(b)];
+    if (Math.abs(la) !== Math.abs(lb)) return Math.abs(la) - Math.abs(lb);
+    if (la !== lb) return la - lb;
+    return a < b ? -1 : a > b ? 1 : 0;
+  });
+}
+
+/**
  * The plaza whose solid area holds `point` (boundary included), else one whose hole holds it, else null. A point up to
  * PLAZA_NODE_TOL_M outside a boundary (a corner snapped by the magnet and rounded) is on that plaza, like a contact node.
- * Deterministic: a plaza whose solid area holds the point exactly comes first, then one within the tolerance, by id.
+ * Deterministic. Plazas are tried in layer order (plazaAtOrder): ① layer 0 (by id) ② the smaller |layer| ③ the smaller
+ * layer ④ id. Within that order a plaza whose solid area holds the point exactly comes first, then one within the
+ * tolerance, then a hole.
  */
 export function plazaAt(g: CampusGraph, point: Position): { plaza: PlazaFeature; hit: 'solid' | 'hole' } | null {
   let hole: PlazaFeature | null = null;
   let near: PlazaFeature | null = null;
-  for (const id of [...g.plazas.keys()].sort()) {
+  for (const id of plazaAtOrder(g)) {
     const d = dataOf(g, id)!;
     const rings = d.domains[d.ids.indexOf(id)]!;
     const p = d.frame.toXY(point);
@@ -317,6 +345,7 @@ export function plazaAt(g: CampusGraph, point: Position): { plaza: PlazaFeature;
 /**
  * Where the plaza meets the network: outdoor nodes on it (within PLAZA_NODE_TOL_M of it) and walkable edges crossing its
  * rings — its own and those of every plaza linked to it (touching or overlapping), since the walk crosses into them.
+ * Only nodes and edges of the plaza's layer (layerOf).
  */
 export function plazaContacts(g: CampusGraph, plazaId: string): PlazaContact[] {
   return dataOf(g, plazaId)?.contacts ?? [];

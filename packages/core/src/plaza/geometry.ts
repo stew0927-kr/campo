@@ -1,6 +1,6 @@
 // 평지(plaza) 기하: 링 정규화, 점 위치, 링 검사, 평지끼리 겹침, 새로 그린 링의 분류, 영역 안 선분 판정.
 // 모든 계산은 국소 미터 평면에서 합니다. 표시·검사·길찾기 보조용 순수 함수이고, 높이는 읽지 않습니다.
-import type { Position } from '../types.ts';
+import { layerOf, type Position } from '../types.ts';
 
 /** 국소 미터 평면 좌표 [동, 북](m). */
 export type XY = [number, number];
@@ -412,7 +412,7 @@ export const PLAZA_LINK_TOL_M = 0.01;
 
 /**
  * 두 평지가 이어져 있는지: 테두리(바깥·구멍)끼리 PLAZA_LINK_TOL_M 안으로 맞닿거나(변·꼭짓점), 고체 영역이 일부라도 겹치면
- * true. 한 평지가 다른 평지의 구멍 안에 떨어져 있으면 false.
+ * true. 한 평지가 다른 평지의 구멍 안에 떨어져 있으면 false. 순수 기하라 layer를 보지 않습니다(호출자가 같은 layer만 넘긴다).
  */
 export function plazasLinked(a: Position[][], b: Position[][], tolM = PLAZA_LINK_TOL_M): boolean {
   if (a.length === 0 || b.length === 0 || a[0]!.length === 0 || b[0]!.length === 0) return false;
@@ -425,9 +425,13 @@ export function plazasLinked(a: Position[][], b: Position[][], tolM = PLAZA_LINK
 
 /**
  * 서로 이어진 평지 묶음(맞닿음·겹침을 따라 이어진 연결 요소). 각 묶음은 id 순, 묶음은 첫 id 순입니다.
- * 묶음 안의 평지끼리는 걸어서 건너갈 수 있습니다(길찾기의 평지 전이).
+ * 묶음 안의 평지끼리는 걸어서 건너갈 수 있습니다(길찾기의 평지 전이). 야외 층위 `layer`(없으면 0)가 같은 평지끼리만
+ * 묶습니다: layer가 다르면 XY가 완전히 겹쳐도 다른 묶음입니다. 한 묶음의 평지는 모두 layer가 같습니다.
  */
-export function plazaClusters(plazas: Iterable<{ id: string; polygon: Position[][] }>, tolM = PLAZA_LINK_TOL_M): string[][] {
+export function plazaClusters(
+  plazas: Iterable<{ id: string; polygon: Position[][]; layer?: number }>,
+  tolM = PLAZA_LINK_TOL_M,
+): string[][] {
   const list = [...plazas].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const parent = list.map((_, i) => i);
   const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i]!)));
@@ -445,6 +449,7 @@ export function plazaClusters(plazas: Iterable<{ id: string; polygon: Position[]
       const [a, b] = [box[i]!, box[j]!];
       if (a[0] > b[2] + tolM || b[0] > a[2] + tolM || a[1] > b[3] + tolM || b[1] > a[3] + tolM) continue;
       if (find(i) === find(j)) continue;
+      if (layerOf(list[i]) !== layerOf(list[j])) continue;
       if (plazasLinked(list[i]!.polygon, list[j]!.polygon, tolM)) parent[find(i)] = find(j);
     }
   }

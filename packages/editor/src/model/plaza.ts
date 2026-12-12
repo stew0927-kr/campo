@@ -2,6 +2,8 @@
 // and which plaza is under a click. Every change is a Plan of core actions (addPlaza, addPlazaHole, removePlazaHole,
 // deletePlazas, setProps); nothing here edits the data itself.
 import {
+  LAYER_MAX,
+  LAYER_MIN,
   PLAZA_HEIGHT_MAX_M,
   PLAZA_HEIGHT_MIN_M,
   PLAZA_SURFACES,
@@ -11,6 +13,7 @@ import {
   closeRingPositions,
   deletePlazas,
   freshId,
+  layerOf,
   locateInPlaza,
   plazaAreaM2,
   plazaIdPrefix,
@@ -94,6 +97,20 @@ export interface PlazaEdits {
   surface?: PlazaSurface | null;
   /** Height text in metres; empty means 자동 (the key is removed). */
   height?: string;
+  /** Outdoor layer (레이어) text; empty or 0 means 0 (the key is removed). */
+  layer?: string;
+}
+
+export const PLAZA_LAYER_ERROR = `레이어는 ${LAYER_MIN}~${LAYER_MAX} 사이의 정수로 적어 주세요. 비우면 0입니다.`;
+
+/** Layer text → integer (empty is 0), or the reason it cannot be used. */
+export function parsePlazaLayer(text: string): number | { error: string } {
+  const t = text.trim();
+  if (t === '') return 0;
+  if (!/^[+-]?\d+$/.test(t)) return { error: PLAZA_LAYER_ERROR };
+  const v = Number(t);
+  if (!Number.isSafeInteger(v) || v < LAYER_MIN || v > LAYER_MAX) return { error: PLAZA_LAYER_ERROR };
+  return v === 0 ? 0 : v; // -0 → 0
 }
 
 /** Height text → metres, null for 자동 (empty), or the reason it cannot be used. */
@@ -106,7 +123,7 @@ export function parsePlazaHeight(text: string): number | null | { error: string 
   return v;
 }
 
-/** setProps for 이름 / 표면 / 고정 높이 of one plaza, as one Plan. Nothing that would not change is written. */
+/** setProps for 이름 / 표면 / 고정 높이 / 레이어 of one plaza, as one Plan. Nothing that would not change is written. */
 export function planPlazaEdit(state: EditState, plazaId: string, edits: PlazaEdits): PlanResult {
   const p = state.plazas[plazaId];
   if (!p) return { error: '평지를 찾을 수 없습니다.' };
@@ -124,8 +141,14 @@ export function planPlazaEdit(state: EditState, plazaId: string, edits: PlazaEdi
     if (h !== null && typeof h === 'object') return { error: h.error };
     if ((h ?? undefined) !== p.props.fixed_height_m) patch['fixed_height_m'] = h;
   }
+  if (edits.layer !== undefined) {
+    const l = parsePlazaLayer(edits.layer);
+    if (typeof l === 'object') return { error: l.error };
+    // 0 is the default: the key is removed rather than written.
+    if (l !== layerOf(p.props)) patch['layer'] = l === 0 ? null : l;
+  }
   if (Object.keys(patch).length === 0) return { error: '바뀐 내용이 없습니다.' };
-  const what = edits.name !== undefined ? '이름' : edits.surface !== undefined ? '표면' : '고정 높이';
+  const what = edits.name !== undefined ? '이름' : edits.surface !== undefined ? '표면' : edits.height !== undefined ? '고정 높이' : '레이어';
   return { annotation: `${plazaLabel(p)} ${what} 바꾸기`, steps: [() => setProps([plazaId], patch)] };
 }
 

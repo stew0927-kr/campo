@@ -1,9 +1,10 @@
 // MapLibre mini map for the split roadview: the viewed point, its field-of-view cone (heading_deg ± hfov/2) and the route.
+// Like the route view, the map turns so the photo's heading points up (bearing = heading; north-up when unknown).
 import { Camera, GeoJSONSource, Layer, Map, Marker, type CameraRef } from '@maplibre/maplibre-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { OSM_ATTRIBUTION, OSM_RASTER_STYLE } from '../../map/style.ts';
-import { viewCone } from '../../photos/roadviewModel.ts';
+import { miniMapBearing, viewCone } from '../../photos/roadviewModel.ts';
 import { routeLine } from './model.ts';
 import { validLngLatTuple } from './markerCoords.ts';
 import type { RoadviewMiniMapProps } from './roadviewTypes.ts';
@@ -16,10 +17,11 @@ export function RoadviewMiniMapNative({ lngLat, headingDeg, hfovDeg, route, stop
   const cone = useMemo(() => (lngLat ? viewCone(lngLat, headingDeg, hfovDeg) : null), [lngLat?.[0], lngLat?.[1], headingDeg, hfovDeg]);
   const line = useMemo(() => routeLine(route ?? []), [route]);
   const stopData = useMemo(() => ({ type: 'FeatureCollection' as const, features: stops.map((p) => ({ type: 'Feature' as const, properties: {}, geometry: { type: 'Point' as const, coordinates: [p[0], p[1]] } })) }), [stops]);
-  useEffect(() => { if (loaded && lngLat) camera.current?.easeTo({ center: lngLat, zoom: 18.5, duration: 350 }); }, [loaded, lngLat?.[0], lngLat?.[1]]);
+  const bearing = miniMapBearing(headingDeg);
+  useEffect(() => { if (loaded && lngLat) camera.current?.easeTo({ center: lngLat, zoom: 18.5, bearing, duration: 350 }); }, [loaded, lngLat?.[0], lngLat?.[1], bearing]);
   return <View style={s.frame} accessibilityLabel={label}>
     <Map style={s.map} mapStyle={OSM_RASTER_STYLE} onDidFinishLoadingMap={() => setLoaded(true)}>
-      <Camera ref={camera} initialViewState={{ center: lngLat ?? [127.045, 37.5572], zoom: 18.5 }} />
+      <Camera ref={camera} initialViewState={{ center: lngLat ?? [127.045, 37.5572], zoom: 18.5, bearing }} />
       {line && <GeoJSONSource id="rv-route" data={line}>
         <Layer id="rv-route-outline" type="line" paint={{ 'line-color': t.color.surface, 'line-width': 7 }} layout={{ 'line-cap': 'round', 'line-join': 'round' }} />
         <Layer id="rv-route-line" type="line" paint={{ 'line-color': t.color.primary, 'line-width': 4 }} layout={{ 'line-cap': 'round', 'line-join': 'round' }} />

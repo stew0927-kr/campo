@@ -1,4 +1,4 @@
-// Campus roadview: split screen (photo ≈55% on top, mini map below with the photo's field-of-view cone, info card at
+// Campus roadview: split screen (photo ≈61% on top, mini map below with the photo's field-of-view cone, info card at
 // the bottom) and a full-screen mode. The photo pick, the other-direction list and the arrow come from the pure
 // roadview model (core choosePhotoForStep / photosForPoint / arrowFor), so the screen only draws them.
 import { Image } from 'expo-image';
@@ -9,7 +9,7 @@ import type { RoutePhoto, RoutePoint } from '../../contracts.ts';
 import { ArrowOverlay } from '../../photos/PhotoArrowOverlay.tsx';
 import { headingLabel } from '../../photos/demoPhotoArt.ts';
 import { PHOTO_LOAD_FAILED_TEXT, arrowSentence } from '../../photos/photoText.ts';
-import { framePhoto, placeLine, viewingText, type RoadviewFrame } from '../../photos/roadviewModel.ts';
+import { framePhoto, roadviewCardLine, type RoadviewFrame } from '../../photos/roadviewModel.ts';
 import { turnGuide } from '../../photos/turnGuide.ts';
 import { RoadviewMiniMap } from './RoadviewMiniMap.tsx';
 import { theme as t } from '../../ui/theme.ts';
@@ -17,6 +17,8 @@ import { themedStyles } from '../../ui/themedStyles.ts';
 
 /** Photo/roadview overlay colors (theme.photo). */
 const p = t.photo;
+/** Photo share of the split view. On a 360×800 screen this leaves ≈312dp for the mini map + the slim card (≥150dp of map above it). */
+const SPLIT_PHOTO_HEIGHT = '61%';
 
 export interface RoadviewScreenProps {
   visible: boolean;
@@ -50,6 +52,7 @@ export function RoadviewScreen({ visible, frames, initialIndex = 0, route = null
   // that has one. A photo that fails to load keeps its place and says so (PHOTO_LOAD_FAILED_TEXT).
   const hasPhoto = photo !== null;
   const split = hasPhoto && !full;
+  const cardLine = frame ? roadviewCardLine(frame.place, hasPhoto) : null;
   const chrome = frame ? <>
     <View style={[s.top, { paddingTop: insets.top + 8 }]} pointerEvents="box-none">
       <RvButton label="로드뷰 닫기" onPress={() => onClose(index)}><Text style={s.btnText}>✕</Text></RvButton>
@@ -69,7 +72,7 @@ export function RoadviewScreen({ visible, frames, initialIndex = 0, route = null
       {!frame || !shown ? <View style={[s.empty, { paddingTop: insets.top + 24 }]}>
         <RvButton label="로드뷰 닫기" onPress={() => onClose(0)}><Text style={s.btnText}>✕</Text></RvButton>
       </View> : <>
-        {hasPhoto && <View style={[s.photoArea, full ? { flex: 1 } : { height: '55%' }]}>
+        {hasPhoto && <View style={[s.photoArea, full ? { flex: 1 } : { height: SPLIT_PHOTO_HEIGHT }]}>
           {!failed
             ? <Image source={{ uri: photo.fullUrl }} placeholder={{ uri: photo.thumbUrl }} contentFit={full ? 'contain' : 'cover'} cachePolicy="memory-disk" style={s.fill}
               onError={() => setFailed(true)} accessibilityLabel={`${frame.place.name}, ${headingLabel(photo.heading_deg)} 방향 사진`} />
@@ -98,12 +101,12 @@ export function RoadviewScreen({ visible, frames, initialIndex = 0, route = null
 
         {(split || !hasPhoto) && <View style={s.lower}>
           <RoadviewMiniMap lngLat={frame.lngLat} headingDeg={photo?.heading_deg ?? null} {...(photo?.hfov_deg ? { hfovDeg: photo.hfov_deg } : {})} route={route} stops={stops} label={`${frame.place.name} 미니 지도`} />
-          <View style={[s.card, { marginBottom: insets.bottom + 12 }]} accessible accessibilityLiveRegion="polite">
+          <View style={[s.card, { marginBottom: insets.bottom + 10 }]} accessible accessibilityLiveRegion="polite">
             <View style={s.cardHead}>
               <Text style={s.cardTitle} numberOfLines={1}>{frame.place.name}</Text>
               <View style={[s.tag, frame.place.indoor ? s.tagIndoor : s.tagOutdoor]}><Text style={s.tagText}>{frame.place.indoor ? '실내' : '실외'}</Text></View>
             </View>
-            <Text style={s.cardLine}>{hasPhoto ? `${placeLine(frame.place)} · ${viewingText(photo)}` : placeLine(frame.place)}</Text>
+            {cardLine && <Text style={s.cardLine} numberOfLines={1}>{cardLine}</Text>}
             <Text style={s.cardStep}>{frame.stepText}</Text>
             {shown.arrow && <Text style={s.cardGuide}>{arrowSentence(shown.arrow, guide)}</Text>}
             {shown.badge && <Text style={s.badge}>! {shown.badge}</Text>}
@@ -153,15 +156,15 @@ const s = themedStyles(({ photo: p }) => ({
   btnText: { color: p.white, fontSize: 18, fontWeight: '800' },
   expand: { position: 'absolute', color: p.white, fontSize: 18, fontWeight: '900' },
   lower: { flex: 1, backgroundColor: t.color.mapFrame },
-  card: { position: 'absolute', left: 12, right: 12, bottom: 0, backgroundColor: t.color.surface, borderRadius: 20, paddingHorizontal: 18, paddingVertical: 14, gap: 4, shadowColor: t.color.shadow, shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 6 },
+  card: { position: 'absolute', left: 12, right: 12, bottom: 0, backgroundColor: t.color.surface, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, gap: 2, shadowColor: t.color.shadow, shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 6 },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  cardTitle: { flexShrink: 1, fontSize: 19, fontWeight: '900', color: t.color.text, letterSpacing: -0.3 },
-  tag: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 },
+  cardTitle: { flexShrink: 1, fontSize: 16, fontWeight: '900', color: t.color.text, letterSpacing: -0.3 },
+  tag: { paddingHorizontal: 6, paddingVertical: 1, borderRadius: 6 },
   // 실내·실외는 색이 아니라 글자(「실내」「실외」)로 구분한다(N2: 분류별 색 없음).
   tagIndoor: { backgroundColor: t.color.ink }, tagOutdoor: { backgroundColor: t.color.ink },
-  tagText: { color: t.color.onSolid, fontSize: 12, fontWeight: '800' },
-  cardLine: { fontSize: 14, color: t.color.muted, lineHeight: 20 },
-  cardGuide: { fontSize: 15, color: t.color.text, fontWeight: '800', lineHeight: 21 },
-  cardStep: { fontSize: 15, color: t.color.text, fontWeight: '700', lineHeight: 21 },
-  badge: { alignSelf: 'flex-start', fontSize: 13, fontWeight: '800', color: p.black, backgroundColor: p.marker, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, overflow: 'hidden' },
+  tagText: { color: t.color.onSolid, fontSize: 11, fontWeight: '800' },
+  cardLine: { fontSize: 12, color: t.color.muted, lineHeight: 16 },
+  cardGuide: { fontSize: 13, color: t.color.text, fontWeight: '800', lineHeight: 17 },
+  cardStep: { fontSize: 13, color: t.color.text, fontWeight: '700', lineHeight: 17 },
+  badge: { alignSelf: 'flex-start', fontSize: 12, fontWeight: '800', color: p.black, backgroundColor: p.marker, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, overflow: 'hidden' },
 }));

@@ -81,6 +81,20 @@ describe('campus API (dev server)', () => {
     expect(await readFile(join(root, 'c1', 'festival-overlay.json'), 'utf8')).toBe(text);
   });
 
+  it('축제 폴더에 오버레이만 저장하면 복제 지도 geojson이 지워지고 campus.json·festival-overlay.json은 남는다', async () => {
+    const id = 'hanyang-seoul-festival';
+    let res = await put(id, { 'campus.json': '{}\n', 'outdoor.geojson': 'A', 'connections.geojson': 'C', 'buildings/X/L1.geojson': 'B', 'festival-overlay.json': 'O1' });
+    expect(res.status).toBe(200);
+    res = await put(id, { 'festival-overlay.json': 'O2' });
+    expect(await res.json()).toEqual({
+      written: ['festival-overlay.json'],
+      removed: ['buildings/X/L1.geojson', 'connections.geojson', 'outdoor.geojson'],
+    });
+    expect((await readdir(join(root, id))).sort()).toEqual(['campus.json', 'festival-overlay.json']);
+    expect(await readFile(join(root, id, 'festival-overlay.json'), 'utf8')).toBe('O2');
+    expect(await readFile(join(root, id, 'campus.json'), 'utf8')).toBe('{}\n');
+  });
+
   it('refuses bad paths and bad campus ids without writing anything', async () => {
     await mkdir(join(root, 'c2'));
     let res = await put('c2', { 'outdoor.geojson': 'A', '../../evil.geojson': 'x' });

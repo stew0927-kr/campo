@@ -19,6 +19,7 @@ import {
   type ValidationIssue,
   type ValidationResult,
   type WarningCode,
+  layerOf,
 } from './types.ts';
 import { CALIBRATION_FILE, CAMPUS_META_FILE, OVERRIDES_FILE } from './load.ts';
 import { GRADE_CAUTION_MAX_PCT, isStepFreePassable } from './costs.ts';
@@ -284,12 +285,14 @@ export function validateCampus(campus: LoadedCampus, options: ValidateOptions = 
 
   // ---- Warnings ----
   // A plaza joins the points on it and the ends of the outdoor ways crossing it, as routing does (plaza/joins.ts):
-  // all of them for W1 / W2, only through step-free ways for W4.
+  // all of them for W1 / W2, only through step-free ways for W4. Only points and ways of the plaza's layer (layerOf) join it.
   const joinsOf = (accept: (edge: EdgeFeature) => boolean): string[][] => (goodPlazas.length === 0 ? [] : plazaJoins(
-    goodPlazas.map(({ feature: p }) => ({ id: p.id, polygon: p.geometry.coordinates })),
-    [...nodes.values()].map(({ feature: n }) => ({ id: n.id, coord: n.geometry.coordinates, outdoor: n.properties.building_id === null })),
+    goodPlazas.map(({ feature: p }) => ({ id: p.id, polygon: p.geometry.coordinates, layer: layerOf(p.properties) })),
+    [...nodes.values()].map(({ feature: n }) => ({
+      id: n.id, coord: n.geometry.coordinates, outdoor: n.properties.building_id === null, layer: layerOf(n.properties),
+    })),
     linked.filter(({ edge }) => edge.properties.edge_type !== 'indoor' && edge.properties.highway !== 'elevator' && accept(edge))
-      .map(({ edge }) => ({ from: edge.properties.from, to: edge.properties.to, line: edge.geometry.coordinates })),
+      .map(({ edge }) => ({ from: edge.properties.from, to: edge.properties.to, line: edge.geometry.coordinates, layer: layerOf(edge.properties) })),
   ));
   const plazaGroups = joinsOf(() => true);
   const neighbours = new Map<string, Set<string>>();
@@ -527,14 +530,23 @@ export function validateCampus(campus: LoadedCampus, options: ValidateOptions = 
 
   // W17. A plaza that touches no outdoor node and no walkable outdoor edge, itself or through the plazas linked to it
   // (touching or overlapping, walked across by routing): a route cannot get on or off it.
-  // (A simplified version of the routing contacts, kept here so the checks do not depend on routing.)
-  const outdoorNodes = [...nodes.values()].filter(({ feature: n }) => n.properties.building_id === null).map(({ feature: n }) => n.geometry.coordinates);
+  // (A simplified version of the routing contacts, kept here so the checks do not depend on routing.) Only nodes and ways
+  // of the plaza's own layer (layerOf) touch it; plazas of different layers are never linked.
+  const outdoorNodes = [...nodes.values()].filter(({ feature: n }) => n.properties.building_id === null)
+    .map(({ feature: n }) => ({ at: n.geometry.coordinates, layer: layerOf(n.properties) }));
   const walkLines = edges
     .filter(({ feature: e }) => e.properties.highway !== 'elevator' && e.properties.edge_type !== 'indoor')
-    .map(({ feature: e }) => e.geometry.coordinates);
-  const touching = new Set(goodPlazas.filter(({ feature: p }) => plazaTouchesNetwork(p.geometry.coordinates, outdoorNodes, walkLines)).map(({ feature: p }) => p.id));
+    .map(({ feature: e }) => ({ line: e.geometry.coordinates, layer: layerOf(e.properties) }));
+  const touching = new Set(goodPlazas.filter(({ feature: p }) => {
+    const layer = layerOf(p.properties);
+    return plazaTouchesNetwork(
+      p.geometry.coordinates,
+      outdoorNodes.filter((n) => n.layer === layer).map((n) => n.at),
+      walkLines.filter((w) => w.layer === layer).map((w) => w.line),
+    );
+  }).map(({ feature: p }) => p.id));
   const reached = new Set<string>();
-  for (const group of plazaClusters(goodPlazas.map(({ feature: p }) => ({ id: p.id, polygon: p.geometry.coordinates })))) {
+  for (const group of plazaClusters(goodPlazas.map(({ feature: p }) => ({ id: p.id, polygon: p.geometry.coordinates, layer: layerOf(p.properties) })))) {
     if (group.some((id) => touching.has(id))) for (const id of group) reached.add(id);
   }
   for (const { file, feature: plaza } of goodPlazas) {

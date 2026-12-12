@@ -101,6 +101,8 @@ export interface NodeProperties extends CommonProperties {
   access_condition?: string;
   /** Points copied to other floors of one building share this id; the editor keeps the flat edges between them alike (SPEC 4.2). */
   sync_group?: string;
+  /** 야외 층위. 정수, 없으면 0. 평지·지점·야외 구간의 자동 합류(평지 묶음·평지 접점)는 같은 layer끼리만 한다. 길찾기의 구간 그래프는 이 값을 보지 않는다. */
+  layer?: number;
 }
 
 export const DOOR_ROLES = ['front', 'back', 'other'] as const;
@@ -157,6 +159,8 @@ export interface EdgeProperties extends CommonProperties {
   elev_sigma_m?: number;
   /** Derived: elev_diff_m over the plan length, percent, from → to (positive = uphill). */
   grade_pct?: number;
+  /** 야외 층위. 정수, 없으면 0. 평지·지점·야외 구간의 자동 합류(평지 묶음·평지 접점)는 같은 layer끼리만 한다. 길찾기의 구간 그래프는 이 값을 보지 않는다. */
+  layer?: number;
 }
 
 /** Edge properties written by the elevation recompute (setEdgeElevation), never by hand. */
@@ -215,6 +219,26 @@ export interface PlazaProperties extends CommonProperties {
   surface?: PlazaSurface;
   /** Orthometric height (m). When set the solver holds the plaza at it (H_plaza). */
   fixed_height_m?: number;
+  /** 야외 층위. 정수, 없으면 0. 평지·지점·야외 구간의 자동 합류(평지 묶음·평지 접점)는 같은 layer끼리만 한다. 길찾기의 구간 그래프는 이 값을 보지 않는다. */
+  layer?: number;
+}
+
+/** Inclusive range of `layer` (schema and setProps). */
+export const LAYER_MIN = -100;
+export const LAYER_MAX = 100;
+
+/**
+ * The outdoor layer (야외 층위) of a plaza, node or edge: its `layer`, or 0 when missing. Every automatic plaza join
+ * (plaza clusters, plaza contacts, plaza transfers) uses this one rule and joins only equal layers. Indoors the value
+ * means nothing: a point in a building (building_id set) and an indoor / portal edge are always 0, whatever is written.
+ */
+export function layerOf(
+  props: { layer?: number; building_id?: string | null; edge_type?: EdgeType } | undefined | null,
+): number {
+  if (!props) return 0;
+  if (typeof props.building_id === 'string') return 0;
+  if (props.edge_type === 'indoor' || props.edge_type === 'portal') return 0;
+  return props.layer ?? 0;
 }
 
 export interface PlazaFeature {

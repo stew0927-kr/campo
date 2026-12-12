@@ -1,16 +1,17 @@
 // 축제 지도 게이트 강조·회색 잔상·선택 핀·장소 점·`축제` 칩 아이콘.
-// 실제 오버레이(data/campuses/hanyang-seoul-festival)와 그 보행 지점으로 확인한다. RN·MapLibre는 import하지 않는다.
+// 실제 오버레이(data/campuses/hanyang-seoul-festival)와 축제 지도 보행 지점(일반 지도 + 오버레이 nodes/edges)으로 확인한다. RN·MapLibre는 import하지 않는다.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseFestivalOverlay } from '@campo/core';
 import {
   DIM_LIGHTEN, DIM_SATURATION, dimColor, festivalNodeFor, festivalOverlayFrame, gateIdForNodes, gateIdForQueueName, gateIdForRoute, hidesSelectedPin,
 } from '../src/features/festival/overlay.ts';
+import { festivalOutdoorText } from './helpers.ts';
 import { DIM_OPACITY, DIM_WIDTH_FACTOR, festivalLayerPaints } from '../src/features/map/festivalLayers.ts';
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const overlay = parseFestivalOverlay(JSON.parse(read('../../../data/campuses/hanyang-seoul-festival/festival-overlay.json'))).overlay!;
-const OUTDOOR = JSON.parse(read('../../../data/campuses/hanyang-seoul-festival/outdoor.geojson')) as {
+const OUTDOOR = JSON.parse(festivalOutdoorText()) as {
   features: { id: string; geometry: { type: string; coordinates: number[] }; properties: { building_id?: string | null; name?: string } }[];
 };
 const nodes = new Map(OUTDOOR.features.filter((f) => f.geometry.type === 'Point').map((f) => [f.id, f] as const));

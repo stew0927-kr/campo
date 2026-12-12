@@ -5,6 +5,23 @@
 export const CAMPUS_ID = 'hanyang-seoul';
 
 /**
+ * 축제 지도. 지도 데이터는 없고(일반 지도 hanyang-seoul 최신을 쓴다) campus.json 스텁 + festival-overlay.json만 둔다.
+ * boothEntries.ts의 FESTIVAL_MAP_CAMPUS_ID도 이 값을 쓴다.
+ */
+export const FESTIVAL_CAMPUS_ID = 'hanyang-seoul-festival';
+
+/** 축제 지도 폴더에서 올릴 수 있는 파일(나머지는 복제 지도가 다시 생기지 않게 건너뛴다). */
+export const FESTIVAL_UPLOAD_PATHS = ['campus.json', 'festival-overlay.json'] as const;
+
+/** `only`에 없는 파일을 건너뛸 때의 사유. */
+export const FESTIVAL_ONLY_REASON = '축제 지도에는 festival-overlay.json만 올립니다';
+
+/** 폴더 올리기에서 받을 파일을 캠퍼스별로: 축제 지도는 campus.json·festival-overlay.json만. */
+export function uploadPathsFor(campusId: string): readonly string[] | undefined {
+  return campusId === FESTIVAL_CAMPUS_ID ? FESTIVAL_UPLOAD_PATHS : undefined;
+}
+
+/**
  * Paths the server keeps. Same rule as the editor's dev server (packages/editor/server/campus-api.ts CAMPUS_PATH)
  * and the check in supabase/migrations/0006_campus_maps.sql, widened by 0008 for festival-overlay.json (축제 오버레이).
  * Floors are L1, L2 … and L-1, L-2 … below ground.
@@ -73,8 +90,15 @@ export function findCampusRoot(relativePaths: string[], campusId: string = CAMPU
   return { error: `campus.json이 여러 폴더에 있습니다. ${campusId} 폴더 하나만 골라 주세요.` };
 }
 
-/** Reads the picked files: keeps campus.json and *.geojson under the campus folder, says why the rest are left out. */
-export async function scanFolder(picked: PickedFile[], campusId: string = CAMPUS_ID): Promise<FolderScan | { error: string }> {
+/**
+ * Reads the picked files: keeps campus.json and *.geojson under the campus folder, says why the rest are left out.
+ * `only`: when given, map files outside this list are skipped too (축제 지도: campus.json·festival-overlay.json만).
+ */
+export async function scanFolder(
+  picked: PickedFile[],
+  campusId: string = CAMPUS_ID,
+  options: { only?: readonly string[] } = {},
+): Promise<FolderScan | { error: string }> {
   const found = findCampusRoot(picked.map((f) => f.relativePath), campusId);
   if ('error' in found) return found;
   const prefix = found.root === '' ? '' : `${found.root}/`;
@@ -90,6 +114,10 @@ export async function scanFolder(picked: PickedFile[], campusId: string = CAMPUS
     const path = full.slice(prefix.length);
     if (!MAP_PATH.test(path)) {
       skipped.push({ path, reason: '지도 파일이 아님(올리지 않음)' });
+      continue;
+    }
+    if (options.only && !options.only.includes(path)) {
+      skipped.push({ path, reason: FESTIVAL_ONLY_REASON });
       continue;
     }
     const text = normalizeText(await f.read());

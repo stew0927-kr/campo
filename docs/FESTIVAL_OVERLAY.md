@@ -19,11 +19,27 @@
 | `data/schema/festival-overlay.schema.json` | 파일 형식(JSON Schema 2020-12) |
 | `packages/core/src/festival/types.ts` | 같은 형식의 TypeScript 타입 |
 | `packages/core/src/festival/overlay.ts` | 검사·지도 Feature 변환·길이·저장 형식 |
+| `packages/core/src/festival/base.ts` | `mergeFestivalCampus` — 일반 지도(`hanyang-seoul`) 최신 파일 위에 오버레이의 `nodes`/`edges`를 합쳐 축제 지도 한 벌을 만든다 |
 | `packages/core/src/festival/fromDrawn.ts` | 이미 그린 대기열 선 → 오버레이 |
 | `packages/core/src/festival/photo/*` | 사진 기반 자동 매핑 |
-| `data/campuses/hanyang-seoul-festival/festival-overlay.json` | 지금의 축제 오버레이(그린 자료를 옮긴 초안) |
+| `data/campuses/hanyang-seoul-festival/festival-overlay.json` | 지금의 축제 오버레이(그린 자료를 옮긴 초안 + 축제 전용 지점·구간) |
+| `data/campuses/hanyang-seoul-festival/campus.json` | 축제 지도의 정체성(id·이름) 스텁. 서버 저장(`save_campus_map`)이 이 행을 요구하므로 지우지 않는다 |
 
-오버레이 파일은 캠퍼스 폴더 안에 있지만 지도 데이터가 아니다. `@campo/core`의 `isCampusFile`·`parseCampus`가 읽지 않으므로(파일 이름이 `campus.json`·`overrides.json`·`calibration.json`·`observations/*.jsonl`·`*.geojson`이 아님) `npm run validate`에 섞이지 않는다. 앱 번들(`scripts/bundle-campus.mjs`)은 축제 지도와 함께 이 파일을 **담기만** 하고(Phase 3), 앱도 `loadBundledCampus`에서 지도 파일만 골라 읽으므로 지도 데이터로 섞이지 않는다.
+### 축제 지도 = 일반 지도 최신 + 오버레이 (2026-12-12)
+
+축제 폴더(`hanyang-seoul-festival`)는 **지도 데이터를 복제하지 않는다.** 예전에는 일반 지도의 `outdoor.geojson`·`connections.geojson`·건물 파일을 통째로 복사해 두어, 일반 지도를 고쳐도 축제 지도에는 반영되지 않았다. 지금은 폴더에 `campus.json`(스텁)과 `festival-overlay.json`만 있고, 축제 지도는 언제나 아래처럼 만든다.
+
+```
+hanyang-seoul(최신 campus.json·outdoor.geojson·connections.geojson·buildings/*) + festival-overlay.json(nodes/edges)
+  ─ mergeFestivalCampus ─▶ 축제 지도 한 벌(campus.json의 id/name만 축제 것) ─ loadBundledCampus/parseCampus ─▶ 앱
+```
+
+- **앱 번들**: `scripts/bundle-campus.mjs`는 일반 지도 번들(`campus.generated.json`)과, **오버레이 한 파일만** 담은 축제 번들(`campus-festival.generated.json`)을 만든다. 앱은 일반 번들에 축제 번들의 오버레이를 `mergeFestivalCampus`로 합친 뒤 읽는다. 오버레이 한 파일짜리 축제 번들을 `loadBundledCampus`에 바로 넣지 않는다(`campus.json`이 없어 던진다).
+- **서버**: 축제 reader(`createFestivalCampusMapReader`)는 `campus_id = hanyang-seoul`의 최신 지도 행과 `hanyang-seoul-festival`의 `festival-overlay.json` 행을 읽어 같은 방식으로 합친다.
+- **관리자·편집기**: '한양대 서울 · 축제'를 열면 일반 지도 위에 오버레이를 보여 주고, 저장은 `festival-overlay.json` 한 파일만 한다(`p_prune`이 서버에 남아 있던 복제 `*.geojson` 행을 첫 저장 때 정리한다). 폴더 올리기도 축제에서는 `campus.json`·`festival-overlay.json`만 받는다.
+- **검사**: `npm run validate`는 `outdoor.geojson` 없이 `festival-overlay.json`만 있는 폴더를 캠퍼스로 검사하지 않고, 오버레이의 스키마·뜻만 검사한다(`■ <폴더> — 축제 오버레이: 문제 N개`, 문제는 오류로 센다).
+
+오버레이의 `gates`·`queues`·`booths`는 지도 데이터가 아니다. `@campo/core`의 `isCampusFile`·`parseCampus`는 이 파일을 읽지 않는다(파일 이름이 `campus.json`·`overrides.json`·`calibration.json`·`observations/*.jsonl`·`*.geojson`이 아님). 지도에 들어가는 것은 `mergeFestivalCampus`가 `outdoor.geojson`에 덧붙이는 `nodes`/`edges`뿐이다.
 
 ## 형식
 
@@ -53,7 +69,14 @@
       "polygon": [[127.045, 37.556], [127.04505, 37.556], [127.04505, 37.55604], [127.045, 37.55604], [127.045, 37.556]],
       "review": true }
   ],
-  "sources": [{ "kind": "drawn", "note": "편집기에서 그린 선을 옮김" }]
+  "sources": [{ "kind": "drawn", "note": "편집기에서 그린 선을 옮김" }],
+  "nodes": [
+    { "id": "n_out_okpk39", "position": [127.0450335540001, 37.556354432943905], "name": "한양존 GateA", "node_type": "outdoor" }
+  ],
+  "edges": [
+    { "id": "e_out_fstga", "from": "n_out_okpk39", "to": "n_out_d1jr1m",
+      "coordinates": [[127.0450335540001, 37.556354432943905], [127.044992315, 37.556308059]] }
+  ]
 }
 ```
 
@@ -63,6 +86,7 @@
   - `dashed_gap`: 통행 방해 등으로 줄이 끊긴 곳. `coordinates`마다 작은 점(`dot_radius_m`, 기본 0.8 m)을 찍고, 점 사이는 `dash_m`·`gap_m`(기본 1.5 m·1.2 m) 점선으로 잇는다.
 - **부스**: 닫힌 링 폴리곤(첫 점 = 끝 점). 네모난 블록이면 꼭짓점 4개 + 닫는 점. `category`는 `food|goods|game|experience|stage|info|emergency|other`.
 - `draft: true`는 사람이 편집기에서 확인하기 전이라는 뜻이고, `booths[].review: true`는 이름·종류를 사람이 정해야 한다는 뜻이다.
+- **`nodes`/`edges`(선택)**: 축제에만 있는 지점(게이트·대기열 시작)과 그 지점을 일반 보행망에 잇는 구간이다. `mergeFestivalCampus`가 일반 지도 `outdoor.geojson`에 Point/LineString Feature로 덧붙여 길찾기가 게이트까지 안내할 수 있게 한다. 일반 지도에 같은 id가 이미 있으면 일반 지도가 이긴다. 지금 파일에는 지점 6개(게이트 3·대기열 시작 3)와 구간 6개(`e_out_fstga`…`e_out_fstsc`)가 있다.
 - `node_id`(게이트)·`from_node_id`/`to_node_id`(대기열)는 **지도 지점 id**다. 오버레이는 이 지점을 길찾기 목적지로 쓸 수 있게 가리키기만 하고, 줄의 모양과 길찾기는 서로 영향을 주지 않는다.
 
 ## 코드
@@ -186,7 +210,7 @@ const result = draftOverlayFromPhoto(image, {
 
 ### 오버레이가 앱까지 오는 길
 
-- 앱 번들: `scripts/bundle-campus.mjs`의 `wanted(path)`가 `festival-overlay.json`도 담는다. `assets/campus-festival.generated.json`에 파일이 함께 들어가고(일반 지도 번들에는 없다), `loadBundledCampus`는 `isCampusFile`로 걸러 지도로는 읽지 않는다(그러지 않으면 "GeoJSON FeatureCollection이 아닙니다" 안내가 지도 화면에 뜬다).
+- 앱 번들: `scripts/bundle-campus.mjs`가 `festival-overlay.json`을 `assets/campus-festival.generated.json`에 담는다(일반 지도 번들에는 없다). 2026-12-12부터 축제 번들에는 **이 파일 하나만** 있고, 앱이 일반 번들과 `mergeFestivalCampus`로 합친다(위 "축제 지도 = 일반 지도 최신 + 오버레이"). `loadBundledCampus`는 `isCampusFile`로 걸러 오버레이를 지도로는 읽지 않는다.
 - 서버: `apps/app/src/campus/remote.ts`의 `MAP_PATH`가 `festival-overlay.json`을 받아들인다(0008의 check와 같은 규칙). 서버에 오버레이가 있으면 **서버 것**, 없으면 **앱 번들 것**을 쓴다(`readFestivalOverlay`). 오버레이만 새로 올려도 앱을 다시 켜면 반영된다.
 - 읽기·검사: `src/features/festival/overlay.ts`가 core `parseFestivalOverlay`로 검사하고, 문제가 있으면 그리지 않고 안내 줄을 남긴다. 훅은 `src/hooks/useFestivalOverlay.ts`.
 

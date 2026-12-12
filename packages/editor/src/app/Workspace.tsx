@@ -8,7 +8,7 @@
 //   panels below        what each side-panel tab shows              (one entry per tab)
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { buildingById, type EditBuilding, type EditEdge, type EditNode, type EditPlaza, type EditState, type Override, type Position, type Survey } from '@campo/core';
-import { fetchSurveyFiles, saveCampus, saveSurvey } from '../api.ts';
+import { FESTIVAL_OVERLAY_ONLY, fetchSurveyFiles, saveCampus, saveSurvey } from '../api.ts';
 import { MapView, type FocusRequest } from '../map/MapView.tsx';
 import { brokenByLevel, brokenIds, findBroken, nextBroken, planConnectNear, type BrokenItem } from '../model/broken.ts';
 import { NOT_CONNECTED_NOTICE, planAttachUnattached, planDrawnPath, unattachedNodes } from '../model/connect.ts';
@@ -114,8 +114,12 @@ const stripInput = (s: StripState): StripInput | null => (s.first && s.last ? {
   corridorEdgeIds: s.edgeIds, first: s.first, last: s.last, count: Math.floor(Number(s.count)), startRef: s.startRef, refStep: s.refStep, doorsPerRoom: s.doorsPerRoom,
 } : null);
 
-/** `session` is the edit engine (history, id generator, what the engine left out on load). It is mutable; `state` mirrors its current state. */
-export function Workspace({ session }: { session: Session }) {
+/**
+ * `session` is the edit engine (history, id generator, what the engine left out on load). It is mutable; `state` mirrors its current state.
+ * `overlayOnly` (축제 지도 hanyang-seoul-festival): the map shown is the base map (hanyang-seoul) plus the festival overlay;
+ * a save writes festival-overlay.json only, and is refused while the map itself has unsaved edits.
+ */
+export function Workspace({ session, overlayOnly = false }: { session: Session; overlayOnly?: boolean }) {
   const { history, ctx } = session;
   const [state, setState] = useState<EditState>(() => history.current());
   /** The state as last loaded or saved, to tell whether there are unsaved changes. */
@@ -874,6 +878,16 @@ export function Workspace({ session }: { session: Session }) {
   // ---- Saving ----
   /** Write the campus folder. Returns what was written, or null when the person declined to save despite check errors. */
   const persistCampus = async (queued: readonly Override[]) => {
+    if (overlayOnly) {
+      // 축제 지도: 오버레이 한 파일만 저장한다. 지도(건물·길·평지·측정)를 고친 것이 있으면 저장하지 않는다.
+      if (dataDirty || queued.length > 0 || session.pendingObservations.length > 0) throw new Error(FESTIVAL_OVERLAY_ONLY);
+      const overlayFile = festival.fileText();
+      if (!overlayFile) throw new Error('저장할 축제 오버레이가 없습니다. 축제 패널에서 오버레이를 먼저 만들어 주세요.');
+      if ('error' in overlayFile) throw new Error(overlayFile.error);
+      const result = await saveCampus(session.campusId, { [overlayFile.path]: overlayFile.text });
+      festival.markSaved();
+      return result;
+    }
     const save = prepareSave(session, state, queued);
     // 축제 오버레이도 같이 저장한다(파일이 없으면 안 쓴다). 문제가 있으면 저장 전에 멈춘다.
     const festivalFile = festival.fileText();
@@ -894,7 +908,12 @@ export function Workspace({ session }: { session: Session }) {
       const result = await persistCampus([]);
       if (result) {
         const removedText = result.removed.length > 0 ? `, 지운 파일 ${result.removed.length}개` : '';
-        if (SERVER_MODE) {
+        if (overlayOnly) {
+          const cleaned = result.removed.length > 0 ? ` 축제 캠퍼스에 남아 있던 복제 지도 파일 ${result.removed.length}개를 정리했습니다.` : '';
+          info(SERVER_MODE
+            ? `서버에 축제 오버레이를 저장했습니다.${cleaned} ${SERVER_SAVED_TAIL}`
+            : `이 PC에 축제 오버레이를 저장했습니다.${cleaned} ${LOCAL_SAVE_NOTICE}`);
+        } else if (SERVER_MODE) {
           const skippedText = result.skipped && result.skipped.length > 0 ? ` 서버에 두지 않는 ${result.skipped.join(', ')}은(는) 올리지 않았습니다(PC 편집기 전용).` : '';
           info(`서버에 저장했습니다(바뀐 파일 ${result.written.length}개${removedText}). ${SERVER_SAVED_TAIL}${skippedText}`);
         } else {

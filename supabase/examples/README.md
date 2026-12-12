@@ -108,6 +108,6 @@ hyu_festival 「한마당 주점」 배치표(DAY 1 13팀 · DAY 2 11팀)를 지
 
 ### 확인한 것
 
-- 지점 id는 main의 `data/campuses/hanyang-seoul`(강의실 문 41곳·출입구 3곳)과 `hanyang-seoul-festival`(게이트 3곳)에 있는 것만 썼고, `@campo/core`의 `findRoute`로 실외 지점에서 44곳 모두와 게이트 3곳까지 `shortest` 경로가 나오는 것을 확인했다(모의 줄에 쓴 6곳·출입구 3곳은 `step_free`도 확인).
+- 지점 id는 main의 `data/campuses/hanyang-seoul`(강의실 문 41곳·출입구 3곳)과 `hanyang-seoul-festival/festival-overlay.json`의 `nodes`/`edges`(게이트·대기열 지점, 일반 지도 위에 합쳐짐)에 있는 것만 썼고, `@campo/core`의 `findRoute`로 실외 지점에서 44곳 모두와 게이트 3곳까지 `shortest` 경로가 나오는 것을 확인했다(모의 줄에 쓴 6곳·출입구 3곳은 `step_free`도 확인).
 - 0001~0009를 적용한 Postgres(PGlite, Supabase `auth`·`storage` 최소 대체)에서: 시연용만 있는 DB / 조원이 `festival_hanmadang_pubs.sql`과 논술·행사를 직접 넣은 DB / 처음 버전을 먼저 실행한 DB / 조원이 시연용 축제 이름을 바꿔 쓴 DB 네 경우에 각각 두 번씩 실행해 결과가 같고, 조원 줄이 바뀌지 않으며, 축제 탭 축제가 조원 축제가 되는 것을 확인했다. `0009`가 없는 DB에서도 `mock_content.sql`은 실행된다.
 - `anon`으로 읽은 줄을 앱의 `createReadOnlySource`(`checkedRows` 검사)에 넣어 예시 정보로 떨어지지 않는 것, 논술·행사 목적지가 위 지점 id로 연결되는 것을 확인했다.

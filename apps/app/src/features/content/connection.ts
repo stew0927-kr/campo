@@ -1,6 +1,6 @@
 import { createBoothEntriesReader, createReadOnlySource, type ReadConfig } from './remote.ts';
 import { createPhotoReader } from './photos.ts';
-import { FESTIVAL_CAMPUS_ID, createCampusMapReader, type CampusMapReader } from '../../campus/remote.ts';
+import { createCampusMapReader, createFestivalCampusMapReader, type CampusMapReader } from '../../campus/remote.ts';
 import type { ContentSource, FestivalBoothEntry } from './types.ts';
 import type { PhotoCatalog } from '../../contracts.ts';
 export interface AppConnection {
@@ -8,7 +8,7 @@ export interface AppConnection {
   readPhotos: (() => Promise<PhotoCatalog>) | null;
   /** 서버 캠퍼스 지도(campus_map_files, campus_id = hanyang-seoul). 연결 정보가 없거나 잘못됐으면 null(앱 번들 지도). */
   readCampus: CampusMapReader | null;
-  /** 축제 탭 전용 서버 지도(campus_map_files, campus_id = hanyang-seoul-festival). 없으면 축제도 앱 번들 지도를 쓴다. */
+  /** 축제 탭 전용 서버 지도: 일반 지도(campus_id = hanyang-seoul) 최신 + hanyang-seoul-festival의 festival-overlay.json 행을 합친다. 없으면 앱 번들. */
   readCampusFestival: CampusMapReader | null;
   notice: string | null;
   /** 부스 날짜별 정보(festival_booth_entries). 없으면 부스 시트는 이름·위치만 보인다. */
@@ -22,7 +22,7 @@ export function connectionFromValues(url?: string, publicKey?: string, fetcher: 
       source: createReadOnlySource(config, fetcher),
       readPhotos: createPhotoReader(config, fetcher),
       readCampus: createCampusMapReader(config, fetcher),
-      readCampusFestival: createCampusMapReader(config, fetcher, FESTIVAL_CAMPUS_ID),
+      readCampusFestival: createFestivalCampusMapReader(config, fetcher),
       readBoothEntries: createBoothEntriesReader(config, fetcher),
       notice: null,
     };

@@ -9,6 +9,7 @@ import { boothEntriesFromRows, boothHeader, boothInfoForDay, boothSheetModel } f
 import { festivalPressTarget } from '../src/features/map/festivalLayers.ts';
 import { contentFromRows } from '../src/features/content/rows.ts';
 import { withBoothEntries } from '../src/features/content/useAppContent.ts';
+import { festivalOutdoorText } from './helpers.ts';
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const OVERLAY_TEXT = read('../../../data/campuses/hanyang-seoul-festival/festival-overlay.json');
@@ -16,7 +17,8 @@ const SQL = read('../../../supabase/examples/festival_booth_mallang.sql');
 const ROWS = JSON.parse(read('./fixtures/mallangBoothRows.json')) as {
   festivals: never[]; festival_days: never[]; festival_booth_entries: unknown[];
 };
-const OUTDOOR = JSON.parse(read('../../../data/campuses/hanyang-seoul-festival/outdoor.geojson')) as {
+// 축제 지도 보행 지점 = 일반 지도 outdoor.geojson + 오버레이 nodes/edges(앱이 합치는 것과 같다).
+const OUTDOOR = JSON.parse(festivalOutdoorText()) as {
   features: { id: string; geometry: { type: string; coordinates: number[] }; properties: { building_id?: string | null } }[];
 };
 

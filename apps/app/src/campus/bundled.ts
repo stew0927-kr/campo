@@ -7,5 +7,9 @@ import type { BundledCampus } from './types.ts';
 
 /** 일반 지도(hanyang-seoul): 지도·길찾기 탭. */
 export const bundledCampus = bundle as unknown as BundledCampus;
-/** 축제 탭 전용 지도(hanyang-seoul-festival): 축제 부스 지도와 축제에서 시작한 길찾기. */
+/**
+ * 축제 오버레이 번들(hanyang-seoul-festival): festival-overlay.json **한 파일만** 들어 있다(지도 데이터 없음).
+ * 그대로 loadBundledCampus에 넘기지 않는다(campus.json이 없다). 축제 지도는 bundledCampus 위에
+ * @campo/core mergeFestivalCampus로 합쳐 만든다(useFestivalCampus).
+ */
 export const bundledFestivalCampus = festivalBundle as unknown as BundledCampus;

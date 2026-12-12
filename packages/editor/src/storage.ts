@@ -83,7 +83,11 @@ export function setStoreClientForTests(c: StoreClient | null): void {
 /** Per campus: path -> updated_at as last loaded or saved. save_campus_map() refuses the save if the server moved on since. */
 const seen = new Map<string, Record<string, string>>();
 
-export async function loadFromServer(campusId: string): Promise<LoadedFile[]> {
+/**
+ * `allowEmpty`: a campus with no rows gives [] (and an empty seen state) instead of the "upload the folder first" error.
+ * The 축제 campus uses it: its rows are only campus.json + festival-overlay.json, and none at all is a normal state.
+ */
+export async function loadFromServer(campusId: string, options: { allowEmpty?: boolean } = {}): Promise<LoadedFile[]> {
   const rows: { path: string; text: string; updated_at: string }[] = [];
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await client()
@@ -96,6 +100,10 @@ export async function loadFromServer(campusId: string): Promise<LoadedFile[]> {
     const page = (data ?? []) as typeof rows;
     rows.push(...page);
     if (page.length < PAGE) break;
+  }
+  if (rows.length === 0 && options.allowEmpty) {
+    seen.set(campusId, {});
+    return [];
   }
   if (rows.length === 0) throw new Error('서버에 지도가 없습니다. 관리자 웹 매핑 탭의 "파일 올리기·내려받기"에서 캠퍼스 폴더를 먼저 올려 주세요.');
   seen.set(campusId, Object.fromEntries(rows.map((r) => [r.path, r.updated_at])));

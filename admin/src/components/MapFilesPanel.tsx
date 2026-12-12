@@ -8,6 +8,7 @@ import {
   byteSize,
   CAMPUS_ID,
   compareWithServer,
+  FESTIVAL_CAMPUS_ID,
   formatBytes,
   kstLabel,
   scanFolder,
@@ -17,6 +18,7 @@ import {
   type Comparison,
   type FolderScan,
   type ServerFile,
+  uploadPathsFor,
 } from '../lib/campusFiles.ts';
 import { koreanError } from '../lib/convert.ts';
 import { supabase } from '../lib/supabase.ts';
@@ -89,7 +91,7 @@ export function MapFilesPanel({ campusId = CAMPUS_ID }: { campusId?: string }) {
     setBusy('read');
     try {
       const picked = Array.from(list, (f) => ({ relativePath: f.webkitRelativePath || f.name, size: f.size, read: () => f.text() }));
-      const result = await scanFolder(picked, campusId);
+      const result = await scanFolder(picked, campusId, { only: uploadPathsFor(campusId) });
       if ('error' in result) setStatus({ kind: 'error', text: result.error });
       else setScan(result);
     } finally {
@@ -189,6 +191,12 @@ export function MapFilesPanel({ campusId = CAMPUS_ID }: { campusId?: string }) {
           PC의 <code>data/campuses/{campusId}</code> 폴더를 고르세요. 브라우저가 "파일을 업로드할까요?"라고 물으면 업로드를 누르면 됩니다.
           그 단계에서는 아직 서버로 보내지 않고, 아래 비교 목록을 보고 "서버에 올리기"를 눌러야 올라갑니다.
         </p>
+        {campusId === FESTIVAL_CAMPUS_ID && (
+          <p className="hint">
+            축제 지도는 일반 지도 위에 오버레이만 저장합니다. 이 폴더에서는 <code>campus.json</code>·<code>festival-overlay.json</code>만 올리고,
+            건물·길·평지 파일은 "한양대 서울" 지도에서 올려 주세요.
+          </p>
+        )}
         {status && <p className={`status ${status.kind}`}>{status.text}</p>}
         {scan && comparison && (
           <div className="compare">

@@ -5,8 +5,10 @@
 // - 기본값 줄(day_id = null): 모든 날에 같이 쓴다.
 // - 날짜 줄: 'override'면 그날만 제목·상세를 덮어쓰고, 'closed'면 그날은 운영하지 않는다. 'same'이면 날짜 줄을 두지 않는다.
 
-/** 지도 부스를 그린 축제 지도(campus_map_files의 campus_id)와 오버레이 파일. */
-export const FESTIVAL_MAP_CAMPUS_ID = 'hanyang-seoul-festival';
+import { FESTIVAL_CAMPUS_ID } from './campusFiles.ts';
+
+/** 지도 부스를 그린 축제 지도(campus_map_files의 campus_id, campusFiles.ts와 같은 값)와 오버레이 파일. */
+export const FESTIVAL_MAP_CAMPUS_ID = FESTIVAL_CAMPUS_ID;
 export const OVERLAY_PATH = 'festival-overlay.json';
 export const BOOTH_TABLE = 'festival_booth_entries';
 export const BOOTH_PHOTO_BUCKET = 'festival-booth-photos';

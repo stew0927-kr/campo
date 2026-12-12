@@ -431,6 +431,100 @@
       "note": "테스트용 자리입니다. 편집기에서 실제 무대 자리로 옮겨 주세요."
     }
   ],
+  "nodes": [
+    {
+      "id": "n_out_5bi5v6",
+      "position": [127.044408101,37.555727958],
+      "name": "한양존 GateB 대기열 시작",
+      "node_type": "outdoor"
+    },
+    {
+      "id": "n_out_es2qym",
+      "position": [127.04480232185762,37.555733544886095],
+      "name": "프렌드존 GateC",
+      "node_type": "poi"
+    },
+    {
+      "id": "n_out_etkix7",
+      "position": [127.045248386,37.55764466],
+      "name": "한양존 GateA 대기열 시작",
+      "node_type": "outdoor"
+    },
+    {
+      "id": "n_out_gbebq7",
+      "position": [127.04566751711282,37.55461702577449],
+      "name": "프렌드존 GateC 대기열 시작",
+      "node_type": "outdoor"
+    },
+    {
+      "id": "n_out_j0ij6x",
+      "position": [127.04564180700469,37.55602297929389],
+      "name": "한양존 GateB",
+      "node_type": "poi"
+    },
+    {
+      "id": "n_out_okpk39",
+      "position": [127.0450335540001,37.556354432943905],
+      "name": "한양존 GateA",
+      "node_type": "poi"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_out_fstga",
+      "from": "n_out_okpk39",
+      "to": "n_out_d1jr1m",
+      "coordinates": [
+        [127.0450335540001,37.556354432943905],
+        [127.044992315,37.556308059]
+      ]
+    },
+    {
+      "id": "e_out_fstgb",
+      "from": "n_out_j0ij6x",
+      "to": "n_out_32814t",
+      "coordinates": [
+        [127.04564180700469,37.55602297929389],
+        [127.04568132842087,37.55599000011959]
+      ]
+    },
+    {
+      "id": "e_out_fstgc",
+      "from": "n_out_es2qym",
+      "to": "n_out_zbx3ke",
+      "coordinates": [
+        [127.04480232185762,37.555733544886095],
+        [127.044690253,37.555564243]
+      ]
+    },
+    {
+      "id": "e_out_fstsa",
+      "from": "n_out_etkix7",
+      "to": "n_out_79pw2x",
+      "coordinates": [
+        [127.045248386,37.55764466],
+        [127.04523161819759,37.55756237953689]
+      ]
+    },
+    {
+      "id": "e_out_fstsb",
+      "from": "n_out_5bi5v6",
+      "to": "n_out_313jzf",
+      "coordinates": [
+        [127.044408101,37.555727958],
+        [127.04457661126304,37.55555123354604]
+      ]
+    },
+    {
+      "id": "e_out_fstsc",
+      "from": "n_out_gbebq7",
+      "to": "n_out_iydqe2",
+      "coordinates": [
+        [127.04566751711282,37.55461702577449],
+        [127.04598118673492,37.55486089254309]
+      ]
+    }
+  ],
   "sources": [
     {
       "kind": "drawn",

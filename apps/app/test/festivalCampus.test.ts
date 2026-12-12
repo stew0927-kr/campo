@@ -1,11 +1,12 @@
 // 축제 탭 전용 지도 분리: 일반 지도·길찾기 탭은 hanyang-seoul, 축제 부스·게이트·동선은 hanyang-seoul-festival.
+// 축제 지도는 복제본이 아니라 일반 지도 최신 + festival-overlay.json의 nodes/edges를 합친 것이다(mergeFestivalCampus).
 // RN·MapLibre 컴포넌트는 import하지 않는다(소스 문자열과 순수 모듈로 확인).
 import { readFileSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
-import { CAMPUS_ID, FESTIVAL_CAMPUS_ID, NOTICE, createCampusMapReader, festivalCampusDataWithFallback, type CampusMapReader } from '../src/campus/remote.ts';
+import { CAMPUS_ID, FESTIVAL_CAMPUS_ID, FESTIVAL_NAME, NOTICE, createCampusMapReader, createFestivalCampusMapReader, festivalCampusDataWithFallback, type CampusMapReader } from '../src/campus/remote.ts';
 import { campusIdOf, campusScopeOf } from '../src/campus/scope.ts';
 import { loadBundledCampus } from '../src/campus/loadBundledCampus.ts';
 import { connectionFromValues } from '../src/features/content/connection.ts';
@@ -16,7 +17,8 @@ import { festivalGuide } from '../src/features/festival/guide.ts';
 import { stallPlaces } from '../src/features/festival/boothPlaces.ts';
 import { computeRoute } from '../src/route/routeEngine.ts';
 import { placeDestination, planIntent, type Destination } from '../src/state/model.ts';
-import { META, bundleFrom, bundleOf, nodeFeature } from './helpers.ts';
+import { mergeFestivalCampus } from '@campo/core';
+import { META, bundleFrom, bundleOf, festivalBundleOf, nodeFeature } from './helpers.ts';
 
 const source = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const BASE_DIR = fileURLToPath(new URL('../../../data/campuses/hanyang-seoul', import.meta.url));
@@ -49,46 +51,51 @@ const featuresOf = (text: string): GeoJsonFeature[] => (JSON.parse(text) as { fe
 const stall = { ...DEMO_CONTENT.stalls[0]!, nodeId: 'n_festival_stall' };
 
 describe('축제 전용 지도 데이터(data/campuses/hanyang-seoul-festival)', () => {
-  it('일반 지도를 그대로 복사하고 campus.json·축제용 outdoor.geojson·축제 오버레이만 더 있다', async () => {
+  it('축제 폴더는 campus.json 스텁 + festival-overlay.json만 갖고, 지도 데이터는 복제하지 않는다', async () => {
     const base = await filesOf(BASE_DIR);
     const festival = await filesOf(FESTIVAL_DIR);
-    // 축제 지도에는 표시 전용 오버레이 파일(festival-overlay.json)이 하나 더 있다.
-    expect([...festival.keys()].sort()).toEqual([...[...base.keys()], 'festival-overlay.json'].sort());
-    for (const [path, text] of base) {
-      if (path === 'campus.json' || path === 'outdoor.geojson') continue;
-      expect(festival.get(path), path).toBe(text);
-    }
-    const meta = JSON.parse(festival.get('campus.json')!) as { id: string; name: string; schema_version: string };
+    expect([...festival.keys()].sort()).toEqual(['campus.json', 'festival-overlay.json']);
+    // 정체성 스텁: id·name만 축제용이고 center/bbox는 일반 지도와 같다(지도는 항상 일반 지도 campus.json을 읽는다).
+    const meta = JSON.parse(festival.get('campus.json')!) as { id: string; name: string; schema_version: string; center: unknown; bbox: unknown };
+    const baseMeta = JSON.parse(base.get('campus.json')!) as { center: unknown; bbox: unknown };
     expect(meta.id).toBe(FESTIVAL_CAMPUS_ID);
-    expect(meta.name).toBe('한양대학교 서울캠퍼스 (축제)');
+    expect(meta.name).toBe(FESTIVAL_NAME);
     expect(meta.schema_version).toBe('0.2');
-    // outdoor.geojson은 일반 지도의 피처를 그대로 두고 게이트·대기열 지점과 그 지점을 잇는 연결 구간만 더한다.
-    const baseOutdoor = new Map(featuresOf(base.get('outdoor.geojson')!).map((feature) => [feature.id, feature]));
-    const festivalOutdoor = new Map(featuresOf(festival.get('outdoor.geojson')!).map((feature) => [feature.id, feature]));
-    for (const [id, feature] of baseOutdoor) expect(festivalOutdoor.get(id), id).toEqual(feature);
-    const added = [...festivalOutdoor.keys()].filter((id) => !baseOutdoor.has(id));
-    for (const id of FESTIVAL_NODE_IDS) expect(added, id).toContain(id);
-    // 대기열 줄은 보행 그래프가 아니라 오버레이 파일에 있고, 그 게이트 지점을 가리킨다.
-    const overlay = JSON.parse(festival.get('festival-overlay.json')!) as { format: string; campus_id: string; gates: { id: string; node_id: string }[] };
+    expect(meta.center).toEqual(baseMeta.center);
+    expect(meta.bbox).toEqual(baseMeta.bbox);
+    // 게이트·대기열 지점과 그 연결 구간은 오버레이의 nodes/edges에 있고, 일반 지도에는 없다.
+    const overlay = JSON.parse(festival.get('festival-overlay.json')!) as {
+      format: string; campus_id: string; gates: { id: string; node_id: string }[];
+      nodes: { id: string }[]; edges: { id: string; from: string; to: string }[];
+    };
     expect(overlay.format).toBe('campo-festival-overlay/1');
     expect(overlay.campus_id).toBe(FESTIVAL_CAMPUS_ID);
     expect(Object.fromEntries(overlay.gates.map((gate) => [gate.id, gate.node_id]))).toEqual(GATE_NODES);
+    expect(overlay.nodes.map((node) => node.id).sort()).toEqual([...FESTIVAL_NODE_IDS].sort());
+    expect(overlay.edges).toHaveLength(6);
+    const baseOutdoor = new Map(featuresOf(base.get('outdoor.geojson')!).map((feature) => [feature.id, feature]));
+    for (const id of FESTIVAL_NODE_IDS) expect(baseOutdoor.has(id), id).toBe(false);
+    // 연결 구간의 다른 쪽 끝은 일반 지도에 이미 있는 지점이다.
+    for (const edge of overlay.edges) {
+      expect(FESTIVAL_NODE_IDS, edge.id).toContain(edge.from);
+      expect(baseOutdoor.has(edge.to), edge.id).toBe(true);
+    }
   });
 
-  it('앱이 읽는 모양(번들)에서도 일반 지도 지점을 그대로 두고 축제 지점을 더한다', async () => {
+  it('앱이 읽는 모양(합친 번들)에서도 일반 지도 지점을 그대로 두고 축제 지점을 더한다', async () => {
     const base = loadBundledCampus(await bundleOf(BASE_DIR, CAMPUS_ID));
-    const festival = loadBundledCampus(await bundleOf(FESTIVAL_DIR, FESTIVAL_CAMPUS_ID));
+    const overlayText = (await filesOf(FESTIVAL_DIR)).get('festival-overlay.json')!;
+    const merged = mergeFestivalCampus((await bundleOf(BASE_DIR, CAMPUS_ID)).files, overlayText, { campusId: FESTIVAL_CAMPUS_ID, name: FESTIVAL_NAME });
+    expect(merged.problems).toEqual([]);
+    const festival = loadBundledCampus({ campus: FESTIVAL_CAMPUS_ID, files: merged.files });
     expect(festival.info.id).toBe(FESTIVAL_CAMPUS_ID);
     expect(festival.info.name).toBe('한양대학교 서울캠퍼스 (축제)');
     expect(festival.counts.buildings).toBe(base.counts.buildings);
-    // 지점 id는 일반 지도의 것을 모두 갖고, 축제 지도에만 찍은 게이트·대기열 지점이 더 있다.
+    // 지점 id는 일반 지도의 것을 모두 갖고, 축제 지도에만 찍은 게이트·대기열 지점 6곳이 더 있다.
     for (const [id, node] of base.graph.nodes) expect(festival.graph.nodes.get(id), id).toEqual(node);
     const addedNodes = [...festival.graph.nodes.keys()].filter((id) => !base.graph.nodes.has(id));
-    expect(addedNodes.length).toBeGreaterThan(0);
-    for (const id of FESTIVAL_NODE_IDS) {
-      expect(addedNodes, id).toContain(id);
-      expect(base.graph.nodes.has(id), id).toBe(false);
-    }
+    expect(addedNodes.sort()).toEqual([...FESTIVAL_NODE_IDS].sort());
+    for (const id of FESTIVAL_NODE_IDS) expect(base.graph.nodes.has(id), id).toBe(false);
   });
 });
 
@@ -107,7 +114,7 @@ describe('축제 게이트·대기열 지점 연결', () => {
   });
 
   it('게이트를 누르면 축제 지도에서 그 지점이 선택된다(일반 지도에는 없는 지점이다)', async () => {
-    const festival = loadBundledCampus(await bundleOf(FESTIVAL_DIR, FESTIVAL_CAMPUS_ID));
+    const festival = loadBundledCampus(await festivalBundleOf());
     const base = loadBundledCampus(await bundleOf(BASE_DIR, CAMPUS_ID));
     const guide = festivalGuide(DEMO_CONTENT.festivals[0]);
     for (const gate of guide.gates) {
@@ -121,7 +128,7 @@ describe('축제 게이트·대기열 지점 연결', () => {
   });
 
   it('대기열을 누르면 대기열 시작 지점에서 그 게이트까지 축제 지도로 길을 찾는다', async () => {
-    const festival = loadBundledCampus(await bundleOf(FESTIVAL_DIR, FESTIVAL_CAMPUS_ID));
+    const festival = loadBundledCampus(await festivalBundleOf());
     const guide = festivalGuide(DEMO_CONTENT.festivals[0]);
     for (const flow of guide.flows.filter((item) => item.kind === 'queue')) {
       const target = guideFlowDestination(flow);
@@ -201,7 +208,12 @@ describe('앱 연결', () => {
     expect(BOOTH_MAP).toContain('stallPlaces(campus, stalls)');
     expect(SCREEN).toContain('useFestivalCampus()');
     expect(SCREEN).toContain('campusScopeOf(target)');
+    // 오프라인·폴백 축제 지도는 앱 번들 일반 지도 + 축제 오버레이 번들을 합친다.
     expect(FESTIVAL_HOOK).toContain('bundledFestivalCampus');
+    expect(FESTIVAL_HOOK).toContain('bundledCampus');
+    expect(FESTIVAL_HOOK).toContain('mergeFestivalCampus(');
+    // 서버 축제 지도는 일반 지도 + 오버레이를 합치는 reader로 읽는다.
+    expect(source('../src/features/content/connection.ts')).toContain('readCampusFestival: createFestivalCampusMapReader(config, fetcher)');
     expect(BUNDLE_HOOK).toContain('createCampusBundleStore(FESTIVAL_CAMPUS_ID, () => APP_CONNECTION.readCampusFestival)');
     // 일반 지도 훅은 그대로 hanyang-seoul을 쓴다.
     expect(BUNDLE_HOOK).toContain('createCampusBundleStore(CAMPUS_ID, () => APP_CONNECTION.readCampus)');
@@ -221,23 +233,53 @@ describe('앱 연결', () => {
     expect(broken.issues[0]).toBe(NOTICE.unreadable);
   });
 
-  it('서버 축제 지도는 campus_id = hanyang-seoul-festival로 읽는다', async () => {
+  it('축제 reader는 base(hanyang-seoul) 최신 + festival-overlay.json 행을 합쳐 읽는다', async () => {
+    const baseFiles = (await bundleOf(BASE_DIR, CAMPUS_ID)).files;
+    const overlayText = (await filesOf(FESTIVAL_DIR)).get('festival-overlay.json')!;
     const calls: URL[] = [];
     const fetcher = vi.fn(async (input: RequestInfo | URL) => {
-      calls.push(new URL(String(input)));
-      return new Response(JSON.stringify([{ path: 'campus.json', text: `{"id":"${FESTIVAL_CAMPUS_ID}"}` }]));
+      const url = new URL(String(input));
+      calls.push(url);
+      if (url.searchParams.get('campus_id') === `eq.${CAMPUS_ID}`) return new Response(JSON.stringify(baseFiles));
+      return new Response(JSON.stringify([{ path: 'festival-overlay.json', text: overlayText }]));
     }) as unknown as typeof fetch;
     const conn = connectionFromValues('https://example.supabase.co', 'sb_publishable_test_only', fetcher);
     const read = conn.readCampusFestival as CampusMapReader;
     expect(read).not.toBeNull();
     const files = await read();
-    expect(files).toEqual([{ path: 'campus.json', text: `{"id":"${FESTIVAL_CAMPUS_ID}"}` }]);
-    expect(calls[0]!.searchParams.get('campus_id')).toBe(`eq.${FESTIVAL_CAMPUS_ID}`);
+    // 쿼리는 2번: 일반 지도 전체, 그리고 축제 캠퍼스의 오버레이 한 행.
+    expect(calls).toHaveLength(2);
+    expect(calls[0]!.searchParams.get('campus_id')).toBe(`eq.${CAMPUS_ID}`);
+    expect(calls[0]!.searchParams.get('path')).toBeNull();
+    expect(calls[1]!.searchParams.get('campus_id')).toBe(`eq.${FESTIVAL_CAMPUS_ID}`);
+    expect(calls[1]!.searchParams.get('path')).toBe('eq.festival-overlay.json');
+    // 합친 결과: 일반 지도 건물 그대로 + 축제 지점, 오버레이는 맨 뒤.
+    expect(files.at(-1)).toEqual({ path: 'festival-overlay.json', text: overlayText });
+    const festival = loadBundledCampus({ campus: FESTIVAL_CAMPUS_ID, files });
+    const base = loadBundledCampus({ campus: CAMPUS_ID, files: baseFiles });
+    expect(festival.info.id).toBe(FESTIVAL_CAMPUS_ID);
+    expect(festival.counts.buildings).toBe(base.counts.buildings);
+    for (const id of FESTIVAL_NODE_IDS) expect(festival.graph.nodes.has(id), id).toBe(true);
+
+    // 오버레이 행이 없거나 읽지 못해도 일반 지도만으로 정상(던지지 않는다).
+    for (const overlayResponse of [() => new Response('[]'), () => new Response('oops', { status: 500 })]) {
+      const reader = createFestivalCampusMapReader({ url: 'https://example.supabase.co', publicKey: 'sb_publishable_test_only' }, (async (input: RequestInfo | URL) => {
+        const url = new URL(String(input));
+        return url.searchParams.get('campus_id') === `eq.${CAMPUS_ID}` ? new Response(JSON.stringify(baseFiles)) : overlayResponse();
+      }) as unknown as typeof fetch);
+      const onlyBase = await reader();
+      expect(onlyBase.some((file) => file.path === 'festival-overlay.json')).toBe(false);
+      expect(JSON.parse(onlyBase.find((file) => file.path === 'campus.json')!.text).id).toBe(FESTIVAL_CAMPUS_ID);
+    }
+    // 일반 지도를 못 읽으면 던진다(loadRemoteCampus가 앱 번들로 폴백한다).
+    const failing = createFestivalCampusMapReader({ url: 'https://example.supabase.co', publicKey: 'sb_publishable_test_only' }, (async () => new Response('[]')) as unknown as typeof fetch);
+    await expect(failing()).rejects.toThrow();
+
     // 연결 정보가 없으면 둘 다 없다(앱 번들 지도).
     const none = connectionFromValues(undefined, undefined, fetcher);
     expect(none.readCampus).toBeNull();
     expect(none.readCampusFestival).toBeNull();
-    // 같은 reader가 일반 지도도 campus_id = hanyang-seoul로 읽는다(서로 섞이지 않는다).
+    // 일반 지도 reader는 campus_id = hanyang-seoul만 읽는다(서로 섞이지 않는다).
     const baseCalls: URL[] = [];
     const baseReader = createCampusMapReader({ url: 'https://example.supabase.co', publicKey: 'sb_publishable_test_only' }, (async (input: RequestInfo | URL) => {
       baseCalls.push(new URL(String(input)));

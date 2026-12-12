@@ -1,7 +1,7 @@
 // 서버(Supabase campus_map_files, supabase/migrations/0006_campus_maps.sql)의 캠퍼스 지도를 앱 번들 모양으로 받는다.
 // 읽기 규칙은 콘텐츠와 같은 createPublicReader(HTTPS만, 공개 키만, GET, 5초 제한, 500행씩).
 // 실패·오프라인·빈 응답·campus.json 없음·읽을 수 없는 지도면 앱에 들어 있는 지도(bundledCampus)로 돌아간다. 어떤 실패도 던지지 않는다.
-import type { LoadedFile } from '@campo/core';
+import { FESTIVAL_OVERLAY_FILE, mergeFestivalCampus, type LoadedFile } from '@campo/core';
 import { createPublicReader, type ReadConfig } from '../features/content/remote.ts';
 import { resolveCampusData } from './resolve.ts';
 import type { BundledCampus } from './types.ts';
@@ -10,10 +10,13 @@ import type { CampusData } from '../contracts.ts';
 /** 팀이 매핑하는 캠퍼스(편집기·관리자 웹의 기본값과 같음). */
 export const CAMPUS_ID = 'hanyang-seoul';
 /**
- * 축제 탭 전용 지도. 축제 기간(2~3일)에만 쓰는 게이트·부스·동선 노드를 기본 지도에서 복사한 이 지도 위에 따로 찍는다.
- * 일반 지도·길찾기 탭은 CAMPUS_ID(hanyang-seoul)를 그대로 쓰고, 축제 부스 지도와 축제에서 시작한 길찾기만 이 지도를 쓴다.
+ * 축제 탭 전용 지도의 id. 이 id의 폴더·서버 행에는 지도 데이터가 없다(campus.json 스텁 + festival-overlay.json만).
+ * 축제 지도는 항상 일반 지도(CAMPUS_ID) 최신 위에 오버레이의 축제 전용 지점·구간(nodes/edges)을 합친 것이다
+ * (createFestivalCampusMapReader, @campo/core mergeFestivalCampus). 일반 지도를 고치면 축제 지도에도 그대로 반영된다.
  */
 export const FESTIVAL_CAMPUS_ID = 'hanyang-seoul-festival';
+/** 합친 축제 지도의 campus.json 이름(축제 폴더 campus.json 스텁과 같은 값). */
+export const FESTIVAL_NAME = '한양대학교 서울캠퍼스 (축제)';
 
 /**
  * 서버가 두는 경로: 편집기 개발 서버(CAMPUS_PATH)·0008의 check와 같은 규칙.
@@ -45,6 +48,41 @@ export function createCampusMapReader(config: ReadConfig, fetcher: typeof fetch 
     if (!files.some((f) => f.path === 'campus.json')) throw new Error('서버 지도에 campus.json이 없습니다.');
     files.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
     return files;
+  };
+}
+
+/**
+ * 축제 지도 reader: 일반 지도(baseCampus) 최신 행 + 축제 캠퍼스의 festival-overlay.json 행을 읽어 합친다.
+ * - 일반 지도를 못 읽으면 그대로 던진다(loadRemoteCampus가 앱 번들로 폴백한다).
+ * - 축제 오버레이 행이 없거나 읽지 못하면 오버레이 없이 일반 지도만 돌려준다(오버레이 없음은 정상).
+ */
+export function createFestivalCampusMapReader(
+  config: ReadConfig,
+  fetcher: typeof fetch = fetch,
+  baseCampus: string = CAMPUS_ID,
+  festivalCampus: string = FESTIVAL_CAMPUS_ID,
+): CampusMapReader {
+  const readBase = createCampusMapReader(config, fetcher, baseCampus);
+  const read = createPublicReader(config, fetcher);
+  return async () => {
+    const baseFiles = await readBase();
+    let overlayText: string | null = null;
+    try {
+      const rows = await read('campus_map_files', {
+        campus_id: `eq.${festivalCampus}`,
+        path: `eq.${FESTIVAL_OVERLAY_FILE}`,
+        select: 'path,text',
+        order: 'path.asc',
+      });
+      for (const row of rows) {
+        if (row === null || typeof row !== 'object') continue;
+        const { path, text } = row as Record<string, unknown>;
+        if (path === FESTIVAL_OVERLAY_FILE && typeof text === 'string') overlayText = text;
+      }
+    } catch {
+      overlayText = null;
+    }
+    return mergeFestivalCampus(baseFiles, overlayText, { campusId: festivalCampus, name: FESTIVAL_NAME }).files;
   };
 }
 

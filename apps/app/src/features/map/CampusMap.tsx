@@ -360,8 +360,10 @@ const CampusMapView = memo(function CampusMapView({ center, label, route, altRou
         <Layer id="app-nav-step-outline" type="line" paint={P.stepOutline} layout={ROUND} />
         <Layer id="app-nav-step-line" type="line" paint={P.stepLine} layout={ROUND} />
       </GeoJSONSource>
-      {/* 축제 오버레이(부스 블록·대기열 줄·끊긴 점선·게이트). `축제` 토글이 켜졌을 때만 자료가 있고, 건물·길·경로선 위에 그린다.
-          건물 이름과 장소 점은 이 위에 둔다. 실내 층을 보는 동안은 비운다. */}
+      {/* 축제 오버레이(부스 블록·대기열 줄·끊긴 점선·게이트). `축제` 토글이 켜졌을 때만 자료가 있고, 실내 층을 보는 동안은 비운다.
+          축제 오버레이는 항상 지도·건물·평지·길·경로 위, 이름표·장소 점 아래다. 이 순서는 layerStack.ts(LAYER_BANDS,
+          FESTIVAL_MUST_BE_ABOVE/BELOW)에 적혀 있고 test/festivalLayerOrder.test.ts가 이 파일의 순서를 검사한다.
+          축제 레이어에 beforeId를 주거나 이 블록을 위로 옮기지 않는다. */}
       <GeoJSONSource id="app-festival" data={buildingId === null && festivalFrame.collection.features.length > 0 ? festivalFrame.collection : NO_FESTIVAL_FEATURES} onPress={onFestivalPress} hitbox={FESTIVAL_HITBOX}>
         <Layer id="app-festival-booth" type="fill" filter={FESTIVAL_FILTERS.booth as unknown as FilterSpecification} paint={festivalPaints.boothFill as unknown as FillPaint} />
         <Layer id="app-festival-booth-line" type="line" filter={FESTIVAL_FILTERS.booth as unknown as FilterSpecification} layout={ROUND_JOIN} paint={festivalPaints.boothLine as unknown as LinePaint} />

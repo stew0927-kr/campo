@@ -8,6 +8,7 @@
 // 지도는 두 벌이다. 캐시 규칙이 같으므로 store 하나를 지도마다 만든다.
 // - baseCampusStore: hanyang-seoul — 지도·길찾기 탭 전부.
 // - festivalCampusStore: hanyang-seoul-festival — 축제 탭의 부스 지도와 축제에서 시작한 길찾기만.
+//   서버에서는 일반 지도(hanyang-seoul) 최신 + 축제 오버레이 행을 합쳐 받는다(createFestivalCampusMapReader).
 import { useEffect, useSyncExternalStore } from 'react';
 import { CAMPUS_ID, FESTIVAL_CAMPUS_ID, loadRemoteCampus, type CampusMapReader, type RemoteCampus } from '../campus/remote.ts';
 import { APP_CONNECTION } from '../features/content/configured.ts';

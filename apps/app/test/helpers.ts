@@ -1,9 +1,10 @@
 // 테스트 도우미: 코어의 campus-basic fixture를 앱이 쓰는 번들 모양 그대로 읽는다.
 // 앱은 assets/campus.generated.json을 쓰지만, 테스트는 생성된 파일에 기대지 않도록 같은 형식을 직접 만든다.
+import { readFileSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { LoadedFile } from '@campo/core';
+import { mergeFestivalCampus, type LoadedFile } from '@campo/core';
 import { loadBundledCampus } from '../src/campus/loadBundledCampus.ts';
 import type { BundledCampus, CampusRuntime } from '../src/campus/types.ts';
 
@@ -22,6 +23,38 @@ export async function bundleOf(dir: string, campus = 'campus-basic'): Promise<Bu
   }
   files.sort((a, b) => (a.path < b.path ? -1 : 1));
   return { campus, files };
+}
+
+/** 일반 지도(data/campuses/hanyang-seoul)와 축제 오버레이 폴더(data/campuses/hanyang-seoul-festival). */
+export const BASE_CAMPUS_DIR = fileURLToPath(new URL('../../../data/campuses/hanyang-seoul', import.meta.url));
+export const FESTIVAL_CAMPUS_DIR = fileURLToPath(new URL('../../../data/campuses/hanyang-seoul-festival', import.meta.url));
+
+/**
+ * 앱이 만드는 축제 지도와 같은 번들: 일반 지도 폴더 + 축제 폴더의 festival-overlay.json을 mergeFestivalCampus로 합친다.
+ * (축제 폴더에는 지도 데이터가 없으므로 bundleOf(FESTIVAL_CAMPUS_DIR)를 그대로 loadBundledCampus에 넘기지 않는다.)
+ */
+export async function festivalBundleOf(baseDir = BASE_CAMPUS_DIR, festivalDir = FESTIVAL_CAMPUS_DIR): Promise<BundledCampus> {
+  const base = await bundleOf(baseDir, 'hanyang-seoul');
+  let overlayText: string | null = null;
+  try {
+    overlayText = await readFile(join(festivalDir, 'festival-overlay.json'), 'utf8');
+  } catch {
+    overlayText = null;
+  }
+  const campus = 'hanyang-seoul-festival';
+  return { campus, files: mergeFestivalCampus(base.files, overlayText, { campusId: campus, name: '한양대학교 서울캠퍼스 (축제)' }).files };
+}
+
+/**
+ * 앱이 쓰는 축제 지도의 outdoor.geojson 텍스트(일반 지도 outdoor.geojson + 오버레이 nodes/edges, 동기).
+ * 모듈 맨 위에서 보행 지점을 읽는 테스트용.
+ */
+export function festivalOutdoorText(baseDir = BASE_CAMPUS_DIR, festivalDir = FESTIVAL_CAMPUS_DIR): string {
+  const base = ['campus.json', 'outdoor.geojson'].map((path) => ({ path, text: readFileSync(join(baseDir, path), 'utf8') }));
+  const overlayText = readFileSync(join(festivalDir, 'festival-overlay.json'), 'utf8');
+  const merged = mergeFestivalCampus(base, overlayText, { campusId: 'hanyang-seoul-festival', name: '한양대학교 서울캠퍼스 (축제)' });
+  if (merged.problems.length > 0) throw new Error(merged.problems.join('\n'));
+  return merged.files.find((file) => file.path === 'outdoor.geojson')!.text;
 }
 
 export async function fixtureRuntime(): Promise<CampusRuntime> {

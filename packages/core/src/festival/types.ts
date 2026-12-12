@@ -129,6 +129,22 @@ export interface FestivalOverlaySource {
   anchors?: PhotoAnchor[];
 }
 
+/** 축제에만 있는 보행 지점(게이트·대기열 시작). base outdoor.geojson에 node Feature로 합쳐진다. */
+export interface FestivalGraphNode {
+  id: string;
+  position: Position;
+  name?: string | null;
+  node_type?: string | null;
+}
+
+/** 축제 지점을 base 보행망에 잇는 구간. from/to는 축제 지점이나 base 지점 id다. */
+export interface FestivalGraphEdge {
+  id: string;
+  from: string;
+  to: string;
+  coordinates: Position[];
+}
+
 export interface FestivalOverlay {
   format: typeof FESTIVAL_OVERLAY_FORMAT;
   campus_id: string;
@@ -143,6 +159,10 @@ export interface FestivalOverlay {
   /** 메인 무대 등 이름으로 찾는 축제 장소(없어도 된다). */
   places?: FestivalPlace[];
   sources?: FestivalOverlaySource[];
+  /** 축제에만 있는 지점(게이트·대기열 시작). base outdoor.geojson에 합쳐 길찾기 그래프를 만든다. */
+  nodes?: FestivalGraphNode[];
+  /** 축제 지점을 base 보행망에 잇는 구간. base outdoor.geojson에 합친다. */
+  edges?: FestivalGraphEdge[];
 }
 
 /** 오버레이를 지도에 그릴 때 쓰는 레이어 이름. 색·폭은 feature의 속성으로 함께 준다. */

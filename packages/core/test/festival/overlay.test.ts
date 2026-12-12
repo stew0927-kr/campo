@@ -14,13 +14,24 @@ import {
   normalizeOverlay,
 } from '../../src/festival/overlay.ts';
 import { FESTIVAL_OVERLAY_FORMAT, type FestivalOverlay } from '../../src/festival/types.ts';
+import { mergeFestivalCampus } from '../../src/festival/base.ts';
 import distance from '@turf/distance';
 
 const DATA = new URL('../../../../data/campuses/hanyang-seoul-festival/', import.meta.url);
+const BASE = new URL('../../../../data/campuses/hanyang-seoul/', import.meta.url);
 const read = (name: string): string => readFileSync(new URL(name, DATA), 'utf8');
-const overlayJson = JSON.parse(read('festival-overlay.json')) as unknown;
-const outdoor = JSON.parse(read('outdoor.geojson')) as { features: { id: string; geometry: { type: string; coordinates: unknown }; properties: Record<string, unknown> }[] };
-const baseOutdoor = JSON.parse(readFileSync(new URL('../../../../data/campuses/hanyang-seoul/outdoor.geojson', import.meta.url), 'utf8')) as typeof outdoor;
+const readBase = (name: string): string => readFileSync(new URL(name, BASE), 'utf8');
+const overlayText = read('festival-overlay.json');
+const overlayJson = JSON.parse(overlayText) as unknown;
+type Outdoor = { features: { id: string; geometry: { type: string; coordinates: unknown }; properties: Record<string, unknown> }[] };
+const baseOutdoor = JSON.parse(readBase('outdoor.geojson')) as Outdoor;
+// 축제 지도 = 일반 지도 최신 + 오버레이의 nodes/edges. 축제 폴더에는 지도 파일이 없다.
+const merged = mergeFestivalCampus(
+  [{ path: 'campus.json', text: readBase('campus.json') }, { path: 'outdoor.geojson', text: readBase('outdoor.geojson') }],
+  overlayText,
+  { campusId: 'hanyang-seoul-festival', name: '한양대학교 서울캠퍼스 (축제)' },
+);
+const outdoor = JSON.parse(merged.files.find((f) => f.path === 'outdoor.geojson')!.text) as Outdoor;
 
 function feature(id: string): (typeof outdoor)['features'][number] {
   const found = outdoor.features.find((f) => f.id === id);
@@ -68,6 +79,23 @@ describe('축제 오버레이 파일(data/campuses/hanyang-seoul-festival/festiv
     }
     // 안내 이미지의 색 이름은 그대로 남긴다.
     expect(overlay.queues.map((q) => q.color_name)).toEqual(['주황', '노랑', '보라']);
+  });
+
+  it('축제 폴더에는 campus.json 스텁과 오버레이만 있고, 축제 전용 지점 6·구간 6은 오버레이 nodes/edges에 있다', () => {
+    expect(merged.problems).toEqual([]);
+    expect(() => read('outdoor.geojson')).toThrow();
+    expect(() => read('connections.geojson')).toThrow();
+    const overlay = parsed.overlay!;
+    expect(overlay.nodes?.map((n) => n.id)).toEqual([
+      'n_out_5bi5v6', 'n_out_es2qym', 'n_out_etkix7', 'n_out_gbebq7', 'n_out_j0ij6x', 'n_out_okpk39',
+    ]);
+    expect(overlay.edges?.map((e) => e.id)).toEqual(['e_out_fstga', 'e_out_fstgb', 'e_out_fstgc', 'e_out_fstsa', 'e_out_fstsb', 'e_out_fstsc']);
+    // 좌표 정밀도는 원래 지도 값 그대로다(자르지 않는다).
+    expect(overlay.nodes?.find((n) => n.id === 'n_out_okpk39')?.position).toEqual([127.0450335540001, 37.556354432943905]);
+    // 오버레이의 nodes/edges는 지도에 그리지 않는다(표시는 게이트·대기열·부스만).
+    expect(overlayToFeatures(overlay).features.some((f) => f.id.startsWith('n_out_') || f.id.startsWith('e_out_'))).toBe(false);
+    // 축제 지도의 그래프는 일반 지도 전부 + 축제 12개다.
+    expect(outdoor.features).toHaveLength(baseOutdoor.features.length + 12);
   });
 
   it('대기열 줄은 보행 그래프의 구간이 아니다(그린 대기열 전용 구간·지점은 지도에서 빠졌다)', () => {
@@ -196,6 +224,39 @@ describe('오버레이 뜻 검사', () => {
     expect(result.problems.length).toBeGreaterThan(0);
     const lineWithDot = parseFestivalOverlay({ ...valid, queues: [{ ...valid.queues[0]!, segments: [{ type: 'line', coordinates: valid.queues[0]!.segments[0]!.coordinates, dot_radius_m: 1 }] }] });
     expect(lineWithDot.overlay).toBeNull();
+  });
+});
+
+describe('오버레이 nodes/edges 뜻 검사', () => {
+  const valid = parseFestivalOverlay(overlayJson).overlay!;
+
+  it('nodes/edges가 없는 파일은 정상이다', () => {
+    const { nodes: _n, edges: _e, ...rest } = valid;
+    expect(overlayProblems(rest)).toEqual([]);
+  });
+
+  it('지점·구간 id 중복, 구간 id와 지점 id 겹침, 시작=끝을 알린다', () => {
+    const nodes = valid.nodes!;
+    const edges = valid.edges!;
+    expect(overlayProblems({ ...valid, nodes: [...nodes, nodes[0]!] }).join('\n')).toContain('지점(nodes) id "n_out_5bi5v6"가 중복');
+    expect(overlayProblems({ ...valid, edges: [...edges, edges[0]!] }).join('\n')).toContain('구간(edges) id "e_out_fstga"가 중복');
+    expect(overlayProblems({ ...valid, edges: [...edges, { ...edges[0]!, id: 'n_out_5bi5v6' }] }).join('\n')).toContain('지점(nodes) id와 같습니다');
+    expect(overlayProblems({ ...valid, edges: [{ ...edges[0]!, to: edges[0]!.from }] }).join('\n')).toContain('시작과 끝이 같은 지점');
+  });
+
+  it('스키마는 지점 id 모양과 구간 좌표 2개 이상을 요구한다', () => {
+    expect(parseFestivalOverlay({ ...valid, nodes: [{ id: 'bad id', position: [127, 37] }] }).overlay).toBeNull();
+    expect(parseFestivalOverlay({ ...valid, edges: [{ id: 'e1', from: 'a', to: 'b', coordinates: [[127, 37]] }] }).overlay).toBeNull();
+  });
+
+  it('저장 형식은 nodes/edges를 id 순으로 두고 좌표 자릿수를 자르지 않는다', () => {
+    const text = formatFestivalOverlay(valid);
+    const reread = parseFestivalOverlay(JSON.parse(text)).overlay!;
+    expect(reread.nodes).toEqual(valid.nodes);
+    expect(reread.edges).toEqual(valid.edges);
+    expect(text).toContain('"position": [127.0450335540001,37.556354432943905]');
+    const { nodes: _n, edges: _e, ...rest } = valid;
+    expect(formatFestivalOverlay(rest)).not.toContain('"nodes"');
   });
 });
 

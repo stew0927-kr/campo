@@ -106,6 +106,20 @@ export function overlayProblems(overlay: FestivalOverlay): string[] {
     if (placeIds.has(place.id)) problems.push(`장소 id "${place.id}"가 중복됩니다.`);
     placeIds.add(place.id);
   }
+
+  // 축제 전용 그래프 추가분(nodes/edges). 없으면 검사할 것이 없다.
+  const nodeIds = new Set<string>();
+  for (const node of overlay.nodes ?? []) {
+    if (nodeIds.has(node.id)) problems.push(`지점(nodes) id "${node.id}"가 중복됩니다.`);
+    nodeIds.add(node.id);
+  }
+  const edgeIds = new Set<string>();
+  for (const edge of overlay.edges ?? []) {
+    if (edgeIds.has(edge.id)) problems.push(`구간(edges) id "${edge.id}"가 중복됩니다.`);
+    edgeIds.add(edge.id);
+    if (nodeIds.has(edge.id)) problems.push(`구간 id "${edge.id}"가 지점(nodes) id와 같습니다. 서로 다른 id를 주세요.`);
+    if (edge.from === edge.to) problems.push(`구간 "${edge.id}"의 시작과 끝이 같은 지점("${edge.from}")입니다.`);
+  }
   return problems;
 }
 
@@ -388,6 +402,23 @@ export function normalizeOverlay(overlay: FestivalOverlay): FestivalOverlay {
         node_id: place.node_id ?? null,
         position: place.position ? roundPosition(place.position) : null,
         ...(place.note != null ? { note: place.note } : {}),
+      })),
+    } : {}),
+    // 축제 전용 그래프 추가분은 길찾기 좌표라 자릿수를 자르지 않는다(base outdoor.geojson과 같은 값).
+    ...((overlay.nodes ?? []).length > 0 ? {
+      nodes: byId(overlay.nodes ?? []).map((node) => ({
+        id: node.id,
+        position: [node.position[0], node.position[1]] as Position,
+        ...(node.name != null ? { name: node.name } : {}),
+        ...(node.node_type != null ? { node_type: node.node_type } : {}),
+      })),
+    } : {}),
+    ...((overlay.edges ?? []).length > 0 ? {
+      edges: byId(overlay.edges ?? []).map((edge) => ({
+        id: edge.id,
+        from: edge.from,
+        to: edge.to,
+        coordinates: edge.coordinates.map((p) => [p[0], p[1]] as Position),
       })),
     } : {}),
     sources: (overlay.sources ?? []).map((source) => ({

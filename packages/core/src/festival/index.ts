@@ -2,6 +2,7 @@
 // 길찾기 그래프와 분리된 표시 전용 자료이며, 편집기(Phase 2)와 앱(Phase 3)이 함께 쓴다.
 export * from './types.ts';
 export * from './overlay.ts';
+export * from './base.ts';
 export * from './fromDrawn.ts';
 export * from './booths.ts';
 export * from './photo/plane.ts';

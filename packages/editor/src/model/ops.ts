@@ -122,6 +122,18 @@ export interface CommonEdits {
   source?: string;
   /** Points only: 개방시간 / 폐쇄기간 / 개방조건. An empty value removes the property. */
   access?: AccessInfo;
+  /** Points and edges: outdoor layer (레이어), an integer the panel parsed. null or 0 removes the key (the default 0). */
+  layer?: number | null;
+}
+
+/**
+ * Whether 레이어 (layer) is offered: outdoor points, and outdoor ways (not indoor, portal or elevator). Indoors the layer
+ * means nothing (core layerOf reads 0 there), so the field is not shown.
+ */
+export function layerApplies(p: AnyProps): p is Extract<AnyProps, { kind: 'node' | 'edge' }> {
+  if (p.kind === 'node') return p.building_id === null;
+  if (p.kind === 'edge') return p.edge_type !== 'indoor' && p.edge_type !== 'portal' && p.highway !== 'elevator';
+  return false;
 }
 
 /** The setProps patch for `edits` on a Feature with `props`, or null when nothing would change. */
@@ -133,6 +145,10 @@ export function propsPatch(props: AnyProps, edits: CommonEdits): Record<string, 
     patch['needs_check'] = edits.needs_check ? true : undefined; // absent means false; keeps files short
   }
   if (props.kind === 'node' && edits.access) Object.assign(patch, accessPatch(props, edits.access) ?? {});
+  if (edits.layer !== undefined && (props.kind === 'node' || props.kind === 'edge')) {
+    const v = edits.layer === null || edits.layer === 0 ? undefined : edits.layer;
+    if (v !== props.layer) patch['layer'] = v;
+  }
   if (props.kind === 'edge') {
     if (edits.step_free !== undefined && edits.step_free !== props.step_free) patch['step_free'] = edits.step_free;
     if (edits.flight_sec !== undefined && props.highway === 'steps' && props.edge_type === 'indoor') {

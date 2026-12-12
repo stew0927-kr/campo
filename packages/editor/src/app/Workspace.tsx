@@ -1281,6 +1281,7 @@ export function Workspace({ session, overlayOnly = false }: { session: Session; 
           pathFinish={ui.pathFinish}
           basemap={ui.basemap}
           scope={ui.scope}
+          activeBuildingId={ui.scope.kind === 'building' ? ui.scope.buildingId : ui.selectedBuildingId}
           highlight={highlight}
           broken={brokenSet}
           routeFocus={routeFocus}

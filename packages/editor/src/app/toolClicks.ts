@@ -55,7 +55,7 @@ export function toolClicks(env: ToolEnv): Record<Tool, ToolClick | null> {
   };
 
   const onSelectBuilding: ToolClick = ({ position }) => {
-    const b = buildingAt(state, position);
+    const b = buildingAt(state, position, ui.selectedBuildingId);
     patchUi({ selectedBuildingId: b?.id ?? null });
     if (b) clearNotice();
     else info('여기에는 건물이 없습니다. 건물 외곽선 안쪽을 눌러 주세요.');

@@ -1,7 +1,7 @@
 // How the edit state is drawn on the map. Display only: builds a throwaway GeoJSON from the EditState.
 import type { FeatureCollection } from 'geojson';
 import type { ExpressionSpecification, LayerSpecification } from 'maplibre-gl';
-import { PICTOGRAM_COLORS, beltEndIds, closeRing, edgeCoords, edgeWidthM, outlineOfLevel, edgesAt, movedTogether, pictogramOf, type EditEdge, type EditNode, type EditState, type PictogramKind, type Position, type Profile, type Wheelchair } from '@campo/core';
+import { PICTOGRAM_COLORS, beltEndIds, closeRing, edgeCoords, edgeWidthM, layerOf, outlineOfLevel, edgesAt, movedTogether, pictogramOf, type EditEdge, type EditNode, type EditState, type PictogramKind, type Position, type Profile, type Wheelchair } from '@campo/core';
 import { unattachedIds } from '../model/connect.ts';
 import { edgeWidthApplies } from '../model/edgeWidth.ts';
 import { edgeMidpoint } from '../model/split.ts';
@@ -71,7 +71,12 @@ export function routeNodeStrong(n: EditNode, icon: string, focus: RouteFocus): b
  */
 export function toDisplayGeoJSON(state: EditState, scope: Scope, highlight: ReadonlySet<string> = new Set(), broken: ReadonlySet<string> = new Set(), focus: RouteFocus | null = null): FeatureCollection {
   const features: FeatureCollection['features'] = [];
-  for (const b of Object.values(state.buildings)) {
+  // MapLibre paints a layer's features in source order, so the shown floor's building goes last: its outline and fill sit
+  // above the buildings that overlap it.
+  const shownId = scope.kind === 'building' ? scope.buildingId : null;
+  const buildings = Object.values(state.buildings);
+  const ordered = [...buildings.filter((b) => b.id !== shownId), ...buildings.filter((b) => b.id === shownId)];
+  for (const b of ordered) {
     features.push({
       type: 'Feature',
       id: b.id,
@@ -100,6 +105,8 @@ export function toDisplayGeoJSON(state: EditState, scope: Scope, highlight: Read
       properties: {
         id: p.id, kind: 'plaza', highway: null, node_type: null, classroom: false,
         emphasis: scope.kind === 'outdoor' ? 1 : 0, selected: false, highlight: highlight.has(p.id),
+        // Outdoor layer (core layerOf): a plaza not on 0 is drawn fainter with a dashed ring.
+        layer: layerOf(p.props), elevated: layerOf(p.props) !== 0,
       },
     });
   }
@@ -115,6 +122,8 @@ export function toDisplayGeoJSON(state: EditState, scope: Scope, highlight: Read
         emphasis: edgeStrong(state, e, scope) || (focus !== null && routeEdgeStrong(state, e, focus)) ? 1 : 0, selected: false, highlight: highlight.has(e.id),
         // The effective width (m): width_m, or 2.0 when it is missing, and whether the edge takes one (the campo-edges-width band).
         width_m: edgeWidthM(e.props), hasWidth: edgeWidthApplies(e.props),
+        // Outdoor layer (core layerOf: 0 indoors): a way not on 0 is drawn dashed.
+        layer: layerOf(e.props),
         ...beltProps(e.props.conveying, pairs.get(e.id) ?? 0),
       },
     });
@@ -241,6 +250,19 @@ const nodeColor = [
   '#ffffff',
 ] as const;
 
+/** A plaza on an outdoor layer other than 0 (properties.elevated). */
+const elevated = ['==', ['get', 'elevated'], true] as ExpressionSpecification;
+/** An edge on an outdoor layer other than 0 (properties.layer; missing counts as 0). */
+const layered = ['!=', ['coalesce', ['get', 'layer'], 0], 0] as ExpressionSpecification;
+const plazaLinePaint = {
+  'line-color': ['case', ['get', 'highlight'], '#f2b705', PLAZA_COLORS.line] as never,
+  'line-width': ['case', ['get', 'highlight'], 3.5, 1.5] as never,
+  'line-opacity': ['case', strong, 0.9, 0.35] as never,
+};
+/** The dashed ring of a plaza on another outdoor layer, and the dashed line of a way on one. */
+export const PLAZA_LINE_ELEVATED_LAYER = 'campo-plaza-line-elevated';
+export const EDGES_LAYERED_LAYER = 'campo-edges-layered';
+
 export const DATA_LAYERS: LayerSpecification[] = [
   // 평지 first: ground under the buildings and the paths.
   {
@@ -248,18 +270,26 @@ export const DATA_LAYERS: LayerSpecification[] = [
     type: 'fill',
     source: DATA_SOURCE,
     filter: ['==', ['get', 'kind'], 'plaza'],
-    paint: { 'fill-color': PLAZA_COLORS.fill, 'fill-opacity': ['case', ['get', 'highlight'], 0.45, strong, 0.3, 0.12] as never },
+    // A plaza on another outdoor layer (elevated) is fainter, so ground and roof read apart where they overlap.
+    paint: {
+      'fill-color': PLAZA_COLORS.fill,
+      'fill-opacity': ['case', ['get', 'highlight'], 0.45, strong, 0.3, ['case', elevated, 0.06, 0.12]] as never,
+    },
   },
   {
     id: 'campo-plaza-line',
     type: 'line',
     source: DATA_SOURCE,
-    filter: ['==', ['get', 'kind'], 'plaza'],
-    paint: {
-      'line-color': ['case', ['get', 'highlight'], '#f2b705', PLAZA_COLORS.line] as never,
-      'line-width': ['case', ['get', 'highlight'], 3.5, 1.5] as never,
-      'line-opacity': ['case', strong, 0.9, 0.35] as never,
-    },
+    filter: ['all', ['==', ['get', 'kind'], 'plaza'], ['!', elevated]],
+    paint: plazaLinePaint,
+  },
+  {
+    // The ring of a plaza on another outdoor layer: the same line, dashed.
+    id: PLAZA_LINE_ELEVATED_LAYER,
+    type: 'line',
+    source: DATA_SOURCE,
+    filter: ['all', ['==', ['get', 'kind'], 'plaza'], elevated],
+    paint: { ...plazaLinePaint, 'line-dasharray': [2, 1.5] },
   },
   {
     id: 'campo-buildings-fill',
@@ -309,9 +339,18 @@ export const DATA_LAYERS: LayerSpecification[] = [
     id: 'campo-edges',
     type: 'line',
     source: DATA_SOURCE,
-    filter: ['all', isEdge, ['!=', ['get', 'highway'], 'steps']],
+    filter: ['all', isEdge, ['!=', ['get', 'highway'], 'steps'], ['!', layered]],
     layout: { 'line-cap': 'round', 'line-join': 'round' },
     paint: { 'line-color': wayColor as never, 'line-width': 4, 'line-opacity': opacity, 'line-offset': pairShift },
+  },
+  {
+    // A way on another outdoor layer (layer ≠ 0): the same colour and width, dashed. Stairs keep their own tread dashes.
+    id: EDGES_LAYERED_LAYER,
+    type: 'line',
+    source: DATA_SOURCE,
+    filter: ['all', isEdge, ['!=', ['get', 'highway'], 'steps'], layered],
+    layout: { 'line-cap': 'butt', 'line-join': 'round' },
+    paint: { 'line-color': wayColor as never, 'line-width': 4, 'line-opacity': opacity, 'line-offset': pairShift, 'line-dasharray': [3, 2] },
   },
   {
     // Stairs: short heavy dashes, read as treads.

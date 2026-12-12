@@ -50,11 +50,18 @@ export function defaultLevel(b: EditBuilding): number {
 /**
  * The scope of something placed at `position`. Inside a building outline it is that building's floor: `shown`'s level when
  * `shown` is a floor of the same building, else the building's default floor. Outside it is the outdoors. `forceOutdoor`
- * (the O key held) always gives the outdoors (a roof path, under pilotis).
+ * (the O key held) always gives the outdoors (a roof path, under pilotis). Where outlines overlap, the selected building
+ * (`activeBuildingId`, defaulting to the shown floor's building) wins: see `buildingAt`.
  */
-export function scopeAt(state: Pick<EditState, 'buildings'>, position: Position, shown: Scope, forceOutdoor = false): Scope {
+export function scopeAt(
+  state: Pick<EditState, 'buildings'>,
+  position: Position,
+  shown: Scope,
+  forceOutdoor = false,
+  activeBuildingId?: string | null,
+): Scope {
   if (forceOutdoor) return OUTDOOR;
-  const b = buildingAt(state, position);
+  const b = buildingAt(state, position, activeBuildingId ?? (shown.kind === 'building' ? shown.buildingId : null));
   if (!b) return OUTDOOR;
   if (shown.kind === 'building' && shown.buildingId === b.id) return shown;
   return { kind: 'building', buildingId: b.id, level: defaultLevel(b) };

@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import {
   DOWNHILL_GRADE_PENALTY_FACTOR,
+  ELEVATOR_UPHILL_SEC_PER_M_RISE,
   GRADE_PENALTY_SEC_PER_M,
   RAMP_FACTOR,
   RAMP_PENALTY_SEC,
@@ -99,7 +100,8 @@ describe('grade rules in costs.ts', () => {
     const ramp = { highway: 'ramp' as const, step_free: true };
     expect(penaltySec(ramp, 'wheelchair')).toBe(RAMP_PENALTY_SEC);
     expect(penaltySec(ramp, 'wheelchair', { gradePct: 4, lengthM: 30 })).toBe(0);
-    expect(penaltySec(ramp, 'elevator_first', { gradePct: 7, lengthM: 30 })).toBe(GRADE_PENALTY_SEC_PER_M.elevator_first.caution * 30);
+    // 2026-12-12: elevator_first also pays ELEVATOR_UPHILL_SEC_PER_M_RISE per metre climbed (7 % of 30 m = 2.1 m).
+    expect(penaltySec(ramp, 'elevator_first', { gradePct: 7, lengthM: 30 })).toBeCloseTo(GRADE_PENALTY_SEC_PER_M.elevator_first.caution * 30 + ELEVATOR_UPHILL_SEC_PER_M_RISE * 2.1, 9);
     // fewest_steps (the step_free fallback) prices slopes like step_free; steps stay the stairs penalty.
     expect(penaltySec({ highway: 'footway', step_free: true }, 'fewest_steps', up)).toBe(GRADE_PENALTY_SEC_PER_M.fewest_steps.steep * 60);
   });
@@ -178,7 +180,9 @@ describe('routing on a hill', () => {
     const link = walk(g, P, Q, HILL);
     expect(link.gradePct).toBeCloseTo(4, 1);
     expect(link.cost.wheelchair).toBe(link.timeSec);
-    expect(link.cost.elevator_first).toBe(link.timeSec);
+    // 2026-12-12: no class penalty on a gentle slope, but elevator_first pays for the 2.4 m it climbs (gentle uphill too).
+    expect(link.cost.elevator_first).toBeCloseTo(link.timeSec + ELEVATOR_UPHILL_SEC_PER_M_RISE * 2.4, 6);
+    expect(walk(g, Q, P, HILL).cost.elevator_first).toBe(walk(g, Q, P, HILL).timeSec);
   });
 });
 

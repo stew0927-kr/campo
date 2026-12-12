@@ -5,11 +5,12 @@
 //             joined to directly nor reaches by a short walk: the two were drawn side by side and never joined
 // A plaza (평지) joins whatever meets it, as routing does (core routing/plaza.ts): outdoor points on it or within
 // PLAZA_NODE_TOL_M of its boundary, and both ends of every outdoor way that crosses its rings. Linked plazas
-// (plazaClusters) join as one. A plaza that meets nothing joins nothing.
+// (plazaClusters) join as one. A plaza that meets nothing joins nothing. Only points and ways of the plaza's outdoor
+// layer (layerOf, missing = 0) join it, as in core.
 // Reading only; the one fix offered ("가까운 길에 자동 연결") is a Plan of core actions. Floors are told apart by scope
 // (building + level) only to decide what lies side by side; nothing here compares floor numbers.
 import {
-  addedKeys, edgeCoords, plazaJoins, plazaProblem, scopeOfNode, splitEdgeAt, type EditContext, type EditEdge, type EditNode, type EditState, type Position,
+  addedKeys, edgeCoords, layerOf, plazaJoins, plazaProblem, scopeOfNode, splitEdgeAt, type EditContext, type EditEdge, type EditNode, type EditState, type Position,
 } from '@campo/core';
 import type { PlanResult, Step } from './plan.ts';
 import { nodeInScope, type Scope } from './scope.ts';
@@ -78,11 +79,11 @@ export function plazaJoinsOf(state: EditState): string[][] {
   if (hit) return hit;
   const plazas = Object.values(state.plazas);
   const out = plazas.length === 0 ? [] : plazaJoins(
-    plazas.filter((p) => !plazaProblem(p.polygon)),
-    Object.values(state.nodes).map((n) => ({ id: n.id, coord: n.coord, outdoor: n.props.building_id === null })),
+    plazas.filter((p) => !plazaProblem(p.polygon)).map((p) => ({ id: p.id, polygon: p.polygon, layer: layerOf(p.props) })),
+    Object.values(state.nodes).map((n) => ({ id: n.id, coord: n.coord, outdoor: n.props.building_id === null, layer: layerOf(n.props) })),
     Object.values(state.edges).flatMap((e) => (
       e.props.edge_type === 'indoor' || e.props.highway === 'elevator' || !state.nodes[e.props.from] || !state.nodes[e.props.to]
-        ? [] : [{ from: e.props.from, to: e.props.to, line: edgeCoords(state, e) }])),
+        ? [] : [{ from: e.props.from, to: e.props.to, line: edgeCoords(state, e), layer: layerOf(e.props) }])),
   );
   plazaCache.set(state, out);
   return out;

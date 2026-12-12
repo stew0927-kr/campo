@@ -1,7 +1,8 @@
 // 평지가 잇는 지점들: 평지(또는 맞닿거나 겹친 평지 묶음)는 그 위에 있거나 테두리에서 PLAZA_NODE_TOL_M 안의 바깥 지점, 그리고
 // 그 테두리를 가로지르는 바깥 구간의 양 끝 지점을 서로 이어 줍니다(길찾기 routing/plaza.ts의 접점과 같은 규칙).
-// 검사(validate W1·W2·W4)와 편집기의 끊긴 지점 찾기가 함께 씁니다. 층 번호·높이는 읽지 않습니다.
-import type { Position } from '../types.ts';
+// 검사(validate W1·W2·W4)와 편집기의 끊긴 지점 찾기가 함께 씁니다. 층 번호·높이는 읽지 않고 야외 층위 layer만 봅니다:
+// 묶음과 layer(없으면 0)가 같은 지점·구간만 잇고, layer가 다르면 XY가 겹치거나 테두리를 가로질러도 잇지 않습니다.
+import { layerOf, type Position } from '../types.ts';
 import { localFrame, locateXY, normalizePlazaRings, plazaClusters, segmentIntersections, type XY } from './geometry.ts';
 
 /** A node this close to a plaza's boundary (outside it too) stands on the plaza. Same as routing's PLAZA_NODE_TOL_M. */
@@ -12,6 +13,8 @@ export interface JoinNode {
   coord: Position;
   /** Outdoors (no building). Only outdoor nodes stand on a plaza. */
   outdoor: boolean;
+  /** Outdoor layer (layerOf: missing = 0). Only nodes of the cluster's layer join it. */
+  layer?: number;
 }
 
 export interface JoinEdge {
@@ -19,6 +22,8 @@ export interface JoinEdge {
   to: string;
   /** The edge's line, end to end. */
   line: readonly Position[];
+  /** Outdoor layer (layerOf: missing = 0). Only edges of the cluster's layer join it. */
+  layer?: number;
 }
 
 type Box = [number, number, number, number];
@@ -52,10 +57,11 @@ function crossesRings(line: readonly XY[], domains: readonly XY[][][]): boolean 
  * The groups of nodes each plaza joins, per cluster of linked plazas (plazaClusters): outdoor nodes on its solid area or
  * within PLAZA_JOIN_TOL_M of its boundary, and both ends of every edge (pass only the walkable outdoor ones) whose line
  * crosses one of its rings. Each group in id order; groups of fewer than two nodes join nothing and are left out.
- * Plazas with unusable rings should be left out by the caller.
+ * Only nodes and edges of the cluster's outdoor layer (layerOf, missing = 0; a cluster is one layer) are looked at; others
+ * never join it, however they lie in XY. Plazas with unusable rings should be left out by the caller.
  */
 export function plazaJoins(
-  plazas: Iterable<{ id: string; polygon: Position[][] }>,
+  plazas: Iterable<{ id: string; polygon: Position[][]; layer?: number }>,
   nodes: Iterable<JoinNode>,
   edges: Iterable<JoinEdge>,
 ): string[][] {
@@ -63,21 +69,24 @@ export function plazaJoins(
   if (list.length === 0) return [];
   const frame = localFrame(list[0]!.polygon[0]![0]!);
   const byId = new Map(list.map((p) => [p.id, p]));
-  const points = [...nodes].filter((n) => n.outdoor).map((n) => ({ id: n.id, xy: frame.toXY(n.coord) }));
+  const points = [...nodes].filter((n) => n.outdoor).map((n) => ({ id: n.id, xy: frame.toXY(n.coord), layer: layerOf(n) }));
   const lines = [...edges].flatMap((e) => {
     const line = e.line.map((p) => frame.toXY(p));
-    return line.length < 2 ? [] : [{ e, line, box: boxOf([line]) }];
+    return line.length < 2 ? [] : [{ e, line, box: boxOf([line]), layer: layerOf(e) }];
   });
   const out: string[][] = [];
   for (const ids of plazaClusters(list)) {
     const domains = ids.map((id) => normalizePlazaRings(byId.get(id)!.polygon).map((r) => r.map((q) => frame.toXY(q))));
     const box = boxOf(domains.flat(), PLAZA_JOIN_TOL_M);
+    const layer = layerOf(byId.get(ids[0]!));
     const members = new Set<string>();
     for (const n of points) {
+      if (n.layer !== layer) continue;
       if (n.xy[0] < box[0] || n.xy[0] > box[2] || n.xy[1] < box[1] || n.xy[1] > box[3]) continue;
       if (domains.some((rings) => locateXY(rings, n.xy, PLAZA_JOIN_TOL_M) === 'solid')) members.add(n.id);
     }
-    for (const { e, line, box: eb } of lines) {
+    for (const { e, line, box: eb, layer: el } of lines) {
+      if (el !== layer) continue;
       if (!overlaps(box, eb) || !crossesRings(line, domains)) continue;
       members.add(e.from);
       members.add(e.to);

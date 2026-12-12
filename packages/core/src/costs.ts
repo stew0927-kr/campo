@@ -12,8 +12,9 @@ export const PROFILES = ['shortest', 'step_free', 'fewest_steps', 'elevator_firs
  * shortest: stairs allowed, plain travel time.
  * step_free: no steps, nothing marked step_free: false; unknown (null) costs a penalty.
  * fewest_steps: the step_free fallback, stairs allowed but each flight costs a big penalty.
- * elevator_first: nothing closed, but stairs and escalators cost as much as in fewest_steps and each ramp costs
- *   RAMP_PENALTY_SEC, so the lift is taken wherever there is one.
+ * elevator_first: nothing closed, but stairs and escalators cost as much as in fewest_steps, each ramp costs
+ *   RAMP_PENALTY_SEC, and every metre climbed on a walk link (any uphill grade, gentle ones too) costs
+ *   ELEVATOR_UPHILL_SEC_PER_M_RISE, so height is gained in a lift wherever there is one.
  * wheelchair: closed like step_free (no fallback to stairs), unknown step_free and ramps cost a penalty.
  */
 export type Profile = (typeof PROFILES)[number];
@@ -105,9 +106,36 @@ export const GRADE_PENALTY_SEC_PER_M: Readonly<Record<Profile, Readonly<Record<'
   shortest: { caution: 0, steep: 0 },
   step_free: { caution: 0, steep: 2 },
   fewest_steps: { caution: 0, steep: 2 },
-  elevator_first: { caution: 1, steep: 4 },
+  elevator_first: { caution: 4, steep: 10 },
   wheelchair: { caution: 3, steep: 15 },
 };
+/**
+ * elevator_first only (2026-12-12): search cost per metre of height climbed on a walk link with a known uphill grade,
+ * rise = max(0, gradePct / 100 × plan length). Gentle slopes pay it too; going down pays nothing. Linear in the plan
+ * length, so splitting an edge does not change the total. It is added to the grade-class penalty above, which stays
+ * small for elevator_first (caution 4, steep 10 s/m) so the two do not pile up: the rise penalty prices how much height
+ * is gained, the class penalty only how steep it is.
+ *
+ * Worked examples (Tobler time + class penalty + rise penalty = elevator_first cost):
+ *   - 40 m at 9 % (steep, rise 3.6 m):   45.7 s + 400 s + 108 s ≈ 554 s
+ *   - 60 m at 5 % (gentle, rise 3.0 m):  59.6 s +   0 s +  90 s ≈ 150 s
+ *   - 15 m at 12 % (steep, rise 1.8 m):  19.0 s + 150 s +  54 s ≈ 223 s
+ * A lift ride of one hop costs ELEVATOR_BOARD_SEC + ELEVATOR_HOP_SEC + ELEVATOR_ALIGHT_SEC = 40 + 4 + 3 = 47 s (time and
+ * cost alike: the wait is never discounted), so even the gentle 3 m climb leaves about 100 s of slack for walking to
+ * the lift. One storey (≈ 3.5 m) climbed outdoors costs about 105 s on top of its walking time.
+ */
+export const ELEVATOR_UPHILL_SEC_PER_M_RISE = 30;
+
+/** Metres climbed on a walk link: max(0, gradePct / 100 × lengthM). */
+export function uphillRiseM(grade: LinkGrade): number {
+  return Math.max(0, (grade.gradePct / 100) * grade.lengthM);
+}
+
+/** elevator_first's rise penalty for a walk link (0 for every other profile and downhill). */
+export function uphillRisePenaltySec(grade: LinkGrade, profile: Profile): number {
+  return profile === 'elevator_first' ? ELEVATOR_UPHILL_SEC_PER_M_RISE * uphillRiseM(grade) : 0;
+}
+
 /** Going down a slope costs this share of the uphill grade penalty (braking a wheelchair is easier than pushing it). */
 export const DOWNHILL_GRADE_PENALTY_FACTOR = 0.5;
 
@@ -294,6 +322,7 @@ export function isClosedFor(edge: StepFreeFacts | null, profile: Profile): boole
  * FEWEST_STEPS_STAIRS_PENALTY_SEC on any other steps edge.
  * `grade` (a walk link with a known grade) adds gradePenaltySec, and a ramp with a
  * known grade no longer pays the flat RAMP_PENALTY_SEC.
+ * elevator_first also adds uphillRisePenaltySec (ELEVATOR_UPHILL_SEC_PER_M_RISE per metre climbed).
  */
 export function penaltySec(edge: PenaltyFacts | null, profile: Profile, grade: LinkGrade | null = null): number {
   if (edge === null) return 0;
@@ -309,7 +338,7 @@ export function penaltySec(edge: PenaltyFacts | null, profile: Profile, grade: L
       return isEscalator(edge) ? FEWEST_STEPS_ESCALATOR_PENALTY_SEC : FEWEST_STEPS_STAIRS_PENALTY_SEC;
     case 'elevator_first':
       if (edge.highway === 'steps') return FEWEST_STEPS_STAIRS_PENALTY_SEC;
-      return ramp + slope;
+      return ramp + slope + (grade === null ? 0 : uphillRisePenaltySec(grade, profile));
     case 'wheelchair':
       return (isStepFreeUnknown(edge) ? UNKNOWN_STEP_FREE_PENALTY_SEC : 0) + ramp + slope;
   }

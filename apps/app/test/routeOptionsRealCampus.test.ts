@@ -128,7 +128,7 @@ describe('제1공학관 401호(4층) → 공업센터 303호 강의실(3층): �
 });
 
 describe('공업센터 303호 강의실 → 304호 강의실(같은 3층 복도): 실제로 후보가 1개뿐', () => {
-  it('세트 셋이 모두 같은 길이라 후보 1개 → 카드 0장 + 「현재는 한 가지 경로만 제공합니다」 한 줄', () => {
+  it('세트 넷(2026-12-12 오르막 적은 길 추가)이 모두 같은 길이라 후보 1개 → 카드 0장 + 「현재는 한 가지 경로만 제공합니다」 한 줄', () => {
     const request = between(placeIn('공업센터', '303호 강의실', 3), placeIn('공업센터', '304호 강의실', 3));
     const state = computeRouteOptions(runtime, request);
     expect(state.status).toBe('ok');
@@ -139,5 +139,26 @@ describe('공업센터 303호 강의실 → 304호 강의실(같은 3층 복도)
     expect(count(html, CARD)).toBe(0);
     expect(count(html, ROUTE_SINGLE_TEXT)).toBe(1);
     expect(html).not.toContain('세부 선택');
+  });
+});
+
+// 2026-12-12 오르막 적은 길(elevator_first) 후보: 실데이터 스캔(건물·층마다 장소 하나, 240쌍) 중 32쌍에서 따로 갈렸다.
+// 갈리는 이유는 실데이터에서는 계단 → 엘리베이터다(가장 빠른 길과 같은 12.5% 경사 한 곳은 둘 다 지난다 — 그 경사를
+// 피하는 계단 없는 길은 급경사 다섯 곳을 도는 먼 길이다).
+describe('제2공학관 202호 강의실(2층) → 제1공학관 401호(4층): 오르막 적은 길이 세 번째 카드로 뜬다', () => {
+  it('가장 빠른 길·계단 없는 길·오르막 적은 길 3개, 오르막 적은 길은 엘리베이터를 타고 계단이 가장 빠른 길보다 적다', () => {
+    const request = between(placeIn('제2공학관', '202호 강의실', 2), placeIn('제1공학관', '401호', 4, 2));
+    const state = computeRouteOptions(runtime, request);
+    expect(state.status).toBe('ok');
+    expect(state.options.map((o) => o.id)).toEqual(['fastest', 'no_stairs', 'elevator_first']);
+    expect(distinctRouteCount(request)).toBe(3);
+    const fastest = state.options[0]!;
+    const low = state.options[2]!;
+    expect(low.label).toBe('오르막 적은 길');
+    expect(low.route.stairsCount).toBeLessThan(fastest.route.stairsCount);
+    expect(low.route.floorChanges.map((f) => f.kind)).toContain('elevator');
+    const html = render(state);
+    expect(count(html, CARD)).toBe(3);
+    expect(html).toContain(`${CARD}오르막 적은 길,`);
   });
 });

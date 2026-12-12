@@ -229,7 +229,8 @@
         "hours": { "description": "When the point can be passed, e.g. 07:00-22:00, 24/7. Free text.", "type": "string", "minLength": 1 },
         "closed_period": { "description": "A period it is closed, e.g. 2026-11-15~2026-11-30.", "type": "string", "minLength": 1 },
         "access_condition": { "description": "What it takes to get through, e.g. 상시개방, 학생증 태깅, 관리실 문의.", "type": "string", "minLength": 1 },
-        "sync_group": { "description": "Points copied to other floors of one building share this id (the editor keeps the flat edges between them alike).", "type": "string", "minLength": 1 }
+        "sync_group": { "description": "Points copied to other floors of one building share this id (the editor keeps the flat edges between them alike).", "type": "string", "minLength": 1 },
+        "layer": { "description": "Outdoor layer (야외 층위), integer, missing = 0. Automatic plaza joins only link the same layer. Meaningless indoors (read as 0). Routing's edge graph never reads it.", "type": "integer", "minimum": -100, "maximum": 100 }
       },
       "allOf": [
         {
@@ -286,7 +287,8 @@
         "is_breakline": { "description": "A terrain break (kerb, retaining wall, outdoor steps): height interpolation does not smooth across it. Missing: outdoor steps are one; false opts out.", "type": "boolean" },
         "elev_diff_m": { "description": "Derived by the elevation recompute: height of to minus height of from, metres.", "type": "number", "minimum": -200, "maximum": 200 },
         "elev_sigma_m": { "description": "Derived: standard deviation of elev_diff_m, metres.", "type": "number", "exclusiveMinimum": 0 },
-        "grade_pct": { "description": "Derived: elev_diff_m over the plan length, percent, from → to (positive = uphill).", "type": "number", "minimum": -1000, "maximum": 1000 }
+        "grade_pct": { "description": "Derived: elev_diff_m over the plan length, percent, from → to (positive = uphill).", "type": "number", "minimum": -1000, "maximum": 1000 },
+        "layer": { "description": "Outdoor layer (야외 층위), integer, missing = 0. Plaza contacts only link an outdoor edge of the plaza's layer. Meaningless on indoor / portal edges (read as 0). Routing's edge graph never reads it.", "type": "integer", "minimum": -100, "maximum": 100 }
       },
       "allOf": [
         {
@@ -391,7 +393,8 @@
         "needs_check": { "type": "boolean" },
         "name": { "type": "string", "minLength": 1 },
         "surface": { "description": "Display only; routing never reads it.", "enum": ["paved", "gravel", "grass", "deck", "other"] },
-        "fixed_height_m": { "description": "Orthometric height (m) the height solver v2 holds the plaza at.", "type": "number", "minimum": -100, "maximum": 3000 }
+        "fixed_height_m": { "description": "Orthometric height (m) the height solver v2 holds the plaza at.", "type": "number", "minimum": -100, "maximum": 3000 },
+        "layer": { "description": "Outdoor layer (야외 층위), integer, missing = 0. Plazas only link, and only join points and edges, of the same layer; different layers meet only through explicit points and edges (steps, ramps).", "type": "integer", "minimum": -100, "maximum": 100 }
       }
     },
 

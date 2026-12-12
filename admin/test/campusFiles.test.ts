@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   compareWithServer,
+  FESTIVAL_CAMPUS_ID,
+  FESTIVAL_ONLY_REASON,
+  FESTIVAL_UPLOAD_PATHS,
   findCampusRoot,
   formatBytes,
   MAP_PATH,
@@ -10,7 +13,9 @@ import {
   zipEntries,
   zipName,
   type PickedFile,
+  uploadPathsFor,
 } from '../src/lib/campusFiles.ts';
+import { FESTIVAL_MAP_CAMPUS_ID } from '../src/lib/boothEntries.ts';
 
 const CAMPUS = '{"id":"hanyang-seoul","name":"한양대학교 서울캠퍼스"}';
 const FC = '{"type":"FeatureCollection","features":[]}';
@@ -83,6 +88,48 @@ describe('scanFolder', () => {
     expect(scan.files.length).toBe(picked.length);
     expect(scan.skipped).toEqual([]);
     expect(scan.files.some((f) => f.path === 'campus.json')).toBe(true);
+  });
+});
+
+describe('scanFolder only (축제 지도: 오버레이만 올린다)', () => {
+  const FESTIVAL = '{"id":"hanyang-seoul-festival","name":"한양대학교 서울캠퍼스 (축제)"}';
+  it('festival campus id and the paths it takes', () => {
+    expect(FESTIVAL_CAMPUS_ID).toBe('hanyang-seoul-festival');
+    expect(FESTIVAL_MAP_CAMPUS_ID).toBe(FESTIVAL_CAMPUS_ID);
+    expect(uploadPathsFor(FESTIVAL_CAMPUS_ID)).toEqual(['campus.json', 'festival-overlay.json']);
+    expect(uploadPathsFor('hanyang-seoul')).toBeUndefined();
+    expect(FESTIVAL_ONLY_REASON).toBe('축제 지도에는 festival-overlay.json만 올립니다');
+  });
+  it('keeps campus.json and festival-overlay.json, skips map geojson with the reason', async () => {
+    const scan = await scanFolder([
+      pick('hanyang-seoul-festival/campus.json', FESTIVAL),
+      pick('hanyang-seoul-festival/festival-overlay.json', '{"format":"campo-festival-overlay/1"}'),
+      pick('hanyang-seoul-festival/outdoor.geojson', FC),
+      pick('hanyang-seoul-festival/connections.geojson', FC),
+      pick('hanyang-seoul-festival/buildings/A1/L1.geojson', FC),
+      pick('hanyang-seoul-festival/overrides.json', '{}'),
+    ], FESTIVAL_CAMPUS_ID, { only: FESTIVAL_UPLOAD_PATHS });
+    if ('error' in scan) throw new Error(scan.error);
+    expect(scan.files.map((f) => f.path)).toEqual(['campus.json', 'festival-overlay.json']);
+    expect(scan.skipped).toEqual([
+      { path: 'buildings/A1/L1.geojson', reason: FESTIVAL_ONLY_REASON },
+      { path: 'connections.geojson', reason: FESTIVAL_ONLY_REASON },
+      { path: 'outdoor.geojson', reason: FESTIVAL_ONLY_REASON },
+      { path: 'overrides.json', reason: '지도 파일이 아님(올리지 않음)' },
+    ]);
+  });
+  it('without only, the general campus keeps every map file as before', async () => {
+    const scan = await scanFolder([pick('hanyang-seoul/campus.json', CAMPUS), pick('hanyang-seoul/outdoor.geojson', FC)], 'hanyang-seoul', { only: uploadPathsFor('hanyang-seoul') });
+    if ('error' in scan) throw new Error(scan.error);
+    expect(scan.files.map((f) => f.path)).toEqual(['campus.json', 'outdoor.geojson']);
+  });
+  it('reads the real festival folder: only the stub and the overlay are there', async () => {
+    const raw = import.meta.glob('../../data/campuses/hanyang-seoul-festival/**/*', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+    const picked = Object.entries(raw).map(([key, text]) => pick(key.replace('../../data/campuses/', ''), text));
+    const scan = await scanFolder(picked, FESTIVAL_CAMPUS_ID, { only: FESTIVAL_UPLOAD_PATHS });
+    if ('error' in scan) throw new Error(scan.error);
+    expect(scan.files.map((f) => f.path)).toEqual(['campus.json', 'festival-overlay.json']);
+    expect(scan.skipped).toEqual([]);
   });
 });
 

@@ -5,7 +5,10 @@ import { useEffect, useRef } from 'react';
 
 interface Props {
   visible: boolean;
-  /** 어느 캠퍼스를 열지: hanyang-seoul(일반 지도) 또는 hanyang-seoul-festival(축제 지도·오버레이). */
+  /**
+   * 어느 캠퍼스를 열지: hanyang-seoul(일반 지도) 또는 hanyang-seoul-festival(축제 지도). 축제 지도는 편집기가 일반 지도 최신에
+   * 축제 오버레이를 합쳐 보여 주고, 저장은 festival-overlay.json 한 파일만 한다(packages/editor/src/api.ts).
+   */
   campus: string;
   /** Bumped by "편집 화면 다시 불러오기": reloads the page inside, so the editor's own "저장하지 않은 변경" question still runs. */
   reload: number;

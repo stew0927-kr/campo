@@ -15,7 +15,10 @@ type Tab = 'essay' | 'festival' | 'events' | 'map';
 type Role = 'checking' | 'admin' | 'not-admin';
 /** 매핑 tab: the editor (full width) or the file upload/download screen. */
 type MapView = 'edit' | 'files';
-/** 매핑 탭이 다루는 캠퍼스: 일반 지도와 축제 지도(+축제 오버레이). */
+/**
+ * 매핑 탭이 다루는 캠퍼스: 일반 지도와 축제 지도. 축제 지도는 지도 데이터를 따로 두지 않고 일반 지도(hanyang-seoul) 최신 위에
+ * 축제 오버레이(festival-overlay.json)만 저장한다.
+ */
 const CAMPUSES = [
   { id: 'hanyang-seoul', label: '한양대 서울' },
   { id: 'hanyang-seoul-festival', label: '한양대 서울 · 축제' },
@@ -113,7 +116,7 @@ export default function App() {
         <div className="subnav">
           <button className={mapView === 'edit' ? 'sub active' : 'sub'} onClick={() => setMapView('edit')}>지도 편집</button>
           <button className={mapView === 'files' ? 'sub active' : 'sub'} onClick={() => setMapView('files')}>파일 올리기·내려받기</button>
-          <label className="campus-pick" title="일반 지도와 축제 지도는 파일이 따로 있습니다.">
+          <label className="campus-pick" title="축제 지도는 일반 지도 위에 오버레이만 저장합니다.">
             캠퍼스
             <select
               value={mapCampus}
@@ -130,6 +133,7 @@ export default function App() {
               {CAMPUSES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
             </select>
           </label>
+          {mapCampus === 'hanyang-seoul-festival' && <span className="hint campus-hint">축제 지도는 일반 지도 위에 오버레이만 저장합니다.</span>}
           {mapView === 'edit' && (
             <button className="sub reload" title="서버 지도를 다시 불러옵니다. 저장하지 않은 편집이 있으면 편집기가 먼저 묻습니다." onClick={() => setMapReload((n) => n + 1)}>
               편집 화면 다시 불러오기
@@ -154,7 +158,7 @@ export default function App() {
           {tab === 'events' && <ResourcePanel config={schoolEvents} />}
           {tab === 'map' && mapView === 'files' && (
             <>
-              <p className="hint">캠퍼스 지도(campus.json·*.geojson)와 축제 오버레이(festival-overlay.json)는 서버에 있고, 앱은 실행할 때 서버 지도를 받습니다.</p>
+              <p className="hint">캠퍼스 지도(campus.json·*.geojson)와 축제 오버레이(festival-overlay.json)는 서버에 있고, 앱은 실행할 때 서버 지도를 받습니다. 축제 지도는 일반 지도 위에 오버레이만 저장합니다.</p>
               <MapFilesPanel campusId={mapCampus} />
             </>
           )}

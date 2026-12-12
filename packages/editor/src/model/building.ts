@@ -1,5 +1,5 @@
 // "건물 외곽선 그리기" and "건물 선택" tools (SPEC §8).
-import { addBuilding, type EditBuilding, type EditState, type Position } from '@campo/core';
+import { addBuilding, footOnLine, type EditBuilding, type EditState, type Position } from '@campo/core';
 import type { PlanResult } from './plan.ts';
 
 export interface BuildingFormValue {
@@ -48,8 +48,24 @@ export function parseLevels(text: string): { levels: number[] } | { error: strin
   return { levels: [...levels].sort((a, b) => a - b) };
 }
 
-/** The building whose outline contains `position` (the smallest one if outlines overlap). */
-export function buildingAt(state: Pick<EditState, 'buildings'>, position: Position): EditBuilding | undefined {
+/** A click on the wall of the building being edited still belongs to it (about a wall's thickness), metres. */
+export const ACTIVE_EDGE_TOLERANCE_M = 0.5;
+
+/**
+ * The building at `position`. The selected building (`activeBuildingId`: the one whose floor is shown, or whose floor
+ * picker is open) wins when its outline contains the point, even where another outline overlaps it. Otherwise the
+ * smallest outline containing the point. Otherwise the selected building again when the point is within
+ * `ACTIVE_EDGE_TOLERANCE_M` of its outline (a click right on its wall). Otherwise none.
+ */
+export function buildingAt(
+  state: Pick<EditState, 'buildings'>,
+  position: Position,
+  activeBuildingId: string | null = null,
+): EditBuilding | undefined {
+  // `buildings` is keyed by code; the id ("bldg_<code>") is what the scope and the selection hold.
+  const active = activeBuildingId === null ? undefined : Object.values(state.buildings).find((b) => b.id === activeBuildingId);
+  const activeRing = active?.polygon[0] ?? [];
+  if (active && pointInRing(position, activeRing)) return active;
   let best: { b: EditBuilding; area: number } | undefined;
   for (const b of Object.values(state.buildings)) {
     const ring = b.polygon[0] ?? [];
@@ -57,7 +73,9 @@ export function buildingAt(state: Pick<EditState, 'buildings'>, position: Positi
     const area = Math.abs(ringArea(ring));
     if (!best || area < best.area) best = { b, area };
   }
-  return best?.b;
+  if (best) return best.b;
+  if (active && activeRing.length >= 2 && footOnLine([...activeRing, activeRing[0]!], position).pointDistance <= ACTIVE_EDGE_TOLERANCE_M) return active;
+  return undefined;
 }
 
 export function pointInRing([x, y]: Position, ring: readonly Position[]): boolean {

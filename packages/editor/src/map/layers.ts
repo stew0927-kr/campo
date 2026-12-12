@@ -71,7 +71,12 @@ export function routeNodeStrong(n: EditNode, icon: string, focus: RouteFocus): b
  */
 export function toDisplayGeoJSON(state: EditState, scope: Scope, highlight: ReadonlySet<string> = new Set(), broken: ReadonlySet<string> = new Set(), focus: RouteFocus | null = null): FeatureCollection {
   const features: FeatureCollection['features'] = [];
-  for (const b of Object.values(state.buildings)) {
+  // MapLibre paints a layer's features in source order, so the shown floor's building goes last: its outline and fill sit
+  // above the buildings that overlap it.
+  const shownId = scope.kind === 'building' ? scope.buildingId : null;
+  const buildings = Object.values(state.buildings);
+  const ordered = [...buildings.filter((b) => b.id !== shownId), ...buildings.filter((b) => b.id === shownId)];
+  for (const b of ordered) {
     features.push({
       type: 'Feature',
       id: b.id,

@@ -1,6 +1,6 @@
-import { readdir, stat } from 'node:fs/promises';
+import { readFile, readdir, stat } from 'node:fs/promises';
 import { isAbsolute, join, relative } from 'node:path';
-import { validateCampus, type ValidationIssue } from '@campo/core';
+import { FESTIVAL_OVERLAY_FILE, parseFestivalOverlay, validateCampus, type ValidationIssue } from '@campo/core';
 import { loadCampus } from '@campo/core/node';
 
 export interface Output {
@@ -30,14 +30,29 @@ export async function runValidate(campusesDir: string, out: Output = console, cw
   let totalWarnings = 0;
   for (const name of campuses) {
     const dir = join(campusesDir, name);
-    const { errors, warnings } = validateCampus(await loadCampus(dir));
-    totalErrors += errors.length;
-    totalWarnings += warnings.length;
-
     const prefix = display(cwd, dir);
-    out.log(`■ ${name} — 오류 ${errors.length}개, 경고 ${warnings.length}개`);
+    const overlayPath = join(dir, FESTIVAL_OVERLAY_FILE);
+    const hasOverlay = await isFile(overlayPath);
+
+    // 축제 오버레이 전용 폴더(지도 데이터 없이 campus.json 스텁 + festival-overlay.json): 지도는 일반 캠퍼스 것을 쓰므로
+    // 캠퍼스 검사 대신 오버레이의 스키마·뜻만 본다. 문제는 오류로 센다.
+    if (hasOverlay && !(await isFile(join(dir, 'outdoor.geojson')))) {
+      const problems = await overlayFileProblems(overlayPath);
+      totalErrors += problems.length;
+      out.log(`■ ${name} — 축제 오버레이: 문제 ${problems.length}개`);
+      for (const problem of problems) out.error(`  오류 ${prefix}/${FESTIVAL_OVERLAY_FILE}: ${problem}`);
+      continue;
+    }
+
+    const { errors, warnings } = validateCampus(await loadCampus(dir));
+    const overlayWarnings = hasOverlay ? await overlayFileProblems(overlayPath) : [];
+    totalErrors += errors.length;
+    totalWarnings += warnings.length + overlayWarnings.length;
+
+    out.log(`■ ${name} — 오류 ${errors.length}개, 경고 ${warnings.length + overlayWarnings.length}개`);
     for (const issue of errors) out.error(`  오류 ${format(prefix, issue)}`);
     for (const issue of warnings) out.log(`  경고 ${format(prefix, issue)}`);
+    for (const problem of overlayWarnings) out.log(`  경고 ${prefix}/${FESTIVAL_OVERLAY_FILE}: ${problem}`);
   }
 
   out.log('');
@@ -55,6 +70,25 @@ function display(cwd: string, path: string): string {
   const rel = relative(cwd, path);
   if (rel === '') return '.';
   return rel.startsWith('..') || isAbsolute(rel) ? path : rel;
+}
+
+/** Schema and meaning problems of a festival overlay file (Korean). Unreadable JSON is one problem. */
+async function overlayFileProblems(path: string): Promise<string[]> {
+  let json: unknown;
+  try {
+    json = JSON.parse(await readFile(path, 'utf8'));
+  } catch (err) {
+    return [`JSON으로 읽을 수 없습니다: ${err instanceof Error ? err.message : String(err)}`];
+  }
+  return parseFestivalOverlay(json).problems;
+}
+
+async function isFile(path: string): Promise<boolean> {
+  try {
+    return (await stat(path)).isFile();
+  } catch {
+    return false;
+  }
 }
 
 async function isDirectory(path: string): Promise<boolean> {

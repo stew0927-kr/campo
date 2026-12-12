@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { runValidate } from '../src/cli.ts';
 
 const FIXTURE = fileURLToPath(new URL('../../core/test/fixtures/campus-basic', import.meta.url));
+const FESTIVAL = fileURLToPath(new URL('../../../data/campuses/hanyang-seoul-festival', import.meta.url));
 
 let root: string;
 let lines: string[];
@@ -43,5 +44,40 @@ describe('campo-validate', () => {
 
   it('exits 1 when the campuses folder does not exist', async () => {
     expect(await runValidate(join(root, 'missing'), out, root)).toBe(1);
+  });
+
+  it('checks an overlay-only festival folder by its overlay (no map data) and exits 0 when it is clean', async () => {
+    await cp(FESTIVAL, join(root, 'festival'), { recursive: true });
+    expect(await runValidate(root, out, root)).toBe(0);
+    expect(lines).toContain('■ festival — 축제 오버레이: 문제 0개');
+    expect(lines.join('\n')).not.toContain('outdoor.geojson');
+  });
+
+  it('exits 1 when the overlay of an overlay-only folder is broken', async () => {
+    await cp(FESTIVAL, join(root, 'festival'), { recursive: true });
+    const file = join(root, 'festival', 'festival-overlay.json');
+    const overlay = JSON.parse(await readFile(file, 'utf8'));
+    overlay.format = 'not-a-festival-overlay';
+    await writeFile(file, JSON.stringify(overlay));
+
+    expect(await runValidate(root, out, root)).toBe(1);
+    expect(lines).toContain('■ festival — 축제 오버레이: 문제 1개');
+    expect(lines.some((l) => l.includes('오류 festival/festival-overlay.json:'))).toBe(true);
+  });
+
+  it('exits 1 when the overlay of an overlay-only folder is not JSON', async () => {
+    await cp(FESTIVAL, join(root, 'festival'), { recursive: true });
+    await writeFile(join(root, 'festival', 'festival-overlay.json'), '{ broken');
+    expect(await runValidate(root, out, root)).toBe(1);
+    expect(lines).toContain('■ festival — 축제 오버레이: 문제 1개');
+  });
+
+  it('keeps validating a regular campus folder as a campus, next to an overlay-only folder', async () => {
+    await cp(FIXTURE, join(root, 'fixture'), { recursive: true });
+    await cp(FESTIVAL, join(root, 'festival'), { recursive: true });
+    expect(await runValidate(root, out, root)).toBe(0);
+    expect(lines).toContain('■ fixture — 오류 0개, 경고 0개');
+    expect(lines).toContain('■ festival — 축제 오버레이: 문제 0개');
+    expect(lines).toContain('캠퍼스 2곳 검사 완료: 오류 0개, 경고 0개');
   });
 });

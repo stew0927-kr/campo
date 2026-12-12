@@ -1,11 +1,9 @@
 // 축제 탭 「부스」: 서버 festival_stalls(지도 지점 없음) 대신 지도 탭과 같은 축제 오버레이 블록 + 날짜별 정보(festival_booth_entries)로
 // 목록·곳 수·구역 칩·상세·길찾기 목적지를 만든다(src/features/festival/boothRows.ts). 지도 미니 맵의 블록 강조(festivalOverlayFrame)도 함께 본다.
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { parseFestivalOverlay, polygonCenter, type FestivalOverlay } from '@campo/core';
 import { loadBundledCampus } from '../src/campus/loadBundledCampus.ts';
-import { FESTIVAL_CAMPUS_ID } from '../src/campus/remote.ts';
 import { contentFromRows } from '../src/features/content/rows.ts';
 import { withBoothEntries } from '../src/features/content/useAppContent.ts';
 import { DEMO_CONTENT } from '../src/features/content/mock.ts';
@@ -17,12 +15,11 @@ import {
 } from '../src/features/festival/boothRows.ts';
 import { festivalInlinePoints, festivalOverlayFrame, nearestOutdoorNodeId } from '../src/features/festival/overlay.ts';
 import { routeBounds } from '../src/features/map/model.ts';
-import { bundleOf } from './helpers.ts';
+import { festivalBundleOf } from './helpers.ts';
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const OVERLAY = parseFestivalOverlay(JSON.parse(read('../../../data/campuses/hanyang-seoul-festival/festival-overlay.json'))).overlay as FestivalOverlay;
 const ROWS = JSON.parse(read('./fixtures/hanmadangBoothRows.json')) as { festivals: never[]; festival_days: never[]; festival_booth_entries: unknown[] };
-const FESTIVAL_DIR = fileURLToPath(new URL('../../../data/campuses/hanyang-seoul-festival', import.meta.url));
 
 /** 서버 날짜별 표가 비어 있는 경우: 예시 콘텐츠(2026 오름, 10/1·10/2)만. */
 const EMPTY_TABLE = { overlay: OVERLAY, festival: DEMO_CONTENT.festivals[0], days: DEMO_CONTENT.days, entries: [] };
@@ -169,7 +166,7 @@ describe('분류·검색·필터', () => {
 
 describe('길찾기·즐겨찾기 목적지', () => {
   it('블록 가운데에서 가장 가까운 실외 보행 지점을 nodeId로 쓴다(실제 축제 지도 그래프)', async () => {
-    const campus = loadBundledCampus(await bundleOf(FESTIVAL_DIR, FESTIVAL_CAMPUS_ID));
+    const campus = loadBundledCampus(await festivalBundleOf());
     const nodes = campus.graph.nodes;
     const rows = boothRowsForDay({ ...EMPTY_TABLE, dayId: dayOf(EMPTY_TABLE, 1), nodes });
     expect(rows.every((row) => row.nodeId !== null && nodes.has(row.nodeId))).toBe(true);

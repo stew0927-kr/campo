@@ -16,9 +16,9 @@ const ROWS = JSON.parse(read('./fixtures/hanmadangBoothRows.json')) as {
   festivals: never[]; festival_days: never[]; festival_booth_entries: unknown[];
 };
 
-const BUILDINGS = readdirSync(new URL('../../../data/campuses/hanyang-seoul-festival/buildings', import.meta.url))
+const BUILDINGS = readdirSync(new URL('../../../data/campuses/hanyang-seoul/buildings', import.meta.url))
   .map((dir) => {
-    const file = JSON.parse(read(`../../../data/campuses/hanyang-seoul-festival/buildings/${dir}/building.geojson`)) as {
+    const file = JSON.parse(read(`../../../data/campuses/hanyang-seoul/buildings/${dir}/building.geojson`)) as {
       features: { properties: { name: string }; geometry: { coordinates: Position[][] } }[];
     };
     return { name: file.features[0]!.properties.name, ring: file.features[0]!.geometry.coordinates[0]! };
@@ -29,8 +29,8 @@ const overlay = parsed.overlay!;
 const PUBS = overlay.booths.filter((booth) => booth.id.startsWith('booth-hanmadang-'));
 const ZONE = '한마당 주점';
 
-/** 지도 편집기의 광장 폴리곤(outdoor.geojson의 kind=plaza). */
-const PLAZAS = (JSON.parse(read('../../../data/campuses/hanyang-seoul-festival/outdoor.geojson')) as {
+/** 지도 편집기의 광장 폴리곤(일반 지도 outdoor.geojson의 kind=plaza — 축제 지도도 이 지도를 쓴다). */
+const PLAZAS = (JSON.parse(read('../../../data/campuses/hanyang-seoul/outdoor.geojson')) as {
   features: { properties: { kind?: string }; geometry: { coordinates: Position[][] } }[];
 }).features
   .filter((feature) => feature.properties.kind === 'plaza')

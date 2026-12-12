@@ -16,7 +16,7 @@ import {
 import { DIM_WIDTH_FACTOR, FESTIVAL_FILTERS, QUEUE_GAP_DASH, festivalLayerPaints, metersPerPixel, zoomValue } from '../src/features/map/festivalLayers.ts';
 import { searchPlaces } from '../src/features/map/model.ts';
 import type { BundledCampus } from '../src/campus/types.ts';
-import { bundleOf } from './helpers.ts';
+import { bundleOf, festivalBundleOf } from './helpers.ts';
 
 const source = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const FESTIVAL_DIR = fileURLToPath(new URL('../../../data/campuses/hanyang-seoul-festival', import.meta.url));
@@ -24,7 +24,10 @@ const BASE_DIR = fileURLToPath(new URL('../../../data/campuses/hanyang-seoul', i
 const MAP_SCREEN = source('../src/features/map/MapScreen.tsx');
 const CAMPUS_MAP = source('../src/features/map/CampusMap.tsx');
 const BUNDLER = readFileSync(new URL('../scripts/bundle-campus.mjs', import.meta.url), 'utf8');
-const REPO_OVERLAY = JSON.parse(readFileSync(`${FESTIVAL_DIR}/${FESTIVAL_OVERLAY_PATH}`, 'utf8')) as FestivalOverlay;
+const REPO_OVERLAY_TEXT = readFileSync(`${FESTIVAL_DIR}/${FESTIVAL_OVERLAY_PATH}`, 'utf8');
+const REPO_OVERLAY = JSON.parse(REPO_OVERLAY_TEXT) as FestivalOverlay;
+/** 앱 축제 오버레이 번들과 같은 모양(bundle-campus.mjs가 만드는 assets/campus-festival.generated.json): 오버레이 한 파일. */
+const overlayOnlyBundle = (): BundledCampus => ({ campus: FESTIVAL_CAMPUS_ID, files: [{ path: FESTIVAL_OVERLAY_PATH, text: REPO_OVERLAY_TEXT }] });
 
 /** 인라인 오버레이 파일 하나를 담은 번들. */
 const withOverlay = (overlay: unknown, campus = FESTIVAL_CAMPUS_ID): BundledCampus => ({
@@ -71,14 +74,18 @@ const satOf = (hex: string) => {
 };
 
 describe('축제 오버레이 번들·서버 연결', () => {
-  it('번들 스크립트가 festival-overlay.json을 축제 번들에 넣는다', () => {
+  it('번들 스크립트: 일반 지도 번들에는 오버레이가 없고, 축제 번들은 festival-overlay.json 한 파일이다', () => {
     expect(BUNDLER).toContain("const OVERLAY_FILE = 'festival-overlay.json';");
-    expect(BUNDLER).toContain("path === 'campus.json' || path.endsWith('.geojson') || path === OVERLAY_FILE");
+    // 일반 지도 번들: campus.json + *.geojson만(오버레이 제외).
+    expect(BUNDLER).toContain("const wanted = (path) => path === 'campus.json' || path.endsWith('.geojson');");
+    // 축제 번들: 오버레이 파일 하나만.
+    expect(BUNDLER).toContain('const files = [{ path: OVERLAY_FILE, text }];');
+    expect(BUNDLER).toContain('campus === FESTIVAL_CAMPUS ? bundleFestival() : bundle(campus)');
     expect(FESTIVAL_OVERLAY_PATH).toBe('festival-overlay.json');
   });
 
-  it('앱이 읽는 축제 번들에는 오버레이가 들어 있고, 지도 데이터로는 읽지 않는다(오류 안내 없음)', async () => {
-    const bundle = await bundleOf(FESTIVAL_DIR, FESTIVAL_CAMPUS_ID);
+  it('앱이 읽는 축제 지도(일반 지도 + 오버레이)에는 오버레이가 들어 있고, 지도 데이터로는 읽지 않는다(오류 안내 없음)', async () => {
+    const bundle = await festivalBundleOf();
     expect(bundle.files.map((file) => file.path)).toContain(FESTIVAL_OVERLAY_PATH);
     const runtime = loadBundledCampus(bundle);
     expect(runtime.info.id).toBe(FESTIVAL_CAMPUS_ID);
@@ -88,7 +95,7 @@ describe('축제 오버레이 번들·서버 연결', () => {
   });
 
   it('서버 오버레이가 있으면 그것을, 없으면 앱 번들 것을 쓴다', async () => {
-    const bundled = await bundleOf(FESTIVAL_DIR, FESTIVAL_CAMPUS_ID);
+    const bundled = overlayOnlyBundle();
     // 서버에 없다: 번들 오버레이.
     const fallback = readFestivalOverlay({ campus: FESTIVAL_CAMPUS_ID, files: [{ path: 'campus.json', text: '{}' }] }, bundled);
     expect(fallback.source).toBe('bundled');
@@ -113,7 +120,7 @@ describe('축제 오버레이 번들·서버 연결', () => {
   });
 
   it('초안(draft: true)은 설정에 따라 그리고, 시트에 확인 전 문구를 띄우지 않는다', async () => {
-    const bundled = await bundleOf(FESTIVAL_DIR, FESTIVAL_CAMPUS_ID);
+    const bundled = overlayOnlyBundle();
     const state = readFestivalOverlay(null, bundled);
     expect(state.draft).toBe(true);
     expect(drawnOverlay(state, true)?.gates).toHaveLength(3);
@@ -220,7 +227,7 @@ describe('게이트별 색과 선택 강조', () => {
 
 describe('지도 탭 검색 분리', () => {
   it('축제 전용 지점을 축제 시즌 스위치로 검색에서 감춘다(지금 기본은 꺼짐)', async () => {
-    const festival = loadBundledCampus(await bundleOf(FESTIVAL_DIR, FESTIVAL_CAMPUS_ID));
+    const festival = loadBundledCampus(await festivalBundleOf());
     const base = loadBundledCampus(await bundleOf(BASE_DIR, CAMPUS_ID));
     expect(FESTIVAL_SEARCH_ENABLED).toBe(false);
     const ids = festivalOnlyPlaceIds(REPO_OVERLAY);

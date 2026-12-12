@@ -186,9 +186,11 @@ async function layerScenario(name, run) {
  * Draw-order bands, bottom → top: map ground (walk areas, ways, indoor veil, floor outline, 3D glass, mapped buildings) <
  * route and guidance lines < festival overlay < building names < place dots. Within a line, its white casing is below it.
  */
+// Same bands as src/features/map/layerStack.ts (the vitest test/festivalLayerOrder.test.ts checks the source order with it).
 const LAYER_BANDS = [
+  /^(background|landcover|landuse|park|water|waterway|road-|building$|building-outline$|road-name$|campus-name$)/,
   /^app-(outdoor|indoor-mask|building-fill|building-border|3d-|mapped-|marked-)/,
-  /^app-(route|floor-|nav-step)/,
+  /^app-(alt-route|route-connector|route|route-highlight|floor-|nav-step)/,
   /^app-festival-/,
   /^app-building-name-/,
   /^app-place-dots$/,
@@ -197,7 +199,7 @@ function assertLayerOrder(order, label) {
   const band = (id) => LAYER_BANDS.findIndex((re) => re.test(id));
   for (const id of order) assert.notEqual(band(id), -1, `${label}: unknown layer ${id}`);
   for (let i = 1; i < order.length; i++) assert.ok(band(order[i - 1]) <= band(order[i]), `${label}: ${order[i - 1]} is drawn over ${order[i]}\n${order.join('\n')}`);
-  for (const [below, above] of [['app-route-outline', 'app-route-line'], ['app-route-highlight-outline', 'app-route-highlight-line'], ['app-nav-step-outline', 'app-nav-step-line'], ['app-route-line', 'app-route-highlight-outline'], ['app-route-highlight-line', 'app-nav-step-outline'], ['app-festival-booth', 'app-festival-queue-line']]) {
+  for (const [below, above] of [['app-route-outline', 'app-route-line'], ['app-route-highlight-outline', 'app-route-highlight-line'], ['app-nav-step-outline', 'app-nav-step-line'], ['app-route-line', 'app-route-highlight-outline'], ['app-route-highlight-line', 'app-nav-step-outline'], ['app-festival-booth', 'app-festival-queue-line'], ['app-mapped-building-fill', 'app-festival-queue-line'], ['app-route-line', 'app-festival-queue-line'], ['app-festival-gate', 'app-place-dots']]) {
     if (order.includes(below) && order.includes(above)) assert.ok(order.indexOf(below) < order.indexOf(above), `${label}: ${below} over ${above}`);
   }
 }

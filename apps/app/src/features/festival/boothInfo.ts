@@ -88,12 +88,24 @@ export function defaultBoothDay(chips: BoothDayChip[], today: string): string | 
   return (chips.find((chip) => chip.date === today) ?? chips[0])?.dayId ?? null;
 }
 
+/**
+ * 날짜로 고르는 축제: 오늘을 포함하는 축제 → 앞으로 가장 가까운 축제 → 시작일이 가장 이른 축제.
+ * 축제 탭과 지도 탭 부스 시트가 같은 규칙을 쓴다(공개 축제가 여럿이어도 두 탭이 같은 축제를 보인다).
+ */
+export function festivalForDate<T extends Pick<Festival, 'startsOn' | 'endsOn'>>(festivals: readonly T[], today: string): T | null {
+  const sorted = [...festivals].sort((a, b) => a.startsOn.localeCompare(b.startsOn));
+  return sorted.find((f) => f.startsOn <= today && today <= f.endsOn) ?? sorted.find((f) => f.startsOn >= today) ?? sorted[0] ?? null;
+}
+
+/** 축제 탭이 처음 고를 날: 오늘이 축제 날짜면 그날, 아니면 1일차(부스 시트의 defaultBoothDay와 같은 규칙). */
+export function defaultFestivalDay<T extends { dayDate: string }>(days: readonly T[], today: string): T | undefined {
+  return days.find((day) => day.dayDate === today) ?? days[0];
+}
+
 /** 부스 정보를 보여 줄 축제: 그 부스 정보가 있는 축제 → 오늘을 포함하는 축제 → 가장 가까운 앞으로의 축제 → 첫 축제. */
 export function festivalForBooth(data: Pick<ContentData, 'festivals' | 'boothEntries'>, boothKey: string, today: string): Festival | null {
-  const festivals = [...data.festivals].sort((a, b) => a.startsOn.localeCompare(b.startsOn));
-  const withEntry = festivals.filter((f) => (data.boothEntries ?? []).some((e) => e.festivalId === f.id && e.boothKey === boothKey));
-  const pool = withEntry.length > 0 ? withEntry : festivals;
-  return pool.find((f) => f.startsOn <= today && today <= f.endsOn) ?? pool.find((f) => f.startsOn >= today) ?? pool[0] ?? null;
+  const withEntry = data.festivals.filter((f) => (data.boothEntries ?? []).some((e) => e.festivalId === f.id && e.boothKey === boothKey));
+  return festivalForDate(withEntry.length > 0 ? withEntry : data.festivals, today);
 }
 
 interface Effective { closed: boolean; title: string | null; body: BoothBlock[] }

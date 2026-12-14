@@ -163,13 +163,13 @@ describe('A screen rendering with mocked native views (not device tests)', () =>
   });
   it('links the legal pages and the team contact without placeholder copy', () => {
     const html = render(createElement(AppInfoScreen));
-    for (const label of ['개인정보 처리방침', '이용약관', '문의처', 'campo@gmail.com']) expect(html).toContain(label);
+    for (const label of ['개인정보 처리방침', '이용약관', '문의처', 'stew0927@gmail.com']) expect(html).toContain(label);
     for (const placeholder of ['D조원', '준비 중']) expect(html).not.toContain(placeholder);
     expect(PRIVACY_URL).toBe('https://stew0927-kr.github.io/campo-legal/privacy.html');
     expect(TERMS_URL).toBe('https://stew0927-kr.github.io/campo-legal/terms.html');
-    expect(CONTACT_EMAIL).toBe('campo@gmail.com');
+    expect(CONTACT_EMAIL).toBe('stew0927@gmail.com');
     const open = vi.mocked(Linking.openURL);
-    for (const [title, url] of [['개인정보 처리방침 · 외부 링크 열기', PRIVACY_URL], ['이용약관 · 외부 링크 열기', TERMS_URL], ['문의처 campo@gmail.com', 'mailto:campo@gmail.com']] as const) {
+    for (const [title, url] of [['개인정보 처리방침 · 외부 링크 열기', PRIVACY_URL], ['이용약관 · 외부 링크 열기', TERMS_URL], ['문의처 stew0927@gmail.com', 'mailto:stew0927@gmail.com']] as const) {
       open.mockClear();
       pressHandlers.get(title)?.();
       expect(open).toHaveBeenCalledWith(url);

@@ -767,11 +767,11 @@ try {
     await tab(p, '내정보').click();
     const privacy = 'https://stew0927-kr.github.io/campo-legal/privacy.html';
     const terms = 'https://stew0927-kr.github.io/campo-legal/terms.html';
-    const contact = 'mailto:campo@gmail.com';
+    const contact = 'mailto:stew0927@gmail.com';
     const legal = (name) => p.getByRole('link', { name: `${name} · 외부 링크 열기` });
-    const email = p.getByRole('link', { name: '문의처 campo@gmail.com' });
+    const email = p.getByRole('link', { name: '문의처 stew0927@gmail.com' });
     await email.waitFor();
-    assert.equal(await exactText(p, 'campo@gmail.com').count(), 1);
+    assert.equal(await exactText(p, 'stew0927@gmail.com').count(), 1);
     await p.evaluate((url) => { window.__campoFailedLink = url; }, privacy);
     await legal('개인정보 처리방침').click();
     const privacyError = legal('개인정보 처리방침').locator('..').getByRole('alert');
@@ -1747,10 +1747,10 @@ try {
           await p.screenshot({ path: join(output, `${size.width}-${size.height}-${size.fontScale ?? 1}-event-detail.png`) });
         }
         if (name === '내정보') {
-          const meLink = p.getByRole('link', { name: '문의처 campo@gmail.com' });
+          const meLink = p.getByRole('link', { name: '문의처 stew0927@gmail.com' });
           await meLink.scrollIntoViewIfNeeded();
           const row = await meLink.boundingBox();
-          const caption = await exactText(p, 'campo@gmail.com').boundingBox();
+          const caption = await exactText(p, 'stew0927@gmail.com').boundingBox();
           assert.ok(row && caption && row.height >= 44 && row.x <= caption.x && caption.x + caption.width <= row.x + row.width);
           const disclosure = button(p, '주요 사용 패키지 라이선스 전문 보기');
           await disclosure.scrollIntoViewIfNeeded();

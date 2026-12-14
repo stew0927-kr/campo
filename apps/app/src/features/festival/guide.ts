@@ -125,6 +125,16 @@ export function stallHasPosition(stall: FestivalStall, nodes: { has: (id: string
   if (!stall.nodeId) return false;
   return nodes ? nodes.has(stall.nodeId) : true;
 }
+/** 축제가 끝났나: 한국 날짜로 끝 날짜가 지났으면 참(축제 탭 「종료된 일정」 배지). */
+export function festivalEnded(festival: Pick<Festival, 'endsOn'> | null | undefined, now = Date.now()): boolean {
+  return Boolean(festival?.endsOn) && festival!.endsOn < new Date(now + 9 * 3600_000).toISOString().slice(0, 10);
+}
+
+/** 축제 탭 위쪽 숫자 칸(메인 무대 시작·운영 시간)에 값이 없을 때: 끝난 축제는 「정보 없음」, 아니면 「공지 전」. */
+export function heroPending(ended: boolean): string {
+  return ended ? '정보 없음' : '공지 전';
+}
+
 export function festivalClock(value: string): string {
   return value.replace(/^(\d{2}:\d{2}):00$/, '$1');
 }

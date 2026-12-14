@@ -9,7 +9,7 @@ import { tr } from '../../i18n/strings.ts';
 import licenses from './licenses.json';
 export const PRIVACY_URL = 'https://stew0927-kr.github.io/campo-legal/privacy.html';
 export const TERMS_URL = 'https://stew0927-kr.github.io/campo-legal/terms.html';
-export const CONTACT_EMAIL = 'campo@gmail.com';
+export const CONTACT_EMAIL = 'stew0927@gmail.com';
 const LINKS = [
   { name: 'Expo · MIT', url: 'https://github.com/expo/expo' },
   { name: 'React · MIT', url: 'https://github.com/facebook/react' },
